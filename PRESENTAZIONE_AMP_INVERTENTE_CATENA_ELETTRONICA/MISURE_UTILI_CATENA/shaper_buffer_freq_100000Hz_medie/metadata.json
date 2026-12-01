@@ -1,0 +1,134 @@
+{
+  "folder": "shaper_buffer_freq_100000Hz_medie",
+  "prefix": "F0011",
+  "timestamp": "2026-11-17T10:30:24",
+  "instrument": {
+    "idn": "TEKTRONIX,TBS 1102B,C013060,CF:91.1CT FV:v4.0",
+    "model": "TBS1102B",
+    "serial": "C013060",
+    "firmware": "FV:v4.0"
+  },
+  "acquire": {
+    "mode": "AVERAGE",
+    "num_avg": 16
+  },
+  "horizontal": {
+    "scale_s": 5e-06,
+    "position_s": 8.1e-05
+  },
+  "trigger": {
+    "type": "EDGE",
+    "mode": "AUTO",
+    "source": "CH1",
+    "slope": "RISE",
+    "coupling": "DC",
+    "level_V": 0.44
+  },
+  "traces": {
+    "CH1": {
+      "source": "CH1",
+      "record_length": 2500,
+      "data_width_bytes": 2,
+      "xincr": 2e-08,
+      "xzero": 5.6e-05,
+      "pt_off": 0.0,
+      "trigger_point": -2800,
+      "ymult_per_lsb": 3.125e-05,
+      "yzero": 0.0,
+      "yoff": -0.0,
+      "xunit": "s",
+      "yunit": "V",
+      "vertical_scale": 0.2,
+      "vertical_position_div": 0.0,
+      "vertical_offset": -0.0,
+      "coupling": "DC",
+      "bandwidth_limit": "OFF",
+      "invert": "OFF",
+      "probe_atten": 10.0
+    },
+    "CH2": {
+      "source": "CH2",
+      "record_length": 2500,
+      "data_width_bytes": 2,
+      "xincr": 2e-08,
+      "xzero": 5.6e-05,
+      "pt_off": 0.0,
+      "trigger_point": -2800,
+      "ymult_per_lsb": 3.125e-06,
+      "yzero": 0.0,
+      "yoff": -0.0,
+      "xunit": "s",
+      "yunit": "V",
+      "vertical_scale": 0.02,
+      "vertical_position_div": 0.0,
+      "vertical_offset": -0.0,
+      "coupling": "DC",
+      "bandwidth_limit": "OFF",
+      "invert": "OFF",
+      "probe_atten": 10.0
+    }
+  },
+  "measurements": [
+    {
+      "slot": 1,
+      "source": "CH1",
+      "type": "PK2PK",
+      "value": 1.04,
+      "units": "V"
+    },
+    {
+      "slot": 2,
+      "source": "CH2",
+      "type": "PK2PK",
+      "value": 0.1192,
+      "units": "V"
+    }
+  ],
+  "immediate_measurements": {
+    "CH1": {
+      "PK2PK": {
+        "value": 1.04,
+        "units": "V"
+      },
+      "CRMS": {
+        "value": 0.3653723580130276,
+        "units": "V"
+      },
+      "MEAN": {
+        "value": -0.001078400000000005,
+        "units": "V"
+      },
+      "FREQ": {
+        "value": 100000.00000000001,
+        "units": "Hz"
+      }
+    },
+    "CH2": {
+      "PK2PK": {
+        "value": 0.1192,
+        "units": "V"
+      },
+      "CRMS": {
+        "value": 0.04262542940546171,
+        "units": "V"
+      },
+      "MEAN": {
+        "value": 0.0090656,
+        "units": "V"
+      },
+      "FREQ": {
+        "value": 100012.50156269534,
+        "units": "Hz"
+      }
+    }
+  },
+  "cursors": {
+    "function": "HBARS",
+    "source": "CH2",
+    "units": "V",
+    "position1": 0.0144,
+    "position2": -0.008,
+    "delta": 0.0224
+  },
+  "screenshot_file": "F0011TEK.BMP"
+}

@@ -1,0 +1,129 @@
+{
+  "folder": "impulso_input_preamplificatore_T5us_200Hz_medie",
+  "prefix": "F0060",
+  "timestamp": "2026-11-03T11:46:04",
+  "instrument": {
+    "idn": "TEKTRONIX,TBS 1102B,C013060,CF:91.1CT FV:v4.0",
+    "model": "TBS1102B",
+    "serial": "C013060",
+    "firmware": "FV:v4.0"
+  },
+  "acquire": {
+    "mode": "AVERAGE",
+    "num_avg": 16
+  },
+  "horizontal": {
+    "scale_s": 1e-05,
+    "position_s": 2.12e-05
+  },
+  "trigger": {
+    "type": "EDGE",
+    "mode": "AUTO",
+    "source": "CH1",
+    "slope": "RISE",
+    "coupling": "DC",
+    "level_V": -0.292
+  },
+  "traces": {
+    "CH1": {
+      "source": "CH1",
+      "record_length": 2500,
+      "data_width_bytes": 2,
+      "xincr": 4e-08,
+      "xzero": -2.88e-05,
+      "pt_off": 0.0,
+      "trigger_point": 720,
+      "ymult_per_lsb": 3.125e-05,
+      "yzero": 0.0,
+      "yoff": -15104.0,
+      "xunit": "s",
+      "yunit": "V",
+      "vertical_scale": 0.2,
+      "vertical_position_div": 2.36,
+      "vertical_offset": -0.472,
+      "coupling": "DC",
+      "bandwidth_limit": "OFF",
+      "invert": "OFF",
+      "probe_atten": 10.0
+    },
+    "CH2": {
+      "source": "CH2",
+      "record_length": 2500,
+      "data_width_bytes": 2,
+      "xincr": 4e-08,
+      "xzero": -2.88e-05,
+      "pt_off": 0.0,
+      "trigger_point": 720,
+      "ymult_per_lsb": 1.0625e-05,
+      "yzero": 0.0,
+      "yoff": 23552.0,
+      "xunit": "s",
+      "yunit": "V",
+      "vertical_scale": 0.068,
+      "vertical_position_div": -3.68,
+      "vertical_offset": 0.25024,
+      "coupling": "DC",
+      "bandwidth_limit": "OFF",
+      "invert": "OFF",
+      "probe_atten": 10.0
+    }
+  },
+  "measurements": [
+    {
+      "slot": 1,
+      "source": "CH2",
+      "type": "PK2PK",
+      "value": 0.41344,
+      "units": "V"
+    },
+    {
+      "slot": 2,
+      "source": "CH1",
+      "type": "PK2PK",
+      "value": 1.032,
+      "units": "V"
+    }
+  ],
+  "immediate_measurements": {
+    "CH1": {
+      "PK2PK": {
+        "value": 1.032,
+        "units": "V"
+      },
+      "CRMS": {
+        "value": 0.2239608537222521,
+        "units": "V"
+      },
+      "MEAN": {
+        "value": -0.047638400000000004,
+        "units": "V"
+      },
+      "FREQ": {
+        "value": null,
+        "units": "Hz"
+      }
+    },
+    "CH2": {
+      "PK2PK": {
+        "value": 0.41344,
+        "units": "V"
+      },
+      "CRMS": {
+        "value": 0.3234863146221799,
+        "units": "V"
+      },
+      "MEAN": {
+        "value": 0.28985407999999996,
+        "units": "V"
+      },
+      "FREQ": {
+        "value": null,
+        "units": "Hz"
+      }
+    }
+  },
+  "cursors": {
+    "function": "OFF"
+  },
+  "screenshot_file": "F0060TEK.BMP"
+}

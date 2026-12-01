@@ -1,0 +1,95 @@
+{
+  "folder": "impulso_ingresso_T5us_200Hz_medie",
+  "prefix": "F0042",
+  "timestamp": "2026-11-03T10:39:56",
+  "instrument": {
+    "idn": "TEKTRONIX,TBS 1102B,C013060,CF:91.1CT FV:v4.0",
+    "model": "TBS1102B",
+    "serial": "C013060",
+    "firmware": "FV:v4.0"
+  },
+  "acquire": {
+    "mode": "AVERAGE",
+    "num_avg": 16
+  },
+  "horizontal": {
+    "scale_s": 2.5e-06,
+    "position_s": 0.0
+  },
+  "trigger": {
+    "type": "EDGE",
+    "mode": "AUTO",
+    "source": "CH1",
+    "slope": "RISE",
+    "coupling": "NOISEREJ",
+    "level_V": -0.34
+  },
+  "traces": {
+    "CH1": {
+      "source": "CH1",
+      "record_length": 2500,
+      "data_width_bytes": 2,
+      "xincr": 1e-08,
+      "xzero": -1.25e-05,
+      "pt_off": 0.0,
+      "trigger_point": 1250,
+      "ymult_per_lsb": 3.125e-05,
+      "yzero": 0.0,
+      "yoff": -17920.0,
+      "xunit": "s",
+      "yunit": "V",
+      "vertical_scale": 0.2,
+      "vertical_position_div": 2.8,
+      "vertical_offset": -0.5599999999999999,
+      "coupling": "DC",
+      "bandwidth_limit": "OFF",
+      "invert": "OFF",
+      "probe_atten": 10.0
+    }
+  },
+  "measurements": [
+    {
+      "slot": 1,
+      "source": "CH2",
+      "type": "PK2PK",
+      "value": null,
+      "units": ""
+    },
+    {
+      "slot": 2,
+      "source": "CH1",
+      "type": "PK2PK",
+      "value": 1.04,
+      "units": "V"
+    }
+  ],
+  "immediate_measurements": {
+    "CH1": {
+      "PK2PK": {
+        "value": 1.04,
+        "units": "V"
+      },
+      "CRMS": {
+        "value": 0.4503136258209383,
+        "units": "V"
+      },
+      "MEAN": {
+        "value": -0.1959424,
+        "units": "V"
+      },
+      "FREQ": {
+        "value": null,
+        "units": "Hz"
+      }
+    }
+  },
+  "cursors": {
+    "function": "HBARS",
+    "source": "CH1",
+    "units": "V",
+    "position1": 0.008,
+    "position2": -1.016,
+    "delta": 1.024
+  },
+  "screenshot_file": "F0042TEK.BMP"
+}

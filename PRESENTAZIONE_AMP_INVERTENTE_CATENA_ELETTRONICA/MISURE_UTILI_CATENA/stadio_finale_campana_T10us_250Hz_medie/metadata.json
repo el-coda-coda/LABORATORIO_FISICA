@@ -1,0 +1,134 @@
+{
+  "folder": "stadio_finale_campana_T10us_250Hz_medie",
+  "prefix": "F0020",
+  "timestamp": "2026-11-17T10:57:48",
+  "instrument": {
+    "idn": "TEKTRONIX,TBS 1102B,C013060,CF:91.1CT FV:v4.0",
+    "model": "TBS1102B",
+    "serial": "C013060",
+    "firmware": "FV:v4.0"
+  },
+  "acquire": {
+    "mode": "AVERAGE",
+    "num_avg": 16
+  },
+  "horizontal": {
+    "scale_s": 1e-05,
+    "position_s": 1.8e-05
+  },
+  "trigger": {
+    "type": "EDGE",
+    "mode": "AUTO",
+    "source": "CH1",
+    "slope": "RISE",
+    "coupling": "DC",
+    "level_V": -0.28
+  },
+  "traces": {
+    "CH1": {
+      "source": "CH1",
+      "record_length": 2500,
+      "data_width_bytes": 2,
+      "xincr": 4e-08,
+      "xzero": -3.2e-05,
+      "pt_off": 0.0,
+      "trigger_point": 800,
+      "ymult_per_lsb": 3.125e-05,
+      "yzero": 0.0,
+      "yoff": -14336.000000000002,
+      "xunit": "s",
+      "yunit": "V",
+      "vertical_scale": 0.2,
+      "vertical_position_div": 2.24,
+      "vertical_offset": -0.44800000000000006,
+      "coupling": "DC",
+      "bandwidth_limit": "OFF",
+      "invert": "OFF",
+      "probe_atten": 10.0
+    },
+    "CH2": {
+      "source": "CH2",
+      "record_length": 2500,
+      "data_width_bytes": 2,
+      "xincr": 4e-08,
+      "xzero": -3.2e-05,
+      "pt_off": 0.0,
+      "trigger_point": 800,
+      "ymult_per_lsb": 7.8125e-05,
+      "yzero": 0.0,
+      "yoff": 19200.0,
+      "xunit": "s",
+      "yunit": "V",
+      "vertical_scale": 0.5,
+      "vertical_position_div": -3.0,
+      "vertical_offset": 1.5,
+      "coupling": "DC",
+      "bandwidth_limit": "OFF",
+      "invert": "OFF",
+      "probe_atten": 10.0
+    }
+  },
+  "measurements": [
+    {
+      "slot": 1,
+      "source": "CH1",
+      "type": "PK2PK",
+      "value": 1.04,
+      "units": "V"
+    },
+    {
+      "slot": 2,
+      "source": "CH2",
+      "type": "PK2PK",
+      "value": 2.88,
+      "units": "V"
+    }
+  ],
+  "immediate_measurements": {
+    "CH1": {
+      "PK2PK": {
+        "value": 1.04,
+        "units": "V"
+      },
+      "CRMS": {
+        "value": 0.32020645340155157,
+        "units": "V"
+      },
+      "MEAN": {
+        "value": -0.0990368,
+        "units": "V"
+      },
+      "FREQ": {
+        "value": null,
+        "units": "Hz"
+      }
+    },
+    "CH2": {
+      "PK2PK": {
+        "value": 2.88,
+        "units": "V"
+      },
+      "CRMS": {
+        "value": 1.4701898652895142,
+        "units": "V"
+      },
+      "MEAN": {
+        "value": 1.096416,
+        "units": "V"
+      },
+      "FREQ": {
+        "value": null,
+        "units": "Hz"
+      }
+    }
+  },
+  "cursors": {
+    "function": "HBARS",
+    "source": "CH2",
+    "units": "V",
+    "position1": 1.86,
+    "position2": 1.3,
+    "delta": 0.56
+  },
+  "screenshot_file": "F0020TEK.BMP"
+}

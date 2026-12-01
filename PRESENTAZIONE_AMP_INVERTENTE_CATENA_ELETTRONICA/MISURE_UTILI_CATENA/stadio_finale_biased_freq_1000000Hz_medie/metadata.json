@@ -1,0 +1,111 @@
+{
+  "folder": "freq_1000",
+  "prefix": "freq_1000",
+  "timestamp": "2026-12-01T12:57:32",
+  "instrument": {
+    "idn": "TEKTRONIX,TBS 1102B,C013060,CF:91.1CT FV:v4.0",
+    "model": "TBS1102B",
+    "serial": "C013060",
+    "firmware": "FV:v4.0"
+  },
+  "acquire": {
+    "mode": "AVERAGE",
+    "num_avg": 16
+  },
+  "horizontal": {
+    "scale_s": 2.5e-07,
+    "position_s": -1e-06
+  },
+  "trigger": {
+    "type": "EDGE",
+    "mode": "AUTO",
+    "source": "CH1",
+    "slope": "RISE",
+    "coupling": "DC",
+    "level_V": 0.016
+  },
+  "traces": {
+    "CH1": {
+      "source": "CH1",
+      "record_length": 2500,
+      "data_width_bytes": 2,
+      "xincr": 1e-09,
+      "xzero": -2.25e-06,
+      "pt_off": 0.0,
+      "trigger_point": 2250,
+      "ymult_per_lsb": 3.125e-05,
+      "yzero": 0.0,
+      "yoff": -256.0,
+      "xunit": "s",
+      "yunit": "V",
+      "vertical_scale": 0.2,
+      "vertical_position_div": -0.04,
+      "vertical_offset": 0.008,
+      "coupling": "DC",
+      "bandwidth_limit": "OFF",
+      "invert": "OFF",
+      "probe_atten": 10.0
+    },
+    "CH2": {
+      "source": "CH2",
+      "record_length": 2500,
+      "data_width_bytes": 2,
+      "xincr": 1e-09,
+      "xzero": -2.25e-06,
+      "pt_off": 0.0,
+      "trigger_point": 2250,
+      "ymult_per_lsb": 3.125e-06,
+      "yzero": 0.0,
+      "yoff": 269056.0,
+      "xunit": "s",
+      "yunit": "V",
+      "vertical_scale": 0.02,
+      "vertical_position_div": 42.04,
+      "vertical_offset": -0.8408,
+      "coupling": "DC",
+      "bandwidth_limit": "OFF",
+      "invert": "OFF",
+      "probe_atten": 10.0
+    }
+  },
+  "measurements": [
+    {
+      "slot": 1,
+      "source": "CH1",
+      "type": "PK2PK",
+      "value": 1.0320000648,
+      "units": "V"
+    },
+    {
+      "slot": 2,
+      "source": "CH2",
+      "type": "PK2PK",
+      "value": 0.0031999946,
+      "units": "V"
+    }
+  ],
+  "immediate_measurements": {
+    "CH1": {
+      "PK2PK": {
+        "value": 1.0320000648,
+        "units": "V"
+      }
+    },
+    "CH2": {
+      "PK2PK": {
+        "value": 0.0031999946,
+        "units": "V"
+      }
+    },
+    "CH1_CH2": {
+      "PHASE": {
+        "value": 66.8931045532,
+        "units": "degrees"
+      }
+    }
+  },
+  "cursors": {
+    "function": "OFF"
+  },
+  "screenshot_file": null
+}

@@ -1,0 +1,213 @@
+{
+  "folder": "ALL0000",
+  "prefix": "F0000",
+  "timestamp": "2026-12-01T10:09:26",
+  "instrument": {
+    "idn": "TEKTRONIX,TBS 1102B,C013060,CF:91.1CT FV:v4.0",
+    "model": "TBS1102B",
+    "serial": "C013060",
+    "firmware": "FV:v4.0"
+  },
+  "acquire": {
+    "mode": "AVERAGE",
+    "num_avg": 4
+  },
+  "horizontal": {
+    "scale_s": 0.00025,
+    "position_s": 0.0
+  },
+  "trigger": {
+    "type": "EDGE",
+    "mode": "NORMAL",
+    "source": "CH2",
+    "slope": "RISE",
+    "coupling": "DC",
+    "level_V": 3.24,
+    "frequency_Hz": 1005.382657774099
+  },
+  "traces": {
+    "CH1": {
+      "source": "CH1",
+      "record_length": 2500,
+      "data_width_bytes": 2,
+      "xincr": 1e-06,
+      "xzero": -0.00125,
+      "pt_off": 0.0,
+      "trigger_point": 1250,
+      "ymult_per_lsb": 0.00015625,
+      "yzero": 0.0,
+      "yoff": -13568.0,
+      "xunit": "s",
+      "yunit": "Volts",
+      "vertical_scale": 1.0,
+      "vertical_position_div": -2.12,
+      "vertical_offset": 2.12,
+      "coupling": "DC",
+      "bandwidth_limit": "OFF",
+      "invert": "OFF",
+      "probe_atten": 10.0
+    },
+    "CH2": {
+      "source": "CH2",
+      "record_length": 2500,
+      "data_width_bytes": 2,
+      "xincr": 1e-06,
+      "xzero": -0.00125,
+      "pt_off": 0.0,
+      "trigger_point": 1250,
+      "ymult_per_lsb": 0.00015625,
+      "yzero": 0.0,
+      "yoff": -13056.0,
+      "xunit": "s",
+      "yunit": "Volts",
+      "vertical_scale": 1.0,
+      "vertical_position_div": -2.04,
+      "vertical_offset": 2.04,
+      "coupling": "DC",
+      "bandwidth_limit": "OFF",
+      "invert": "OFF",
+      "probe_atten": 10.0
+    }
+  },
+  "measurements": [
+    {
+      "slot": 1,
+      "source": "CH1",
+      "type": "PK2PK",
+      "value": 5.1599998474,
+      "units": "V"
+    },
+    {
+      "slot": 2,
+      "source": "CH2",
+      "type": "PK2PK",
+      "value": 5.0799999237,
+      "units": "V"
+    }
+  ],
+  "immediate_measurements": {
+    "CH1": {
+      "PK2PK": {
+        "value": 5.1599998474,
+        "units": "V"
+      },
+      "CRMS": {
+        "value": 3.5848851204,
+        "units": "V"
+      },
+      "RMS": {
+        "value": 3.585547924,
+        "units": "V"
+      },
+      "MEAN": {
+        "value": 2.5320448875,
+        "units": "V"
+      },
+      "AMPLITUDE": {
+        "value": 5.0799999237,
+        "units": "V"
+      },
+      "MAXIMUM": {
+        "value": 5.1199998856,
+        "units": "V"
+      },
+      "MINIMUM": {
+        "value": -0.0399999991,
+        "units": "V"
+      },
+      "FREQ": {
+        "value": 1005.20703125,
+        "units": "Hz"
+      },
+      "PERIOD": {
+        "value": 0.0009948199,
+        "units": "s"
+      },
+      "RISE": {
+        "value": 1.4731e-06,
+        "units": "s"
+      },
+      "FALL": {
+        "value": 1.0238e-06,
+        "units": "s"
+      },
+      "PWIDTH": {
+        "value": 0.0004958838,
+        "units": "s"
+      },
+      "PDUTY": {
+        "value": 49.8465881348,
+        "units": "%"
+      }
+    },
+    "CH2": {
+      "PK2PK": {
+        "value": 5.0799999237,
+        "units": "V"
+      },
+      "CRMS": {
+        "value": 3.5573608875,
+        "units": "V"
+      },
+      "RMS": {
+        "value": 3.5581839085,
+        "units": "V"
+      },
+      "MEAN": {
+        "value": 2.5185112953,
+        "units": "V"
+      },
+      "AMPLITUDE": {
+        "value": 5.0399999619,
+        "units": "V"
+      },
+      "MAXIMUM": {
+        "value": 5.0799999237,
+        "units": "V"
+      },
+      "MINIMUM": {
+        "value": 0.0,
+        "units": "V"
+      },
+      "FREQ": {
+        "value": 1005.2053222656,
+        "units": "Hz"
+      },
+      "PERIOD": {
+        "value": 0.0009948217,
+        "units": "s"
+      },
+      "RISE": {
+        "value": 1.4808e-06,
+        "units": "s"
+      },
+      "FALL": {
+        "value": 1.1053e-06,
+        "units": "s"
+      },
+      "PWIDTH": {
+        "value": 0.0004958814,
+        "units": "s"
+      },
+      "PDUTY": {
+        "value": 49.8462600708,
+        "units": "%"
+      }
+    },
+    "CH1_CH2": {
+      "PHASE": {
+        "value": -0.001137484,
+        "units": "degrees"
+      }
+    }
+  },
+  "cursors": {
+    "function": "HBARS",
+    "source": "CH2",
+    "units": "VOLTS",
+    "position1": -0.04,
+    "position2": 0.0,
+    "delta": 0.04
+  },
+  "screenshot_file": "F0000TEK.bmp"
+}

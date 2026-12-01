@@ -1,0 +1,92 @@
+{
+  "folder": "ALL0007",
+  "prefix": "F0007",
+  "timestamp": "2026-12-01T11:46:26",
+  "instrument": {
+    "idn": "TEKTRONIX,TBS 1102B,C013060,CF:91.1CT FV:v4.0",
+    "model": "TBS1102B",
+    "serial": "C013060",
+    "firmware": "FV:v4.0"
+  },
+  "acquire": {
+    "mode": "AVERAGE",
+    "num_avg": 16
+  },
+  "horizontal": {
+    "scale_s": 0.0001,
+    "position_s": 8.8e-05
+  },
+  "trigger": {
+    "type": "EDGE",
+    "mode": "AUTO",
+    "source": "CH1",
+    "slope": "RISE",
+    "coupling": "DC",
+    "level_V": -0.036
+  },
+  "traces": {
+    "CH1": {
+      "source": "CH1",
+      "record_length": 2500,
+      "data_width_bytes": 2,
+      "xincr": 4e-07,
+      "xzero": -0.000412,
+      "pt_off": 0.0,
+      "trigger_point": 1030,
+      "ymult_per_lsb": 3.125e-05,
+      "yzero": 0.0,
+      "yoff": 22016.0,
+      "xunit": "s",
+      "yunit": "V",
+      "vertical_scale": 0.2,
+      "vertical_position_div": 3.44,
+      "vertical_offset": -0.6880000000000001,
+      "coupling": "DC",
+      "bandwidth_limit": "OFF",
+      "invert": "OFF",
+      "probe_atten": 10.0
+    },
+    "CH2": {
+      "source": "CH2",
+      "record_length": 2500,
+      "data_width_bytes": 2,
+      "xincr": 4e-07,
+      "xzero": -0.000412,
+      "pt_off": 0.0,
+      "trigger_point": 1030,
+      "ymult_per_lsb": 5.0625e-05,
+      "yzero": 0.0,
+      "yoff": -24320.0,
+      "xunit": "s",
+      "yunit": "V",
+      "vertical_scale": 0.324,
+      "vertical_position_div": -3.8,
+      "vertical_offset": 1.2312,
+      "coupling": "DC",
+      "bandwidth_limit": "OFF",
+      "invert": "OFF",
+      "probe_atten": 10.0
+    }
+  },
+  "measurements": [
+    {
+      "slot": 1,
+      "source": "CH1",
+      "type": "PK2PK",
+      "value": 1.0160000324,
+      "units": "V"
+    },
+    {
+      "slot": 2,
+      "source": "CH2",
+      "type": "PK2PK",
+      "value": 2.345760107,
+      "units": "V"
+    }
+  ],
+  "immediate_measurements": {},
+  "cursors": {
+    "function": "OFF"
+  },
+  "screenshot_file": null
+}
