@@ -1,0 +1,119 @@
+{
+  "folder": "lin_t8_4_10v",
+  "prefix": "lin_t8_4_10v",
+  "timestamp": "2026-12-01T13:24:13",
+  "instrument": {
+    "idn": "TEKTRONIX,TBS 1102B,C013060,CF:91.1CT FV:v4.0",
+    "model": "TBS1102B",
+    "serial": "C013060",
+    "firmware": "FV:v4.0"
+  },
+  "acquire": {
+    "mode": "AVERAGE",
+    "num_avg": 16
+  },
+  "horizontal": {
+    "scale_s": 5e-06,
+    "position_s": 2.1e-05
+  },
+  "trigger": {
+    "type": "EDGE",
+    "mode": "AUTO",
+    "source": "CH1",
+    "slope": "FALL",
+    "coupling": "DC",
+    "level_V": -2.64
+  },
+  "traces": {
+    "CH1": {
+      "source": "CH1",
+      "record_length": 2500,
+      "data_width_bytes": 2,
+      "xincr": 2e-08,
+      "xzero": -4e-06,
+      "pt_off": 0.0,
+      "trigger_point": 200,
+      "ymult_per_lsb": 0.0003125,
+      "yzero": 0.0,
+      "yoff": 13824.0,
+      "xunit": "s",
+      "yunit": "V",
+      "vertical_scale": 2.0,
+      "vertical_position_div": 2.16,
+      "vertical_offset": -4.32,
+      "coupling": "DC",
+      "bandwidth_limit": "OFF",
+      "invert": "OFF",
+      "probe_atten": 10.0
+    },
+    "CH2": {
+      "source": "CH2",
+      "record_length": 2500,
+      "data_width_bytes": 2,
+      "xincr": 2e-08,
+      "xzero": -4e-06,
+      "pt_off": 0.0,
+      "trigger_point": 200,
+      "ymult_per_lsb": 0.00033125,
+      "yzero": 0.0,
+      "yoff": -20736.0,
+      "xunit": "s",
+      "yunit": "V",
+      "vertical_scale": 2.12,
+      "vertical_position_div": -3.24,
+      "vertical_offset": 6.868800000000001,
+      "coupling": "DC",
+      "bandwidth_limit": "OFF",
+      "invert": "OFF",
+      "probe_atten": 10.0
+    }
+  },
+  "measurements": [
+    {
+      "slot": 1,
+      "source": "CH1",
+      "type": "PK2PK",
+      "value": 10.1599998474,
+      "units": "V"
+    },
+    {
+      "slot": 2,
+      "source": "CH2",
+      "type": "PK2PK",
+      "value": 15.6879997253,
+      "units": "V"
+    }
+  ],
+  "immediate_measurements": {
+    "CH1": {
+      "MAXIMUM": {
+        "value": 0.0799999982,
+        "units": "V"
+      },
+      "MINIMUM": {
+        "value": -10.0799999237,
+        "units": "V"
+      }
+    },
+    "CH2": {
+      "MAXIMUM": {
+        "value": 14.6703996658,
+        "units": "V"
+      },
+      "MINIMUM": {
+        "value": -1.0175999403,
+        "units": "V"
+      }
+    },
+    "CH1_CH2": {
+      "PHASE": {
+        "value": null,
+        "units": "degrees"
+      }
+    }
+  },
+  "cursors": {
+    "function": "OFF"
+  },
+  "screenshot_file": null
+}
