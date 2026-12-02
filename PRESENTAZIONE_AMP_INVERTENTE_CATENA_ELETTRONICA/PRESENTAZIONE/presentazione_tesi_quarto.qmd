@@ -21,7 +21,7 @@ format:
     {\footnotesize Corso di Laurea in Fisica \par}
     
     \vspace{0.7cm}
-    {\Huge \bfseries \color{tabred} Titolo della Tesi di Laurea \par}
+    {\Huge \bfseries \color{tabred} Titolo \par}
     \vspace{0.2cm}
     {\large Sottotitolo o descrizione sintetica dell'esperimento \par}
     
@@ -32,13 +32,13 @@ format:
     \begin{columns}[T, onlytextwidth]
         \begin{column}{0.48\textwidth}
             \centering
-            {\small \textit{Laureando:} \par}
-            {\normalsize \textbf{Nome Cognome} \par}
+            {\small \textit{Gruppo:} \par}
+            {\normalsize \textbf{numero} \par}
         \end{column}
         \begin{column}{0.48\textwidth}
             \centering
-            {\small \textit{Relatore:} \par}
-            {\normalsize \textbf{Prof. Nome Cognome} \par}
+            {\small \textit{Studenti:} \par}
+            {\normalsize \textbf{Nome Cognome} \par}
         \end{column}
     \end{columns}
     
