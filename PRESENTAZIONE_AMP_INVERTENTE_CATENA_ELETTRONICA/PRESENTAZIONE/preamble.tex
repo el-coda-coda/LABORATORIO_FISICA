@@ -1,0 +1,41 @@
+\usepackage{amsmath, amsfonts, amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, shapes.geometric, spy}
+\usepackage{fontspec}
+
+\setmainfont{TeX Gyre Pagella}
+\usefonttheme[onlymath]{serif}
+\definecolor{myblue}{HTML}{1F77B4}
+\definecolor{myred}{HTML}{D62728}
+\definecolor{tabred}{HTML}{D62728}
+
+\setbeamercolor{frametitle}{fg=tabred}
+\setbeamerfont{frametitle}{series=\bfseries, size=\Large}
+
+\newcommand{\boxgiallo}[1]{\begin{center}\setlength{\fboxsep}{4pt}\colorbox{yellow!30}{\large $\displaystyle #1$}\end{center}}
+\newcommand{\boxblu}[1]{\begin{center}\setlength{\fboxsep}{4pt}\colorbox{myblue!20}{\large $\displaystyle #1$}\end{center}}
+\newcommand{\titolografico}[1]{%
+    {\par\centering\textbf{#1}\par\vspace{4pt}}%
+}
+
+\newcommand{\toybox}[3]{%
+    \begin{tikzpicture}
+        \draw[dashed, very thick, orange!90!black, fill=orange!18] (0,0) rectangle (#1 cm, #2 cm);
+        \draw[orange!45, thin] (0,0) -- (#1 cm, #2 cm) (0,#2 cm) -- (#1 cm, 0);
+        \node[align=center, fill=white, draw=orange!70, inner sep=4pt, rounded corners=2pt, font=\footnotesize]
+            at (0.5*#1 cm, 0.5*#2 cm) {%
+                \texttt{\detokenize{#3}}\\[2pt]
+                \textbf{#1 cm $\times$ #2 cm}\\
+                \color{tabred}\texttt{figsize=(\fpeval{round(#1/2.54, 3)}, \fpeval{round(#2/2.54, 3)})}%
+            };
+    \end{tikzpicture}%
+}
+
+\newcommand{\graficoslide}[3]{%
+    \IfFileExists{#3}{%
+        \includegraphics[width=#1 cm]{#3}%
+    }{%
+        \toybox{#1}{#2}{#3}%
+    }%
+}

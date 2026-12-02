@@ -1,0 +1,184 @@
+---
+title: ""
+subtitle: ""
+lang: it
+format:
+  beamer:
+    theme: default
+    aspectratio: 169
+    fontsize: 11pt
+    classoption: [c]
+    pdf-engine: lualatex
+    include-in-header: preamble.tex
+---
+
+## { .plain }
+```{=latex}
+\begin{center}
+    \vspace*{0.6cm}
+    {\footnotesize Università degli Studi di Padova \par}
+    {\footnotesize Dipartimento di Fisica e Astronomia ``Galileo Galilei'' \par}
+    {\footnotesize Corso di Laurea in Fisica \par}
+    
+    \vspace{0.7cm}
+    {\Huge \bfseries \color{tabred} Titolo della Tesi di Laurea \par}
+    \vspace{0.2cm}
+    {\large Sottotitolo o descrizione sintetica dell'esperimento \par}
+    
+    \vspace{0.4cm}
+    {\color{gray}\rule{0.65\paperwidth}{0.4pt} \par}
+    \vfill
+    
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.48\textwidth}
+            \centering
+            {\small \textit{Laureando:} \par}
+            {\normalsize \textbf{Nome Cognome} \par}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \centering
+            {\small \textit{Relatore:} \par}
+            {\normalsize \textbf{Prof. Nome Cognome} \par}
+        \end{column}
+    \end{columns}
+    
+    \vfill
+    {\footnotesize Anno Accademico 2025/2026 \par}
+    \vspace*{0.4cm}
+\end{center}
+```
+
+---
+
+## Motivazione e principio di misura
+
+:::: {.columns align=center}
+
+::: {.column width="48%"}
+**Obiettivo sperimentale:**
+
+- Misura ad alta precisione della grandezza $X$ tramite metodo differenziale.
+- Riduzione degli effetti sistematici mediante inversione della polarità.
+
+. . .
+
+**Relazione fondamentale:**
+
+\boxgiallo{R_x = R_n \rho - k i_A}
+
+$$\rho = \frac{R_B}{R_A}, \qquad R_n = R_{n1} + R_{n2}$$
+:::
+
+::: {.column width="52%"}
+\titolografico{Schema dell'apparato sperimentale}
+\graficoslide{7.4}{5.2}{IMMAGINI/schema_apparato.pdf}
+:::
+
+::::
+
+---
+
+## Analisi dati: evidenziazione e comparsa progressiva
+
+:::: {.columns align=center}
+
+::: {.column width="46%"}
+**Modello di fit lineare:**
+$$i_A(R_{n2}) = a + b\, R_{n2}$$
+
+. . .
+
+**Parametri estratti:**
+$$a = (-756 \pm 2)\,\mu\text{A}$$
+$$b = (0.903 \pm 0.002)\,\frac{\mu\text{A}}{\Omega}$$
+
+. . .
+
+\boxblu{\chi^2_\nu = 0.07 \quad (\nu = 10)}
+:::
+
+::: {.column width="54%"}
+\titolografico{Andamento di $i_A$ attorno all'equilibrio}
+
+```{=latex}
+\begin{tikzpicture}
+    % Toy box arancione (o immagine reale se presente)
+    \node[anchor=south west, inner sep=0] (img) at (0,0) {
+        \graficoslide{7.6}{5.4}{IMMAGINI/grafico_linearita.pdf}
+    };
+    
+    % Coordinate relative [0,1] x [0,1] sull'immagine
+    \begin{scope}[x={(img.south east)}, y={(img.north west)}]
+        % Al click 3 compare l'ellisse rossa che circonda la zona di interesse
+        \onslide<3->{
+            \draw[tabred, very thick] (0.50, 0.62) ellipse (0.14 and 0.12);
+            \draw[->, >=Stealth, tabred, thick] (0.76, 0.78) 
+                node[above, font=\footnotesize, fill=white, inner sep=1pt] {Zona lineare} -- (0.62, 0.68);
+        }
+    \end{scope}
+\end{tikzpicture}
+```
+:::
+
+::::
+
+---
+
+## Dettaglio e confronto su due grafici affiancati
+
+:::: {.columns align=center}
+
+::: {.column width="50%"}
+\titolografico{Distribuzione completa}
+
+```{=latex}
+\begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+    \node[anchor=south west, inner sep=0] (img) at (0,0) {
+        \graficoslide{7.1}{4.6}{IMMAGINI/istogramma_completo.pdf}
+    };
+    
+    % Lente di ingrandimento (spy) che compare al secondo click
+    \onslide<2->{
+        \spy [tabred, thick] on (3.55, 2.3) in node at (5.6, 3.3);
+    }
+\end{tikzpicture}
+```
+
+\centering
+\footnotesize Stima diretta e inversa: $R_x^{\text{dir, inv}} = (1941 \pm 4)\,\Omega$
+:::
+
+::: {.column width="50%"}
+\titolografico{Confronto con valori di riferimento}
+\graficoslide{7.1}{4.6}{IMMAGINI/confronto_finale.pdf}
+
+\boxgiallo{R_x^* = (1941.3 \pm 0.2_{\text{cas}} + 1.9 \pm 1.3_{\text{sis}})\,\Omega}
+:::
+
+::::
+
+---
+
+## Conclusioni
+
+:::: {.columns align=center}
+
+::: {.column width="55%"}
+**Risultati principali:**
+
+1. Ottenuta una riduzione di un ordine di grandezza sull'incertezza casuale tramite inversione del ponte.
+2. Verifica sperimentale della condizione di massima sensibilità per $R_A \approx 350\,\Omega$.
+3. Pieno accordo tra il valore corretto $R_x^*$ e le misure indipendenti di riferimento.
+
+. . .
+
+\vspace{0.4cm}
+\boxblu{\text{Compatibilità entro } 0.2\,\sigma \text{ con il valore atteso}}
+:::
+
+::: {.column width="45%"}
+\titolografico{Riepilogo incertezze}
+\graficoslide{6.3}{5.0}{IMMAGINI/riepilogo_errori.pdf}
+:::
+
+::::

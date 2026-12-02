@@ -1,0 +1,4 @@
+caso,freq_hz,vg,v_pos,v_neg,v1_pp_sim,v2_pp_sim,n_campioni,waveform_csv
+lin_1k,1000.0,SINE(0 0.51 1k),14.94,-14.938,1.01660060883,4.55452895164,2523,waveforms/lin_1k_waveform.csv
+clip_1k,1000.0,SINE(0 3.68 1k),14.94,-14.938,7.33787226677,28.9681863785,2563,waveforms/clip_1k_waveform.csv
+lin_100k,100000.0,SINE(0 0.51 100k),14.94,-14.938,1.01670479774,4.45820975304,2521,waveforms/lin_100k_waveform.csv
