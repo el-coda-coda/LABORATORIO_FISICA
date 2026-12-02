@@ -1,0 +1,291 @@
+---
+title: ""
+subtitle: ""
+lang: it
+format:
+  beamer:
+    theme: default
+    aspectratio: 169
+    fontsize: 11pt
+    classoption: [c]
+    pdf-engine: lualatex
+    include-in-header: preamble.tex
+---
+
+## { .plain }
+
+\begin{center}
+    \vspace*{0.6cm}
+    {\footnotesize Università degli Studi di Padova \par}
+    {\footnotesize Dipartimento di Fisica e Astronomia ``Galileo Galilei'' \par}
+    {\footnotesize Corso di Laurea in Fisica \par}
+    
+    \vspace{0.7cm}
+    {\Huge \bfseries \color{tabred} Amplificatore Invertente e Catena Elettronica \par}
+    \vspace{0.2cm}
+    {\large Caratterizzazione sperimentale, modellizzazione LTspice e stadio finale \par}
+    
+    \vspace{0.4cm}
+    {\color{gray}\rule{0.65\paperwidth}{0.4pt} \par}
+    \vfill
+    
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.32\textwidth}
+            \centering
+            {\small \textit{Gruppo:} \par}
+            {\normalsize \textbf{42} \par}
+        \end{column}
+        \begin{column}{0.64\textwidth}
+            \centering
+            {\small \textit{Studenti:} \par}
+            {\normalsize \textbf{Mario Cacopardo, Andrea Codarin, Tommaso Gabriel Frediani} \par}
+        \end{column}
+    \end{columns}
+    
+    \vfill
+    {\footnotesize Anno Accademico 2025/2026 \par}
+    \vspace*{0.4cm}
+\end{center}
+
+
+
+## Amplificatore invertente: residui temporali (regime lineare)
+
+:::: {.columns align=center}
+
+::: {.column width="50%"}
+\titolografico{Residui ingresso ($V_{\mathrm{in,exp}} - V_{\mathrm{in,sim}}$)}
+
+
+\begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+    \node[anchor=south west, inner sep=0] (img) at (0,0) {
+        \graficoslide{7.1}{5.0}{IMMAGINI/waveforms_synced_residual_plot_in_amplificazione_normale.pdf}
+    };
+    
+    \onslide<2->{
+        \spy [tabred, thick] on (3.35, 1.95) in node at (5.45, 3.85);
+    }
+\end{tikzpicture}
+
+:::
+
+::: {.column width="50%"}
+\titolografico{Regime di saturazione ($V_{\mathrm{in}} \approx 10.2\,\mathrm{V}_{\mathrm{pp}}$)}
+
+
+\begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, width = 2cm, height = 1cm, connect spies}]
+    \node[anchor=south west, inner sep=0] (img) at (0,0) {
+        \graficoslide{7.1}{5.0}{IMMAGINI/waveforms_synced_clipping_29V_1000Hz.pdf}
+    };
+    
+    \onslide<2->{
+            \spy [green, thick] on (4.25, 4) in node at (5.5, 1.45);
+        }
+\end{tikzpicture}
+
+:::
+
+::::
+
+## Amplificatore invertente: risposta in frequenza
+
+:::: {.columns align=center}
+
+::: {.column width="50%"}
+\titolografico{Diagramma di Bode e modello $\mathrm{OpAmp3}$ ($\mathrm{PM}=65^\circ$)}
+
+
+\begin{tikzpicture}[spy using outlines={rectangle, magnification=2.4, size=2.2cm, connect spies}]
+    \node[anchor=south west, inner sep=0] (img) at (0,0) {
+        \graficoslide{7.1}{5.0}{IMMAGINI/amplificatore_invertente_freq_sim_vs_exp.pdf}
+    };
+    
+    \onslide<2->{
+        \spy [tabred, thick] on (6.45, 2.35) in node at (3.4, 2.8);
+    }
+\end{tikzpicture}
+
+:::
+
+::: {.column width="50%"}
+\titolografico{Forme d'onda sincronizzate in banda passante}
+
+\begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+    \node[anchor=south west, inner sep=0] (img) at (0,0) {
+        \graficoslide{7.1}{5.0}{IMMAGINI/waveforms_synced_amplificazione_normale.pdf}
+    };
+    
+    \onslide<2->{
+        \spy [tabred, thick] on (3.95, 4.45) in node at (5.5, 3.4);
+    }
+\end{tikzpicture}
+
+:::
+
+::::
+
+## Architettura della catena elettronica
+
+:::: {.columns align=center}
+
+::: {.column width="52%"}
+\titolografico{Schema a blocchi della catena completa}
+
+\begin{tikzpicture}[spy using outlines={rectangle, magnification=2.0, size=2.3cm, connect spies}]
+    \node[anchor=south west, inner sep=0] (img) at (0,0) {
+        \graficoslide{7.4}{5.0}{IMMAGINI/schema_catena_completa.pdf}
+    };
+    
+    \onslide<2->{
+        \spy [tabred, thick] on (5.8, 2.5) in node at (5.5, 4.0);
+    }
+\end{tikzpicture}
+
+:::
+
+::: {.column width="48%"}
+\titolografico{Evoluzione del segnale lungo gli stadi}
+\graficoslide{6.8}{5.0}{IMMAGINI/evoluzione_impulso_stadi.pdf}
+:::
+
+::::
+
+## Preamplificatore di carica e formatore (shaper)
+
+:::: {.columns align=center}
+
+::: {.column width="50%"}
+\titolografico{Linearità del preamplificatore ($V_{\mathrm{pre,max}}$ vs $Q_{\mathrm{in}}$)}
+\graficoslide{7.1}{5.0}{IMMAGINI/preamplificatore_linearita.pdf}
+:::
+
+::: {.column width="50%"}
+\titolografico{Compensazione pole--zero ($R_{\mathrm{pz}} = 968.5\,\mathrm{k}\Omega$)}
+
+\begin{tikzpicture}[spy using outlines={rectangle, magnification=2.5, size=2.2cm, connect spies}]
+    \node[anchor=south west, inner sep=0] (img) at (0,0) {
+        \graficoslide{7.1}{5.0}{IMMAGINI/shaper_compensato_confronto.pdf}
+    };
+    
+    \onslide<2->{
+        \spy [tabred, thick] on (4.2, 1.75) in node at (5.4, 3.6);
+    }
+\end{tikzpicture}
+
+:::
+
+::::
+
+## Stadio finale: non invertente non biased vs biased
+
+:::: {.columns align=center}
+
+::: {.column width="50%"}
+\titolografico{Configurazione non biased ($A \approx 10.93$)}
+
+\begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+    \node[anchor=south west, inner sep=0] (img) at (0,0) {
+        \graficoslide{7.1}{5.0}{IMMAGINI/stadio_finale_non_biased.pdf}
+    };
+    
+    \onslide<2->{
+        \spy [tabred, thick] on (3.6, 1.6) in node at (5.5, 3.5);
+    }
+\end{tikzpicture}
+
+:::
+
+::: {.column width="50%"}
+\titolografico{Configurazione biased ($V_{\mathrm{bias}} \approx -0.90\,\mathrm{V}$)}
+
+\begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+    \node[anchor=south west, inner sep=0] (img) at (0,0) {
+        \graficoslide{7.1}{5.0}{IMMAGINI/stadio_finale_biased.pdf}
+    };
+    
+    \onslide<2->{
+        \spy [tabred, thick] on (3.6, 1.3) in node at (5.5, 3.5);
+    }
+\end{tikzpicture}
+
+:::
+
+::::
+
+## Stadio finale: dinamica, shaping time e clipping
+
+:::: {.columns align=center}
+
+::: {.column width="50%"}
+\titolografico{Risposta al variare dello shaping time ($T$)}
+\graficoslide{7.1}{5.0}{IMMAGINI/stadio_finale_shaping_time.pdf}
+:::
+
+::: {.column width="50%"}
+\titolografico{Soglia di clipping e margine dinamico}
+
+\begin{tikzpicture}[spy using outlines={rectangle, magnification=2.3, size=2.2cm, connect spies}]
+    \node[anchor=south west, inner sep=0] (img) at (0,0) {
+        \graficoslide{7.1}{5.0}{IMMAGINI/stadio_finale_clipping_confronto.pdf}
+    };
+    
+    \onslide<2->{
+        \spy [tabred, thick] on (3.4, 4.3) in node at (5.4, 2.6);
+    }
+\end{tikzpicture}
+
+:::
+
+::::
+
+## Catena completa: linearità e risposta in frequenza
+
+:::: {.columns align=center}
+
+::: {.column width="50%"}
+\titolografico{Linearità complessiva ($V_{\mathrm{out,max}}$ vs $Q_{\mathrm{in}}$)}
+\graficoslide{7.1}{5.0}{IMMAGINI/catena_completa_linearita.pdf}
+:::
+
+::: {.column width="50%"}
+\titolografico{Banda passante della catena ($f_{\mathrm{BW}} = 7.49\,\mathrm{kHz}$)}
+
+\begin{tikzpicture}[spy using outlines={rectangle, magnification=2.3, size=2.2cm, connect spies}]
+    \node[anchor=south west, inner sep=0] (img) at (0,0) {
+        \graficoslide{7.1}{5.0}{IMMAGINI/catena_completa_bode.pdf}
+    };
+    
+    \onslide<2->{
+        \spy [tabred, thick] on (3.1, 3.6) in node at (5.3, 2.3);
+    }
+\end{tikzpicture}
+
+:::
+
+::::
+
+## Analisi del rumore e confronto finale
+
+:::: {.columns align=center}
+
+::: {.column width="50%"}
+\titolografico{Rumore della catena vs rumore dell'oscilloscopio}
+
+\begin{tikzpicture}[spy using outlines={rectangle, magnification=2.4, size=2.2cm, connect spies}]
+    \node[anchor=south west, inner sep=0] (img) at (0,0) {
+        \graficoslide{7.1}{5.0}{IMMAGINI/rumore_catena_vs_osc.pdf}
+    };
+    
+    \onslide<2->{
+        \spy [tabred, thick] on (3.5, 2.5) in node at (5.4, 3.8);
+    }
+\end{tikzpicture}
+
+:::
+
+::: {.column width="50%"}
+\titolografico{Sintesi prestazioni: non biased vs biased}
+\graficoslide{7.1}{5.0}{IMMAGINI/confronto_parametri_stadio_finale.pdf}
+:::
+
+::::
