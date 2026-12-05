@@ -6,21 +6,22 @@ import numpy as np
 import pandas as pd
 from LabPhysicsTools import plot_typo
 
-RAW_DATA = """freq_01 | f=    0.1 kHz | Vout_exp= 4.60 V2_sim=4.5555 | A_exp=13.08 dB A_sim= 13.03 dB
-freq_02 | f=    0.2 kHz | Vout_exp= 4.60 V2_sim=4.5556 | A_exp=13.08 dB A_sim= 13.03 dB
+RAW_DATA = """
+freq_01 | f=    0.1 kHz | Vout_exp= 4.60 V2_sim=4.5556 | A_exp=13.08 dB A_sim= 13.03 dB
+freq_02 | f=    0.2 kHz | Vout_exp= 4.60 V2_sim=4.5552 | A_exp=13.08 dB A_sim= 13.03 dB
 freq_03 | f=    0.4 kHz | Vout_exp= 4.56 V2_sim=4.5556 | A_exp=13.01 dB A_sim= 13.03 dB
 freq_04 | f=    0.7 kHz | Vout_exp= 4.60 V2_sim=4.5556 | A_exp=13.08 dB A_sim= 13.03 dB
-freq_05 | f=    1.4 kHz | Vout_exp= 4.60 V2_sim=4.5555 | A_exp=13.08 dB A_sim= 13.03 dB
+freq_05 | f=    1.4 kHz | Vout_exp= 4.60 V2_sim=4.5556 | A_exp=13.08 dB A_sim= 13.03 dB
 freq_06 | f=    2.7 kHz | Vout_exp= 4.60 V2_sim=4.5555 | A_exp=13.08 dB A_sim= 13.03 dB
-freq_07 | f=    5.2 kHz | Vout_exp= 4.60 V2_sim=4.5554 | A_exp=13.08 dB A_sim= 13.03 dB
+freq_07 | f=    5.2 kHz | Vout_exp= 4.60 V2_sim=4.5552 | A_exp=13.08 dB A_sim= 13.03 dB
 freq_08 | f=   10.0 kHz | Vout_exp= 4.60 V2_sim=4.5547 | A_exp=13.08 dB A_sim= 13.02 dB
-freq_09 | f=   19.3 kHz | Vout_exp= 4.60 V2_sim=4.5525 | A_exp=13.08 dB A_sim= 13.02 dB
-freq_10 | f=   37.3 kHz | Vout_exp= 4.60 V2_sim=4.5443 | A_exp=13.08 dB A_sim= 13.00 dB
-freq_11 | f=   72.0 kHz | Vout_exp= 4.56 V2_sim=4.5139 | A_exp=13.01 dB A_sim= 12.95 dB
-freq_12 | f=  138.9 kHz | Vout_exp= 4.48 V2_sim=4.4055 | A_exp=12.85 dB A_sim= 12.73 dB
-freq_13 | f=  268.3 kHz | Vout_exp= 4.12 V2_sim=4.0513 | A_exp=12.13 dB A_sim= 12.00 dB
-freq_14 | f=  517.9 kHz | Vout_exp= 3.16 V2_sim=3.1853 | A_exp= 9.82 dB A_sim=  9.91 dB
-freq_15 | f= 1000.0 kHz | Vout_exp= 1.68 V2_sim=1.9929 | A_exp= 4.33 dB A_sim=  5.83 dB"""
+freq_09 | f=   19.3 kHz | Vout_exp= 4.60 V2_sim=4.5528 | A_exp=13.08 dB A_sim= 13.02 dB
+freq_10 | f=   37.3 kHz | Vout_exp= 4.60 V2_sim=4.5455 | A_exp=13.08 dB A_sim= 13.01 dB
+freq_11 | f=   72.0 kHz | Vout_exp= 4.56 V2_sim=4.5197 | A_exp=13.01 dB A_sim= 12.96 dB
+freq_12 | f=  138.9 kHz | Vout_exp= 4.48 V2_sim=4.4254 | A_exp=12.85 dB A_sim= 12.77 dB
+freq_13 | f=  268.3 kHz | Vout_exp= 4.12 V2_sim=4.1087 | A_exp=12.13 dB A_sim= 12.12 dB
+freq_14 | f=  517.9 kHz | Vout_exp= 3.16 V2_sim=3.2792 | A_exp= 9.82 dB A_sim= 10.16 dB
+freq_15 | f= 1000.0 kHz | Vout_exp= 1.68 V2_sim=2.0390 | A_exp= 4.33 dB A_sim=  6.03 dB"""
 
 
 def parse_freq_results(text: str) -> pd.DataFrame:

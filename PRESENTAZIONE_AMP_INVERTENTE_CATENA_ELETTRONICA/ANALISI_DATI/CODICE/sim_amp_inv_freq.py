@@ -114,7 +114,7 @@ def main() -> None:
     t_start = 0.0
     t_stop = 5.0 * periodo
     t_from = 3.0 * periodo
-    dt_max = periodo / 500.0
+    dt_max = periodo / 250.0
 
     asc_mod = set_voltage_sources(
         base_asc, vg=vg_expr, v_pos=v_pos_run, v_neg=v_neg_run
