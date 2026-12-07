@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 import numpy as np
 import pandas as pd
 from simulazioni_ltspice import (
@@ -13,16 +14,31 @@ from simulazioni_ltspice import (
 )
 
 
+def set_param_directive(asc_text: str, param_name: str, value_si: float) -> str:
+  """Aggiorna o aggiunge una direttiva `.param <param_name> = <valore>` nell'ASC."""
+  pattern = re.compile(
+      rf"^(\s*TEXT\s+[^\r\n]*!\.param\s+{re.escape(param_name)}\s*=).*$",
+      flags=re.MULTILINE | re.IGNORECASE,
+  )
+  new_line = rf"\g<1>{value_si:.6e}"
+  if pattern.search(asc_text):
+    return pattern.sub(new_line, asc_text, count=1)
+  return asc_text + f"\nTEXT -336 190 Left 2 !.param {param_name}={value_si:.6e}\n"
+
+
 def build_freq_cases(
     freq_table: list[tuple[float, str, float, float]],
+    cp_pf: float = 0.0,
+    param_cp_name: str = "Cp",
     vin_pp_exp: float = 1.02022,
     v_pos: float = 14.94,
     v_neg: float = -14.938,
     phase_deg: float = 0.0,
 ) -> list[dict[str, object]]:
-  """Costruisce i casi di risposta in frequenza a partire da (freq_khz, v_div, vpp_out_exp, a_db_exp)."""
+  """Costruisce i casi di risposta in frequenza a partire da (freq_khz, v_div, vpp_out_exp, a_db_exp) e Cp."""
   casi: list[dict[str, object]] = []
   v_amp = vin_pp_exp / 2.0
+  cp_f = float(cp_pf) * 1e-12
 
   for idx, (freq_khz, v_div, vpp_out_exp, a_db_exp) in enumerate(
       freq_table, start=1
@@ -32,6 +48,9 @@ def build_freq_cases(
     vg_expr = f"SINE(0 {v_amp:.6g} {freq_hz:g} 0 0 {phase_deg:g})"
     casi.append({
         "nome": nome,
+        "param_cp_name": param_cp_name,
+        "cp_pf": float(cp_pf),
+        "cp_f": cp_f,
         "vg_expr": vg_expr,
         "v_pos": v_pos,
         "v_neg": v_neg,
@@ -47,9 +66,13 @@ def build_freq_cases(
 
 def main() -> None:
   # ========= DATI DA MODIFICARE PER SIMULAZIONE =========
-  sim_name = "sim_amp_inv_freq"
+  cp_pf = 0.0  # capacità parassita esterna passata allo sweep [pF]
+  param_cp_name = "Cp"  # nel condensatore dello schema .asc deve esserci {Cp}
+  cp_tag = f"{cp_pf:g}pF".replace(".", "p")
+
+  sim_name = f"sim_amp_inv_freq_{cp_tag}"
   circuit_name = "amplificatore_invertente"
-  vin_pp_exp = 1.02022  # Vpp d'ingresso stimato da Vpp_out / 10^(A_dB/20)
+  vin_pp_exp = 1.02  # Vpp d'ingresso stimato da Vpp_out / 10^(A_dB/20)
   v_pos = 14.94
   v_neg = -14.938
   phase_deg = 0.0
@@ -72,6 +95,7 @@ def main() -> None:
       (268.3, "1 V", 4.12, 12.13),
       (517.9, "1 V", 3.16, 9.82),
       (1000.0, "1 V", 1.68, 4.33),
+      (478.0, "500 mV", 3.24, 9.76),  # freq. taglio
   ]
   # ====================================================
 
@@ -93,6 +117,8 @@ def main() -> None:
 
   casi = build_freq_cases(
       freq_table=freq_table,
+      cp_pf=cp_pf,
+      param_cp_name=param_cp_name,
       vin_pp_exp=vin_pp_exp,
       v_pos=v_pos,
       v_neg=v_neg,
@@ -104,6 +130,9 @@ def main() -> None:
 
   for caso in casi:
     nome = str(caso["nome"])
+    cp_name_run = str(caso["param_cp_name"])
+    cp_pf_run = float(caso["cp_pf"])
+    cp_f_run = float(caso["cp_f"])
     vg_expr = str(caso["vg_expr"])
     v_pos_run = float(caso["v_pos"])
     v_neg_run = float(caso["v_neg"])
@@ -114,11 +143,12 @@ def main() -> None:
     t_start = 0.0
     t_stop = 5.0 * periodo
     t_from = 3.0 * periodo
-    dt_max = periodo / 250.0
+    dt_max = periodo / 300.0
 
     asc_mod = set_voltage_sources(
         base_asc, vg=vg_expr, v_pos=v_pos_run, v_neg=v_neg_run
     )
+    asc_mod = set_param_directive(asc_mod, cp_name_run, cp_f_run)
 
     directives = (
         f"\nTEXT -336 220 Left 2 !.options plotwinsize=0\n"
@@ -169,6 +199,8 @@ def main() -> None:
 
       records.append({
           "caso": nome,
+          "cp_pf": cp_pf_run,
+          "cp_f": cp_f_run,
           "freq_khz": freq_khz_run,
           "freq_hz": freq_run,
           "t_start_s": t_start,
@@ -191,7 +223,7 @@ def main() -> None:
       })
 
       print(
-          f"{nome:7s} | f={freq_khz_run:7.1f} kHz | "
+          f"{nome:7s} | Cp={cp_pf_run:5.1f} pF | f={freq_khz_run:7.1f} kHz | "
           f"Vout_exp={vpp_out_exp:5.2f} V2_sim={v2_sim:6.4f} | "
           f"A_exp={a_db_exp:5.2f} dB A_sim={a_db_sim:6.2f} dB"
       )
@@ -204,7 +236,7 @@ def main() -> None:
   df = pd.DataFrame(records)
   out_csv = out_dir / f"risultati_{sim_name}.csv"
   df.to_csv(out_csv, index=False)
-  print(f"\nSalvato riepilogo risposta in frequenza in: {out_csv}")
+  print(f"\nSalvato riepilogo risposta in frequenza (Cp={cp_pf:g} pF) in: {out_csv}")
 
 
 if __name__ == "__main__":

@@ -33,6 +33,9 @@ datasets: dict[str, tuple[Path, str, str, str, str]] = {
 
 # Seleziona quale dataset plottare (oppure itera su datasets.items() per farli tutti)
 ACTIVE_DATASET = "amplificazione_normale"  # "amplificazione_normale" o "clipping_29V_1000Hz"
+#ACTIVE_DATASET = "clipping_29V_1000Hz"  # "amplificazione_normale" o "clipping_29V_1000Hz"
+# Dimensione dei punti negli scatter
+MARKER_SIZE = 6
 # ==================================================
 
 
@@ -47,32 +50,29 @@ def plot_waveform_with_bounds(
     y: np.ndarray,
     label_prefix: str,
     color: str,
-    linestyle: str = "-",
+    s: float = MARKER_SIZE,
 ) -> None:
-  """Traccia una forma d'onda con il valore V_pp in legenda e le rette di max/min."""
+  """Scatter di una forma d'onda con V_pp in legenda e rette di max/min."""
   y_max = float(np.max(y))
   y_min = float(np.min(y))
   v_pp = abs(y_max - y_min)
   safe_prefix = escape_tex_text(label_prefix)
 
-  (line,) = ax.plot(
+  ax.scatter(
       t,
       y,
       color=color,
-      linestyle=linestyle,
-      lw=1.4,
+      s=s,
+      rasterized=True,  # PDF più leggero con molti punti
       label=(
           f"{safe_prefix}: "
           + rf"$V_{{\mathrm{{pp}}}} = {v_pp:.4g}\,\mathrm{{V}}$"
       ),
+      marker=".",
   )
-  line_color = line.get_color()
-  ax.axhline(
-      y_max, color=line_color, linestyle="--", linewidth=1.0, alpha=0.85
-  )
-  ax.axhline(
-      y_min, color=line_color, linestyle="--", linewidth=1.0, alpha=0.85
-  )
+  ax.axhline(y_max, color=color, linestyle="--", linewidth=1.0, alpha=0.85)
+  ax.axhline(y_min, color=color, linestyle="--", linewidth=1.0, alpha=0.85)
+  print(f"{safe_prefix}: V_pp = {v_pp:.4g} V, max = {y_max:.4g} V, min = {y_min:.4g} V")
 
 
 def plot_residual_figure(
@@ -81,9 +81,9 @@ def plot_residual_figure(
     title_label: str,
     ylabel_tex: str,
     color: str = "#1f77b4",
-    save_name: str = "residual_plot"
+    save_name: str = "residual_plot",
 ) -> plt.Figure:
-  """Crea un grafico dedicato ai residui con media e banda ±1 std."""
+  """Crea uno scatter dei residui con media e banda ±1 std."""
   mean_res = float(np.mean(residual))
   std_res = float(np.std(residual, ddof=1))
 
@@ -91,11 +91,12 @@ def plot_residual_figure(
   ax = fig.add_subplot()
 
   ax.axhline(0.0, color="#444444", linestyle=":", linewidth=1.1, label="Zero")
-  ax.plot(
+  ax.scatter(
       t,
       residual,
       color=color,
-      lw=1.2,
+      s=MARKER_SIZE,
+      rasterized=True,
       label=(
           rf"Residuo ($\mu = {mean_res:+.4g}\,\mathrm{{V}}$, "
           rf"$\sigma = {std_res:.4g}\,\mathrm{{V}}$)"
@@ -119,7 +120,7 @@ def plot_residual_figure(
   ax.set_xlabel(r"Time $[\mathrm{s}]$")
   ax.set_ylabel(ylabel_tex)
   ax.set_title(escape_tex_text(title_label))
-  ax.legend(loc="best", frameon=True)
+  ax.legend(loc="best", frameon=True, markerscale=3)
   lpt.plot_typo.apply_academic_ticks_and_grid(ax)
   fig.tight_layout()
   fig.savefig(f"waveforms_synced_{save_name}.pdf", dpi=300, bbox_inches="tight")
@@ -160,74 +161,58 @@ def analyze_and_plot(
       f"min = {np.min(res_out):+.5f} V, max = {np.max(res_out):+.5f} V"
   )
 
-  # 1. Grafico forme d'onda sovrapposte
+  # 1. Scatter forme d'onda sovrapposte
   fig_waves = plt.figure(figsize=(16, 10))
   ax_waves = fig_waves.add_subplot()
 
   plot_waveform_with_bounds(
-      ax_waves,
-      t,
-      y_sim_in,
-      label_prefix=f"Sim IN ({col_sim_in})",
-      color="#1f77b4",
-      linestyle="-",
+      ax_waves, t, y_sim_in,
+      label_prefix=f"Sim IN ({col_sim_in})", color="#1f77b4", s=3
   )
   plot_waveform_with_bounds(
-      ax_waves,
-      t,
-      y_sim_out,
-      label_prefix=f"Sim OUT ({col_sim_out})",
-      color="#ff7f0e",
-      linestyle="-",
+      ax_waves, t, y_sim_out,
+      label_prefix=f"Sim OUT ({col_sim_out})", color="#ff7f0e", s=3
   )
   plot_waveform_with_bounds(
-      ax_waves,
-      t,
-      y_exp_out,
-      label_prefix=f"Exp OUT ({col_exp_out})",
-      color="#2ca02c",
-      linestyle="-",
+      ax_waves, t, y_exp_out,
+      label_prefix=f"Exp OUT ({col_exp_out})", color="#2ca02c", s=3
   )
   plot_waveform_with_bounds(
-      ax_waves,
-      t,
-      y_exp_in,
-      label_prefix=f"Exp IN ({col_exp_in})",
-      color="#d62728",
-      linestyle="-",
+      ax_waves, t, y_exp_in,
+      label_prefix=f"Exp IN ({col_exp_in})", color="#d62728", s=3
   )
 
   ax_waves.set_xlabel(r"Time $[\mathrm{s}]$")
   ax_waves.set_ylabel(r"Voltage $[\mathrm{V}]$")
   ax_waves.set_title(escape_tex_text(f"Forme d'onda sincronizzate - {name}"))
-  ax_waves.legend(loc="best", frameon=True)
+  ax_waves.legend(loc="best", frameon=True, markerscale=3)
   lpt.plot_typo.apply_academic_ticks_and_grid(ax_waves)
   fig_waves.tight_layout()
   fig_waves.savefig(f"waveforms_synced_{name}.pdf", dpi=300, bbox_inches="tight")
 
-  # 2. Grafico separato: residui dell'ingresso
+  # 2. Scatter residui dell'ingresso
   plot_residual_figure(
-        t=t,
-        residual=res_in,
-        title_label=f"Residui Ingresso (Exp - Sim) - {name}",
-        ylabel_tex=r"$V_{\mathrm{in,exp}} - V_{\mathrm{in,sim}}\ [\mathrm{V}]$",
-        color="#1f77b4",
-        save_name=f"residual_plot_in_{name}",
+      t=t,
+      residual=res_in,
+      title_label=f"Residui Ingresso (Exp - Sim) - {name}",
+      ylabel_tex=r"$V_{\mathrm{in,exp}} - V_{\mathrm{in,sim}}\ [\mathrm{V}]$",
+      color="#1f77b4",
+      save_name=f"residual_plot_in_{name}",
   )
 
-  # 3. Grafico separato: residui dell'uscita
+  # 3. Scatter residui dell'uscita
   plot_residual_figure(
-        t=t,
-        residual=res_out,
-        title_label=f"Residui Uscita (Exp - Sim) - {name}",
-        ylabel_tex=r"$V_{\mathrm{out,exp}} - V_{\mathrm{out,sim}}\ [\mathrm{V}]$",
-        color="#2ca02c",
-        save_name=f"residual_plot_out_{name}",
+      t=t,
+      residual=res_out,
+      title_label=f"Residui Uscita (Exp - Sim) - {name}",
+      ylabel_tex=r"$V_{\mathrm{out,exp}} - V_{\mathrm{out,sim}}\ [\mathrm{V}]$",
+      color="#2ca02c",
+      save_name=f"residual_plot_out_{name}",
   )
 
 
 def main() -> None:
-  lpt.plot_typo.setup_academic_style(textsize=12)
+  lpt.plot_typo.setup_academic_style(textsize=16, legendsize=14, labelsize=14, ticksize=12)
 
   if ACTIVE_DATASET not in datasets:
     raise KeyError(

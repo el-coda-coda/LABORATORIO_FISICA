@@ -11,7 +11,8 @@ default_folder = Path(
     "PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA/"
 )
 # File e canale usato come riferimento temporale e griglia comune (dt = 0.0)
-REF_NAME = "clipping_29V_1000Hz"
+#REF_NAME = "clipping_29V_1000Hz"
+REF_NAME = "amplificazione_normale"
 if REF_NAME == "amplificazione_normale":
     waveform_files: dict[str, Path] = {
         "vtc_15_waveform": (
