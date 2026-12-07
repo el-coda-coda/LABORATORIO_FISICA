@@ -14,8 +14,8 @@ def parse_vdiv(val: str) -> float:
 vdiv_in = df["vdiv_in"].apply(parse_vdiv).to_numpy()
 vdiv_out = df["vdiv_out"].apply(parse_vdiv).to_numpy()
 
-# Filtro zona lineare (esclusi vtc_12, vtc_13, vtc_14 in saturazione)
-mask_lin = ~df["caso"].isin(["vtc_12", "vtc_13", "vtc_14"]).to_numpy()
+# Filtro zona lineare (esclusi vtc_11, vtc_12, vtc_13, vtc_14 in saturazione)
+mask_lin = ~df["caso"].isin(["vtc_05","vtc_12", "vtc_13", "vtc_14"]).to_numpy()
 
 x_lin = df["vin_pp_exp"].to_numpy()[mask_lin]
 y_lin = df["vout_pp_exp"].to_numpy()[mask_lin]
@@ -50,7 +50,25 @@ print(f"q = {q_val:.4f} +/- {q_err:.4f} (stat, Hesse) +/- {sigma_q_sist:.4f} (si
 if res_vtc["m"].minos_ok:
     print(f"MINOS m: +{res_vtc['m'].err_minos_up:.4f} / -{res_vtc['m'].err_minos_down:.4f}")
     
+# ==================== ANALISI SATURAZIONE ====================
+mask_sat = ~mask_lin
+y_sat = df["vout_pp_exp"].to_numpy()[mask_sat]
+vdiv_out_sat = vdiv_out[mask_sat]
 
+n_sat = len(y_sat)
+v_sat_mean = float(np.mean(y_sat))
+v_sat_std = float(np.std(y_sat, ddof=1))              # deviazione standard campionaria (N - 1)
+v_sat_sem = float(v_sat_std / np.sqrt(n_sat))        # errore standard della media (s / sqrt(N))
+
+# Contributo sistematico di scala (±3.2% uniforme -> / sqrt(3))
+v_sat_sist = float(v_sat_mean * (0.032 / np.sqrt(3.0)))
+
+print(f"\n=== Saturazione (N = {n_sat}) ===")
+print(f"Valori V_out,pp : {y_sat}")
+print(f"V_sat media      = {v_sat_mean:.4f} V")
+print(f"Dev. std camp. s = {v_sat_std:.4f} V")
+print(f"Err. std media   = {v_sat_sem:.4f} V  (± {v_sat_sist:.4f} V sist)")
+# ===============================================================
 
 #analisi di montecarlo
 
@@ -59,7 +77,7 @@ vdiv_out_lin = vdiv_out[mask_lin]
 
 # Assumendo x_lin, y_lin, vdiv_in_lin, vdiv_out_lin già definiti
 rng = np.random.default_rng(42)
-n_mc = 1000
+n_mc = 20000
 delta_max = 0.032  # ±3.2% (TBS1000B + sonde 10X)
 
 # 1. Stima analitica conservativa su m
@@ -80,7 +98,6 @@ pip_mc = FitPipeline(
 )
 
 rng = np.random.default_rng(42)
-n_mc = 10000
 delta_max = 0.032  # ±3.2% (TBS1000B + sonde 10X)
 
 scale_in_uniche = np.unique(vdiv_in_lin)

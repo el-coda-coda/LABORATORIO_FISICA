@@ -1,0 +1,295 @@
+---
+title: ""
+subtitle: ""
+lang: it
+format:
+  beamer:
+    theme: default
+    aspectratio: 169
+    fontsize: 11pt
+    classoption: [c]
+    pdf-engine: lualatex
+    include-in-header: preamble.tex
+---
+
+## { .plain }
+
+\begin{center}
+    \vspace*{0.6cm}
+    {\footnotesize Università degli Studi di Padova \par}
+    {\footnotesize Dipartimento di Fisica e Astronomia ``Galileo Galilei'' \par}
+    {\footnotesize Corso di Laurea in Fisica \par}
+    
+    \vspace{0.7cm}
+    {\Huge \bfseries \color{tabred} Amplificatore Invertente (TL082C) \par}
+    \vspace{0.2cm}
+    {\large Caratterizzazione sperimentale, linearità, risposta in frequenza e simulazione LTspice \par}
+    
+    \vspace{0.4cm}
+    {\color{gray}\rule{0.65\paperwidth}{0.4pt} \par}
+    \vfill
+    
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.32\textwidth}
+            \centering
+            {\small \textit{Gruppo:} \par}
+            {\normalsize \textbf{42} \par}
+        \end{column}
+        \begin{column}{0.64\textwidth}
+            \centering
+            {\small \textit{Studenti:} \par}
+            {\normalsize \textbf{Mario Cacopardo, Andrea Codarin, Tommaso Gabriel Frediani} \par}
+        \end{column}
+    \end{columns}
+    
+    \vfill
+    {\footnotesize Anno Accademico 2025/2026 \par}
+    \vspace*{0.4cm}
+\end{center}
+
+\addtocounter{framenumber}{-1}
+
+## Parametri circuitali e amplificazione in banda
+
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Circuito simulato in LTspice}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{6.8}{4.6}{IMMAGINI/circuito_amplificatore_invertente.pdf}
+            };
+            \only<2>{
+                \spy [tabred, thick] on (3.5, 2.3) in node at (5.2, 3.6);
+            }
+        \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+        \titolografico{Stima teorica e verifica sperimentale}
+        \centering
+        \vspace{0.25cm}
+        \footnotesize
+        \begin{tabular}{l c c}
+        \hline
+        \textbf{Grandezza} & \textbf{Valore} & \textbf{Incertezza} \\
+        \hline
+        $R_1$ & $14\,997\,\Omega$ & $\pm 7.62\,\Omega$ \\
+        $R_F$ & $67\,190\,\Omega$ & $\pm 27.54\,\Omega$ \\
+        $|A_{\mathrm{teo}}| = R_F/R_1$ & $4.4802$ & $\pm 0.0014$ \\
+        $G_{n,\mathrm{teo}} = 1 + |A_{\mathrm{teo}}|$ & $5.4802$ & $\pm 0.0014$ \\
+        $|A_{\mathrm{exp}}|$ (puntuale) & $4.50$ & $\pm 0.05_{\mathrm{cas}} \pm 0.12_{\mathrm{sis}}$ \\
+        \hline
+        \end{tabular}
+
+        \vspace{0.35cm}
+        \raggedright
+        {\footnotesize
+        Compatibilità puntuale con la teoria: $t_m \approx 0.12\sigma$. Distribuzione uniforme per errori di lettura ($\sigma_{\mathrm{cas}} = \Delta / \sqrt{12}$) e tolleranza di scala $\pm 3.2\%$ propagata via Monte Carlo.
+        }
+    \end{column}
+\end{columns}
+
+## Regime lineare e saturazione (clipping)
+
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.50\textwidth}
+        \titolografico{Normale amplificazione (regime lineare)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7.1}{5.0}{IMMAGINI/waveforms_synced_amplificazione_normale.pdf}
+            };
+            \only<2>{
+                \spy [tabred, thick] on (3.95, 4.15) in node at (5.5, 3.1);
+            }
+        \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+        \titolografico{Regime di saturazione ($V_{\mathrm{in}} \approx 10.2\,\mathrm{V}_{\mathrm{pp}}$)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, width=2cm, height=1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7.1}{5.0}{IMMAGINI/waveforms_synced_clipping_29V_1000Hz.pdf}
+            };
+            \only<2>{
+                \spy [green, thick] on (4.25, 4.0) in node at (5.5, 1.45);
+            }
+        \end{tikzpicture}
+    \end{column}
+\end{columns}
+
+## Linearità: curva VTC e incertezze Monte Carlo
+
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.54\textwidth}
+        \titolografico{Fit lineare ODR su zona lineare ($N = 11$)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7.3}{5.0}{IMMAGINI/curva_vtc_fit_residui.pdf}
+            };
+            \only<2>{
+                \spy [tabred, thick] on (4.65, 4.85) in node at (5.5, 2.3);
+            }
+        \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+        \titolografico{Risultati del fit e compatibilità}
+        \vspace{0.2cm}
+        {\footnotesize
+        \begin{itemize}
+            \item $\chi^2 / \mathrm{ndf} = 4.08 / 9 = 0.45$ ($p = 90.6\%$)
+            \item $m = 4.48 \pm 0.02_{\mathrm{cas}} \pm 0.08_{\mathrm{sis}}$
+            \item $q = -0.03 \pm 0.02_{\mathrm{cas}} \pm 0.03_{\mathrm{sis}}\,\mathrm{V}$
+            \item Saturazione $\approx 29.53\,\mathrm{V}_{\mathrm{pp}}$ ($V_{\mathrm{out,max}} \approx 29.4\text{–}29.8\,\mathrm{V}$)
+        \end{itemize}
+
+        \vspace{0.2cm}
+        Accordo con la teoria ($t_{m,\mathrm{teo}} \approx 0.0004$), con la misura puntuale ($t'_{m,\mathrm{exp}} \approx 0.10$) e con $q = 0$ ($t_q \approx 0.65$).
+        }
+    \end{column}
+\end{columns}
+
+## Risposta in frequenza: modelli a singolo polo
+
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.50\textwidth}
+        \titolografico{Fit libero ($A_0$ e $f_H$ liberi)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.3, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7.1}{5.0}{IMMAGINI/bode_modulo_fit_libero_residui.pdf}
+            };
+            \only<2>{
+                \spy [tabred, thick] on (6.15, 2.95) in node at (3.2, 2.6);
+            }
+        \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+        \titolografico{Fit vincolato ($A_0 = 4.4802$ da VTC)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.3, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7.1}{5.0}{IMMAGINI/bode_modulo_fit_vincolato_residui.pdf}
+            };
+            \only<2>{
+                \spy [tabred, thick] on (6.15, 2.95) in node at (3.2, 2.6);
+            }
+        \end{tikzpicture}
+    \end{column}
+\end{columns}
+
+## Sintesi banda passante e sfasamento a $478\,\mathrm{kHz}$
+
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.50\textwidth}
+        \titolografico{Fit sinusoidale sperimentale ($478\,\mathrm{kHz}$)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7.1}{5.0}{IMMAGINI/waveform_fase_exp_478kHz.pdf}
+            };
+            \only<2>{
+                \spy [tabred, thick] on (3.75, 4.35) in node at (5.4, 3.2);
+            }
+        \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+        \titolografico{Confronto stime di taglio e fase}
+        \vspace{0.2cm}
+        {\footnotesize
+        \begin{itemize}
+            \item \textbf{Fit vincolato:} $f_H = (471 \pm 9_{\mathrm{cas}} \pm 28_{\mathrm{sis}})\,\mathrm{kHz}$
+            \item \textbf{GBW stimato:} $(2.58 \pm 0.17)\,\mathrm{MHz}$ (atteso $2.62\,\mathrm{MHz}$, $t = 0.24\sigma$)
+            \item \textbf{Soglia diretta ($-3\,\mathrm{dB}$):} $f_{H,\mathrm{dir}} \approx 478\,\mathrm{kHz}$ ($\pm 8.5\,\mathrm{kHz}$)
+            \item \textbf{Fase a $478\,\mathrm{kHz}$:} $\Delta\phi_{\mathrm{exp}} \approx 110.05^\circ$ contro $\sim 134^\circ$ del modello a $1$ polo ($\Delta\phi_{\mathrm{extra}} \approx -23.85^\circ$)
+        \end{itemize}
+        }
+    \end{column}
+\end{columns}
+
+## Fit a 2 poli sul modulo: non identificabilità
+
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.50\textwidth}
+        \titolografico{Modello a 3 parametri ($A_0, f_{p1}, f_{p2}$)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7.1}{5.0}{IMMAGINI/bode_modulo_fit_2poli_libero_residui.pdf}
+            };
+            \only<2>{
+                \spy [tabred, thick] on (6.15, 2.95) in node at (3.2, 2.6);
+            }
+        \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+        \titolografico{Modello a 2 parametri ($A_0$ fissato da VTC)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7.1}{5.0}{IMMAGINI/bode_modulo_fit_2poli_vincolato_residui.pdf}
+            };
+            \only<2>{
+                \spy [tabred, thick] on (6.15, 2.95) in node at (3.2, 2.6);
+            }
+        \end{tikzpicture}
+    \end{column}
+\end{columns}
+
+## Sweep di capacità parassita $C_p$ e modello $\mathrm{UniversalOpAmp3}$
+
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.50\textwidth}
+        \titolografico{Sweep $C_p$ a $478\,\mathrm{kHz}$ ($0\text{–}30\,\mathrm{pF}$)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7.1}{5.0}{IMMAGINI/sweep_cp_amplificazione_478kHz.pdf}
+            };
+            \only<2>{
+                \spy [tabred, thick] on (1.15, 2.15) in node at (4.8, 3.6);
+            }
+        \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+        \titolografico{Forme d'onda ($\mathrm{UniversalOpAmp3}$, $C_p = 0\,\mathrm{pF}$)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7.1}{5.0}{IMMAGINI/waveforms_synced_sim_2polo_478kHz_OpAmp3_0pF.pdf}
+            };
+            \only<2>{
+                \spy [tabred, thick] on (3.9, 4.2) in node at (5.5, 3.2);
+            }
+        \end{tikzpicture}
+    \end{column}
+\end{columns}
+
+## Conclusioni sull'amplificatore invertente
+
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.52\textwidth}
+        \titolografico{Confronto fase simulata ($\mathrm{UniversalOpAmp3}$, $0\,\mathrm{pF}$)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7.3}{5.0}{IMMAGINI/waveform_fase_sim_478kHz_0pF.pdf}
+            };
+            \only<2>{
+                \spy [tabred, thick] on (4.15, 4.35) in node at (5.5, 3.2);
+            }
+        \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Sintesi fisica del comportamento}
+        \vspace{0.2cm}
+        {\footnotesize
+        \begin{itemize}
+            \item \textbf{Modulo e linearità:} ben descritti dal modello a singolo polo dominante ($f_H \approx 471\text{–}478\,\mathrm{kHz}$) e guadagno lineare $4.48$ fino a saturazione ($\approx 29.5\,\mathrm{V}_{\mathrm{pp}}$).
+            \item \textbf{2 poli in modulo:} collasso verso poli coincidenti ($\sim 761\,\mathrm{kHz}$) con $\chi^2/\mathrm{ndf} \approx 0.27$ (overfitting) per banda limitata a $1\,\mathrm{MHz}$.
+            \item \textbf{Fase a $478\,\mathrm{kHz}$:} né $C_p$ né un secondo polo reale conciliano simultaneamente modulo e fase ($\Delta\phi_{\mathrm{extra}} \approx -23.85^\circ$): indicazione di ritardi di propagazione (\emph{excess phase}) e parassiti distribuiti.
+        \end{itemize}
+        }
+    \end{column}
+\end{columns}

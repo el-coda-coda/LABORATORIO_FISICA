@@ -1,0 +1,559 @@
+%% LyX 2.4.0~RC3 created this file.  For more info, see https://www.lyx.org/.
+%% Do not edit unless you really know what you are doing.
+\documentclass[italian,fontsize=5]{article}
+\usepackage{mathpazo}
+\renewcommand{\familydefault}{\rmdefault}
+\usepackage[utf8]{inputenc}
+\usepackage[a4paper]{geometry}
+\geometry{verbose,tmargin=1cm,bmargin=1cm,lmargin=1cm,rmargin=1cm,headheight=1cm,headsep=1cm,footskip=1cm}
+\usepackage{parskip}
+\usepackage{float}
+\usepackage{mathtools}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{amssymb}
+\usepackage{graphicx}
+
+\makeatletter
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% LyX specific LaTeX commands.
+%% Because html converters don't know tabularnewline
+\providecommand{\tabularnewline}{\\}
+
+\@ifundefined{date}{}{\date{}}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% User specified LaTeX commands.
+% --- SETUP PER GRAFICI PYTHON (TIKZPLOTLIB) ---
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18} % Usa una versione stabile
+\usepgfplotslibrary{groupplots} % FONDAMENTALE per grafici multipli (dati+residui)
+\usepackage{tikz}
+
+% --- SETUP FONT E MATEMATICA ---
+\usepackage{amsmath}
+\usepackage{mathpazo} % Font Palatino (applicherà lo stesso font anche ai grafici)
+\usepackage{xcolor}   % Previene errori sui colori
+
+\makeatother
+
+\usepackage{babel}
+\begin{document}
+\title{Presentazione laboratorio}
+
+\maketitle
+Si utilizza sempre la distribuzione uniforme per gli errori, sia del
+metrix/agilent sia dell'oscilloscopio.
+
+\section{Amplificatore invertente}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline 
+\textbf{Misura} & \textbf{Valore} & \textbf{Err. dig.} & \textbf{Err. sc.} & \textbf{Err. tot.} & \textbf{Range}\tabularnewline
+\hline 
+$R_{F}\,\left[\Omega\right]$ & $67190$ & $4.6188$ & $27.1545$ & $27.5445$ & $100\,k\Omega$\tabularnewline
+\hline 
+$R_{1}\,\left[\Omega\right]$ & $14997$ & $4.6188$ & $6.06097$ & $7.62028$ & $100\,k\Omega$\tabularnewline
+\hline 
+$A\,\left[\text{adim.}\right]$ & $-4.48023$ & \textbackslash{} & \textbackslash{} & $0.00141378$ & \textbackslash\tabularnewline
+\hline 
+$G_{n}\,\left[\text{adim.}\right]$ & $5.48023$ & \textbackslash{} & \textbackslash{} & $0.00141378$ & \textbackslash\tabularnewline
+\hline 
+\end{tabular}
+
+\caption{Misure delle resistenza e stima teorica dell'amplificazione}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\columnwidth]{\string"/home/andrea/Pictures/Screenshots/Screenshot from 2026-12-07 11-08-35\string".png}
+
+\caption{Circuito utilizzato nella simulazione ltspice.}
+
+\end{figure}
+
+
+\subsection{Amplificatore in regime di saturazione e normale amplificazione}
+
+Confronto con la simulazione ltspice
+
+\begin{minipage}[t]{0.5\columnwidth}%
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\columnwidth]{../waveforms_synced_clipping_29V_1000Hz}
+
+\caption{Confronto dell'amplificatore reale con simulazione LTspice. (zona
+di clipping)}
+
+\end{figure}
+%
+\end{minipage}%
+\begin{minipage}[t]{0.5\columnwidth}%
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\columnwidth]{../waveforms_synced_amplificazione_normale}
+
+\caption{Confronto dell'amplificatore reale con simulazione LTspice. (zona
+di normale amplificazione)}
+\end{figure}
+%
+\end{minipage}
+
+Verifica sperimentale dell'amplificazione
+\begin{table}[H]
+\centering
+\begin{tabular}{|c|c|c|}
+\hline 
+ & $V_{pp}\,\left[V\right]$ & $V/\text{div}\,\left[V\right]$\tabularnewline
+\hline 
+$V_{in}$ & 1.01 & 0.132\tabularnewline
+\hline 
+$V_{out}$ & 4.54 & 0.610\tabularnewline
+\hline 
+\end{tabular}
+
+\caption{Dati sperimentali per la stima di amplificazione sperimentale}
+
+\end{table}
+
+Il risultato sull'amplificazione e' $A_{\text{exp}}=\left(-4.50\pm0.05_{\text{cas}}\pm0.12_{\text{sis}}\right)\approx\left(-4.5\pm0.1\right)$,
+la compatibilita' con la stima teorica e' ottima:
+
+\[
+t_{m}=\frac{\left|-A_{\text{exp}}-A_{\text{teo}}\right|}{\sqrt{\sigma_{\text{sis}}^{2}\left(A_{\text{exp}}\right)+\sigma_{\text{sis}}^{2}\left(A_{\text{exp}}\right)+\sigma^{2}\left(A_{\text{teo}}\right)}}\approx0.12
+\]
+
+
+\subsection{Linearita' amplificazione}
+
+I fit lineari sono stati fatti andando a considerare solamente l'errore
+di lettura.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline 
+$V_{in}\,\left[\text{V}\right]$ & div$\,\left[\text{V}\right]$ & $V_{out}\,\left[\text{V}\right]$ & div$\,\left[\text{V}\right]$ & $V_{in}\,\left[\text{V}\right]$ sim. & $V_{out}\,\left[\text{V}\right]$ sim.\tabularnewline
+\hline 
+\hline 
+0.212 & 0.05 & 0.928 & 200 mV & 0.211 & 0.947\tabularnewline
+\hline 
+1.76 & 0.5 & 7.68 & 1V & 1.754 & 7.859\tabularnewline
+\hline 
+3.26 & 0.5 & 14.4 & 2V & 3.249 & 14.557\tabularnewline
+\hline 
+4.84 & 1 & 21.8 & 5 V & 4.824 & 21.612\tabularnewline
+\hline 
+6.48 & 1 & 29.2 & 5 V & 6.458 & 28.904\tabularnewline
+\hline 
+0.992 & 0.2 & 4.4 & 1 V & 0.989 & 4.43\tabularnewline
+\hline 
+2.54 & 0.5 & 11.4 & 2 V & 2.532 & 11.342\tabularnewline
+\hline 
+4.24 & 1 & 19 & 5 V & 4.226 & 18.933\tabularnewline
+\hline 
+5.85 & 1 & 26.4 & 5 V & 5.831 & 26.122\tabularnewline
+\hline 
+3.92 & 1 & 17.8 & 5 V & 3.907 & 17.504\tabularnewline
+\hline 
+5.52 & 1 & 24.8 & 5 V & 5.502 & 24.648\tabularnewline
+\hline 
+7.32 & 1 & 29.4 & 5 V & 7.298 & 28.904\tabularnewline
+\hline 
+7.84 & 1 & 29.4 & 5 V & 7.818 & 28.904\tabularnewline
+\hline 
+10.2 & 2 & 29.8 & 5 V & 10.176 & 28.904\tabularnewline
+\hline 
+\end{tabular}
+
+\caption{Dati utilizzati e confronto con la simulazione}
+
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\columnwidth]{../PRESENTAZIONE/IMMAGINI/curva_vtc_fit_residui}
+
+\caption{Fit lineare}
+
+\end{figure}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|c|c||c|c|}
+\hline 
+$\chi^{2}$ & 4.08 & p-value & 90.6\%\tabularnewline
+\hline 
+$\chi^{2}/\text{ndf}$ & 0.45 & q & $0.025\pm0.019_{\text{cas}}$\tabularnewline
+\hline 
+ndf & 9 & m & $4.48\pm0.02_{\left(\text{cas}\right)}$\tabularnewline
+\hline 
+\end{tabular}
+
+\caption{Risultati fit (errore sistematico ottenuto andando a considerare l'incertezza
+di scala tra i canali)}
+\end{table}
+
+
+\subsubsection{Metodo di Montecarlo per la stima degli errori sistematici}
+
+Non avendo misurato il segnale sempre con la stessa scala e sempre
+con la stessa sonda, si e' introdotta una componente di errore di
+tipo sistematico dipendente dall'errore di scala dei due canali. Tuttavia,
+questo errore non e' ne' completamente correlato ne' completamente
+scorrelato, a causa del funzionamento interno dell'oscilloscopio e
+il metodo di acquisizione.
+
+Ci si trova in una condizione del tipo: $V_{in,\text{mis}}=\left(1+\delta_{1}\right)V_{in}$
+e $V_{out,\text{mis}}=\left(1+\delta_{2}\right)V_{out}$.
+
+Il manuale riporta $\left|\delta_{1}\right|,\left|\delta_{2}\right|<3.2\%$.
+Andando a considerare il fit lineare:
+
+\[
+V_{out,\text{mis}}=m\frac{1+\delta_{1}}{1+\delta_{2}}V_{in,\text{mis}}+q\left(1+\delta_{2}\right)
+\]
+
+Andando a considerare il caso analitico e considerando che per ogni
+canale il valore reale cada all'interno di una distribuzione uniforme
+(quindi consideriamo tutti i canali completamente indipedenti, ma
+ogni $V/\text{div}$ e' correlata alle altre):
+
+\[
+\sigma_{\text{sis}}\left(m\right)=m\sqrt{2}\frac{3.2\%}{\sqrt{3}}\approx0.026m\approx0.117
+\]
+
+Mentre per la intercetta non e' cosi' semplice, perche' la pendenza
+della retta potrebbe essere dovuta anche a cambi di offset/taraturta
+tra i canali e a diverse $V/\text{div}$, andare a utilizzare il metodo
+analitico sottostimerebbe questo contributo: $\sigma_{\text{sis}}\left(q\right)=\left|q\right|\frac{3.2\%}{\sqrt{3}}$,
+che nel nostro caso diventerebbe $\sim0.0005\,V$.
+
+Andando ad utilizzare il metodo di Montecarlo andiamo a considerare
+ogni fonte di errore dei canali indipendente, usiamo la distribuzione
+uniforme e andiamo ad aggiungere a $V_{in}$ e $V_{out}$ un valore
+casuale di errore preso all'interno alla distribuzione per ogni $V/\text{div}$
+e per ogni canale (consideriamo tutti i canali completamente indipedenti
+e $V/\text{div}$ e' scorrelata dalle altre). Itero 10000 volte (l'errore
+che commette il metodo di Montecarlo e' $\sigma/\sqrt{2\left(N-1\right)}\approx0.7\%$)
+il fit e poi vado a fare la deviazione standard dei risultati ottenuti
+per capire quanto l'errore sistematico puo' incidere.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|c|c|}
+\hline 
+$\sigma_{\text{sis}}\left(m\right)$ & 0.0844\tabularnewline
+\hline 
+$\sigma_{\text{sis}}\left(q\right)$ & 0.0333\tabularnewline
+\hline 
+\end{tabular}
+
+\caption{Risultati sugli errori con il metodo di Montecarlo}
+
+\end{table}
+
+Il metodo di Montecarlo risulta il migliore in questo caso, quindi
+si riportano come stime del fit i valori: 
+
+$m=\left(4.48\pm0.02_{\text{cas}}\pm0.08_{\text{sis}}\right)$ e $q=\left(-0.03\pm0.02_{\text{cas}}\pm0.03_{\text{sis}}\right)\,V$,
+in cui ci si accorge che l'errore dovuto alla componente sistematica
+e' trascurabile per l'intercetta, ma non per la pendenza.
+
+C'e' un ottimo accordo tra la stima dell'amplificazione teorica e
+quella ottenuta dal fit e una compatibilita' ottima dell'intercetta
+con 0:
+
+\[
+t_{m,\text{ teo}}=\frac{\left|-m-A_{\text{teo}}\right|}{\sqrt{\sigma_{\text{sis}}^{2}\left(m\right)+\sigma_{\text{sis}}^{2}\left(m\right)+\sigma^{2}\left(A_{\text{teo}}\right)}}\approx0.0004
+\]
+
+\[
+t'_{m,\text{ exp}}=\frac{\left|-m-A_{\text{exp}}\right|}{\sqrt{\sigma_{\text{sis}}^{2}\left(m\right)+\sigma_{\text{sis}}^{2}\left(m\right)+\sigma_{\text{sis}}^{2}\left(A_{\text{exp}}\right)+\sigma_{\text{sis}}^{2}\left(A_{\text{exp}}\right)}}\approx0.10
+\]
+
+\[
+t_{q}=\frac{\left|q-0\right|}{\sqrt{\sigma_{\text{sis}}^{2}\left(q\right)+\sigma_{\text{sis}}^{2}\left(q\right)}}\approx0.65
+\]
+
+
+\section{Analisi in frequenza}
+
+I dati raccolti con $V_{in}=\left(1.02\right)$ con $V/\text{div}=0.2\,V$
+sono:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|c|c|c|}
+\hline 
+$f\,\left[\text{kHz}\right]$ & $V/\text{div}\,\left[V\right]$ & $V_{out}\,\left[V\right]$\tabularnewline
+\hline 
+\hline 
+0.1 & 1 & 4.60\tabularnewline
+\hline 
+0.2 & 1 & 4.60\tabularnewline
+\hline 
+0.4 & 1 & 4.56\tabularnewline
+\hline 
+0.7 & 1 & 4.60\tabularnewline
+\hline 
+1.4 & 1 & 4.60\tabularnewline
+\hline 
+2.7 & 1 & 4.60\tabularnewline
+\hline 
+5.2 & 1 & 4.60\tabularnewline
+\hline 
+10.0 & 1 & 4.60\tabularnewline
+\hline 
+19.3 & 1 & 4.60\tabularnewline
+\hline 
+37.3 & 1 & 4.60\tabularnewline
+\hline 
+72.0 & 1 & 4.56\tabularnewline
+\hline 
+138.9 & 1 & 4.48\tabularnewline
+\hline 
+268.3 & 1 & 4.12\tabularnewline
+\hline 
+517.9 & 1 & 3.16\tabularnewline
+\hline 
+1000.0 & 1 & 1.68\tabularnewline
+\hline 
+\end{tabular}
+
+\caption{Dati raccolti per l'analisi in frequenza}
+
+\end{table}
+
+
+\subsection{Analisi con capacita' parassita nulla $C_{p}=0\,F$ }
+
+L'analisi sperimentale dell'amplificatore invertente basato su operazionale
+TL082C è stata articolata in due fasi consequenziali, mantenendo un
+approccio metrologico uniforme nella gestione delle incertezze casuali
+(risoluzione di lettura all'oscilloscopio, $\sigma_{\mathrm{cas}}=0.1\,\mathrm{div}/\sqrt{3}$)
+e sistematiche (tolleranza di guadagno verticale $\pm3.2\%$ per singola
+portata $V/\text{div}$ propagata tramite simulazione Monte Carlo).
+
+Successivamente è stato studiato l'andamento del modulo del guadagno
+$\vert{}H(f)\vert{}=V_{\mathrm{out,pp}}/V_{\mathrm{in,pp}}$ in decibel
+su $N=16$ frequenze, confrontando i dati sperimentali con la funzione
+di trasferimento passa-basso a singolo polo dominante:
+
+\[
+G_{\mathrm{dB}}(f)=20\log_{10}(A_{0})-10\log_{10}\!\left(1+\left(\frac{f}{f_{H}}\right)^{2}\right)
+\]
+Tenendo conto della scarsa densità di punti sperimentali nella coda
+ad altissima frequenza (oltre $300\,\mathrm{kHz}$), la stima della
+frequenza di taglio a $-3\,\mathrm{dB}$ $\left(f_{H}\right)$ è stata
+affrontata mediante verifiche incrociate:
+\begin{enumerate}
+\item Fit non lineare a 2 parametri ($A_{0}$ e $f_{H}$ liberi): lascia
+il pianerottolo libero di adattarsi al set dinamico ($\chi^{2}/\mathrm{dof}=1.575$,
+$14\,\mathrm{dof}$, $p=7.77\%$), restituendo $A_{0}=4.53\pm0.02_{\mathrm{cas}}\pm0.12_{\mathrm{sis}}$
+e $f_{H}=(461\pm10_{\mathrm{cas}}\pm11_{\mathrm{sis}})\,\mathrm{kHz}$. 
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\columnwidth]{/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA/PRESENTAZIONE/IMMAGINI/bode_modulo_fit_libero_residui}
+
+\caption{Fit non lineare a 2 parametri}
+
+\end{figure}
+
+\item Fit non lineare vincolato a 1 parametro ($f_{H}$ libero con $A_{0}=4.4802$
+fissato dalla VTC): elimina la correlazione tra $A_{0}$ e $f_{H}$
+sfruttando il guadagno statico e propagando nel Monte Carlo anche
+l'incertezza sistematica ereditata dalla VTC ($\chi^{2}/\mathrm{dof}=1.766$,
+$15\,\mathrm{dof}$, $p=3.31\%$). Questo metodo fornisce la stima
+di riferimento $f_{H}=(471\pm9_{\mathrm{cas}}\pm28_{\mathrm{sis}})\,\mathrm{kHz}$,
+corrispondente a un prodotto guadagno-banda $GBW=(1+A_{0})\,f_{H}=(2.58\pm0.17)\,\mathrm{MHz}$,
+in ottimo accordo con il valore atteso dal modello dell'operazionale
+($f_{H,\mathrm{teor}}=478.1\,\mathrm{kHz}$ con $GBW=2.62\,\mathrm{MHz}$,
+scarto $t=0.24\,\sigma$)
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\columnwidth]{/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA/PRESENTAZIONE/IMMAGINI/bode_modulo_fit_vincolato_residui}
+
+\caption{Fit 1 parametro libero, $A_{0}$ vincolato al valore ottenuto con
+curva VTC.}
+
+\end{figure}
+
+\end{enumerate}
+(Un terzo approccio basato sul fit lineare asintotico lungo la discesa
+è stato invece scartato per l'esiguo numero di gradi di libertà, $\mathrm{dof}=1$,
+e per l'evidente bias introdotto dai punti vicini al ginocchio). 
+
+La ricerca diretta della soglia a $-3\,\mathrm{dB}$ e controllo di
+forma d'onda: la misura puntuale della frequenza in cui l'uscita scende
+a $V_{0}/\sqrt{2}\approx3.25\,\mathrm{V}$ individua il taglio a $f_{H,\mathrm{dir}}\approx478\,\mathrm{kHz}$
+(con incertezza casuale propagata da $V_{\mathrm{out}}$ pari a $\pm8.5\,\mathrm{kHz}$),
+confermando pienamente le stime dei fit.
+
+Successivamente siamo andati ad analizzare lo sfasamento tra segnale
+in ingresso e in uscita (alla frequenza di taglio ci aspetteremmo
+$\sim\pi/4$) e abbiamo ottenuto circa $110$ gradi, al posto dei
+$135$ previsti.
+
+Andiamo a vedere che effettivamente deve esserci una capacita' parassita
+non considerata all'interno della teoria e della simulazione:
+
+\begin{minipage}[t]{0.5\columnwidth}%
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\columnwidth]{/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA/PRESENTAZIONE/IMMAGINI/waveform_fase_exp_478kHz}
+
+\caption{Fit sinusoidale sui dati acquisiti con l'oscilloscopio.}
+\end{figure}
+%
+\end{minipage}%
+\begin{minipage}[t]{0.5\columnwidth}%
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\columnwidth]{/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA/PRESENTAZIONE/IMMAGINI/waveform_fase_sim_478kHz}
+
+\caption{Fit sinusoidale sui dati ottenuti con simulazione LTspice.}
+\end{figure}
+%
+\end{minipage}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\columnwidth]{/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA/waveforms_synced_sim_1polo_478kHz}
+
+\caption{Sovrapposizione di segnale sperimentale e simulazione LTspice con
+pari condizioni.}
+
+\end{figure}
+
+Inoltre, avere un $\Delta\phi_{\text{extra}}\approx-23.85\deg$ indica
+$\Delta\phi_{\text{extra}}\simeq-\arctan\left(f/f_{p2}\right)$ con
+$f=478\,\text{kHz}$ porta ad avere $f_{p2}\approx1.08\,\text{MHz}$,
+che spiega come mai il diagramma di bode in frequenza mostra residui
+accentuati con una distribuzione non casuale ad alte frequenze.
+
+\subsubsection{Fit non lineare con modelli a 2 poli}
+
+Analogamente a come fatto per i modelli a 1 polo, si sono utilizzati
+due modelli (il primo con 3 parametri liberi e il secondo con l'amplificazione
+$A_{0}$ impostata al valore trovato con la curva VTC):
+
+\begin{minipage}[t]{0.5\columnwidth}%
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\columnwidth]{/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA/PRESENTAZIONE/IMMAGINI/bode_modulo_fit_2poli_libero_residui}
+
+\caption{Fit non lineare a 3 parametri}
+\end{figure}
+%
+\end{minipage}%
+\begin{minipage}[t]{0.5\columnwidth}%
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\columnwidth]{/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA/PRESENTAZIONE/IMMAGINI/bode_modulo_fit_2poli_vincolato_residui}
+
+\caption{Fit 2 parametro libero, $A_{0}$ vincolato al valore ottenuto con
+curva VTC.}
+\end{figure}
+%
+\end{minipage}
+
+In entrambi i casi si ottengono dei fit che tendono ad overfitting
+e portano, nel caso a 2 parametri, alla convergenza delle due frequenze
+di taglio (inversamente correlate) a un unico valore, indicando che
+il modello ad un unico polo e' il piu' significativo per questa analisi. 
+
+\subsection{Analisi con capacita' parassita $C_{p}=12\,\text{pF}$}
+
+Come prima cosa andiamo a vedere che l'accordo con la fase e' migliorato,
+ma non e' completamente sparito.
+
+\begin{minipage}[t]{0.5\columnwidth}%
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\columnwidth]{/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA/PRESENTAZIONE/IMMAGINI/waveform_fase_exp_478kHz_12p}
+
+\caption{Fit sinusoidale sui dati acquisiti con l'oscilloscopio.}
+\end{figure}
+%
+\end{minipage}%
+\begin{minipage}[t]{0.5\columnwidth}%
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\columnwidth]{/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA/PRESENTAZIONE/IMMAGINI/waveform_fase_sim_478kHz_12p}
+
+\caption{Fit sinusoidale sui dati ottenuti con simulazione LTspice.}
+\end{figure}
+%
+\end{minipage}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\columnwidth]{/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA/waveforms_synced_sim_2polo_478kHz_12p}
+
+\caption{Sovrapposizione di segnale sperimentale e simulazione LTspice con
+pari condizioni.}
+\end{figure}
+
+Si nota che introducendo una capacita' di questo tipo ad alte frequenze
+otteniamo un'attenuazione del segnale in uscita incompatibile con
+i nostri dati, mentre in corrispondenza della frequenza di taglio
+otteniamo un picco non rilevato in laboratorio.
+
+Di conseguenza, l'introduzione di una capacita' parassita non permette
+di spiegare il nostro sistema.
+
+Anche andando a fare uno sweep per $C_{p}$ non si e' ottenuto un
+risultato compatibile con le nostre misurazioni per un polo corrispondente
+a $1.08\,\text{Mhz}$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\columnwidth]{/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA/PRESENTAZIONE/IMMAGINI/sweep_cp_amplificazione_478kHz}
+
+\caption{Sweep $C_{p}$}
+
+\end{figure}
+
+
+\subsection{Analisi con UniversalOpAmp3 con 2 poli}
+
+Per spiegare allora il comportamento dell'amplificatore andiamo a
+considerare un amplificatore con un secondo polo interno che corrisponda
+ad ottenere $\Delta\phi\approx23.85\deg$.
+
+\begin{minipage}[t]{0.5\columnwidth}%
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\columnwidth]{/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA/PRESENTAZIONE/IMMAGINI/waveform_fase_exp_478kHz_0pF}
+
+\caption{Fit sinusoidale sui dati acquisiti con l'oscilloscopio.}
+\end{figure}
+%
+\end{minipage}%
+\begin{minipage}[t]{0.5\columnwidth}%
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\columnwidth]{/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA/PRESENTAZIONE/IMMAGINI/waveform_fase_sim_478kHz_0pF}
+
+\caption{Fit sinusoidale sui dati ottenuti con simulazione LTspice.}
+\end{figure}
+%
+\end{minipage}
+
+Tuttavia e' evidente che non c'e' ancora accordo con l'amplificazione: 
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\columnwidth]{/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA/waveforms_synced_sim_2polo_478kHz_OpAmp3_0pF}
+
+\caption{Sovrapposizione di segnale sperimentale e simulazione LTspice con
+pari condizioni.}
+\end{figure}
+
+Nemmeno andando a considerare anche piccole capacita' parassite e
+un possibile polo a frequenze molto piu' alte di quelle aspettate
+non permette di modellare correttamente il circuito reale.
+\end{document}

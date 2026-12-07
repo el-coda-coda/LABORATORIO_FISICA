@@ -28,6 +28,10 @@ sigma_digit_R_f, sigma_scala_R_f, sigma_tot_R_f, fondoscala_R_f = misura("R_f", 
 ## Resistenza di ingresso amplificatore invertente
 R_1 = 14.997e3
 sigma_digit_R_1, sigma_scala_R_1, sigma_tot_R_1, fondoscala_R_1 = misura("R_1", R_1, "R", "Ohm")
+Vp = 14.940
+Vn = 14.938
+sigma_digit_Vp, sigma_scala_Vp, sigma_tot_Vp, fondoscala_Vp = misura("Vp", Vp, "VDC", "V")
+sigma_digit_Vn, sigma_scala_Vn, sigma_tot_Vn, fondoscala_Vn = misura("Vn", Vn, "VDC", "V")
 
 ## Amplificazione teorica (l'errore di scala si elide con il rapporto (stesso fondo scala))
 A_teorica = -R_f / R_1
@@ -63,7 +67,8 @@ sigma_A_exp_cas = np.abs(A_exp) * np.sqrt(
 )
 sigma_A_exp_sis = np.abs(A_exp) * np.sqrt(2.0/3.0)*0.032
 sigma_A_exp_tot = np.sqrt(sigma_A_exp_cas**2 + sigma_A_exp_sis**2)
-
+print(f"Vin = {Vin:.6g}, cas = {sigma_Vin_cas:.6g}, sis = {sigma_Vin_sis:.6g}")
+print(f"Vout = {Vout:.6g}, cas = {sigma_Vout_cas:.6g}, sis = {sigma_Vout_sis:.6g}")
 print(f"A_exp = {A_exp:.6g}, cas = {sigma_A_exp_cas:.6g}, sis = {sigma_A_exp_sis:.6g}, tot = {sigma_A_exp_tot:.6g}")
 
 t_A = np.abs(A_teorica - A_exp) / np.sqrt(sigma_A_teorica**2 + sigma_A_exp_tot**2)

@@ -12,7 +12,7 @@ default_folder = Path(
 )
 # File e canale usato come riferimento temporale e griglia comune (dt = 0.0)
 #REF_NAME = "clipping_29V_1000Hz"
-REF_NAME = "amplificazione_normale"
+REF_NAME = "freq_taglio"
 if REF_NAME == "amplificazione_normale":
     waveform_files: dict[str, Path] = {
         "vtc_15_waveform": (
@@ -35,16 +35,30 @@ elif REF_NAME == "clipping_29V_1000Hz":
             / "MISURE_UTILI_AMP_INV/invertente_clipping_ch1_29V_1000Hz_medie/waveforms.csv"
         ),
     }
+elif REF_NAME == 'freq_taglio':
+    waveform_files: dict[str, Path] = {
+      "freq_16_waveform": (
+          default_folder
+          / "ANALISI_DATI/SIMULAZIONI/sim_amp_inv_freq_0pF/waveforms/freq_16_waveform.csv"
+      ),
+      "freq_taglio": (
+          default_folder
+          / "MISURE_UTILI_AMP_INV/ALL0031/waveforms.csv"
+      ),
+    }
 
 
 # Impostazioni trigger di sincronizzazione
 SYNC_ENABLE = True
-SYNC_CHANNEL_REF = "CH2"   # canale di riferimento per il trigger
-SYNC_CHANNEL_SYNC = "CH1"  # canale del segnale da sincronizzare
+SYNC_CHANNEL_REF = "CH1"   # canale di riferimento per il trigger
+SYNC_CHANNEL_SYNC = "CH2"  # canale del segnale da sincronizzare
 SYNC_SLOPE = "rising"      # "rising" oppure "falling"
 SYNC_LEVEL = 0.0           # soglia in V (None per usare la media del segnale)
 SYNC_INDEX_REF = 0         # indice attraversamento sul riferimento
 SYNC_ANCHOR_SYNC = 1  # "nearest", "last", "first", "center" o indice intero
+
+# Numero di punti estremi da mediare per stimare V_min e V_max (1 = min/max classico)
+N_EXTREME_POINTS = 10
 
 # Intervallo temporale da salvare nel CSV finale (in secondi).
 # Usa None per non imporre un limite inferiore/superiore oltre alla sovrapposizione comune.
@@ -110,15 +124,32 @@ def get_available_channels(df: pd.DataFrame) -> list[str]:
   return channels
 
 
+def robust_extrema(y: np.ndarray, n: int = N_EXTREME_POINTS) -> tuple[float, float]:
+  """Calcola la media degli n punti più bassi e degli n punti più alti."""
+  k = max(1, min(int(n), y.size))
+  v_min = float(np.mean(np.partition(y, k - 1)[:k]))
+  v_max = float(np.mean(np.partition(y, y.size - k)[-k:]))
+  return v_min, v_max
+
+
 def print_channel_stats(
-    file_label: str, channel_label: str, t: np.ndarray, y: np.ndarray
+    file_label: str,
+    channel_label: str,
+    t: np.ndarray,
+    y: np.ndarray,
+    n_extreme: int = N_EXTREME_POINTS,
 ) -> None:
-  """Stampa tempo e tensione minimi e massimi per un canale."""
+  """Stampa tempo e tensione min/max stimati come media dei punti estremi."""
+  v_min, v_max = robust_extrema(y, n=n_extreme)
+  v_pp = v_max - v_min
   print(
       f"{file_label} ({channel_label}): "
       f"t_min = {np.min(t):.6g} s, t_max = {np.max(t):.6g} s | "
-      f"V_min = {np.min(y):.6g} V, V_max = {np.max(y):.6g} V"
+      f"V_min(top{n_extreme}) = {v_min:.6g} V, "
+      f"V_max(top{n_extreme}) = {v_max:.6g} V, "
+      f"V_pp = {v_pp:.6g} V"
   )
+
 
 def main() -> None:
   if REF_NAME not in waveform_files:
@@ -171,7 +202,7 @@ def main() -> None:
     for ch in channels:
       _, y_ch = extract_waveform(df, channel=ch)
       ch_data[ch] = y_ch
-      print_channel_stats(name, ch, t_synced, y_ch)
+      print_channel_stats(name, ch, t_synced, y_ch, n_extreme=N_EXTREME_POINTS)
 
     synced_entries.append({
         "name": name,

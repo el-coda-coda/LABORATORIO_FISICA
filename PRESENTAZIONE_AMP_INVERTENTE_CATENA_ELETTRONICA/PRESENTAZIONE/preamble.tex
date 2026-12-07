@@ -1,22 +1,29 @@
 \usepackage{amsmath, amsfonts, amssymb}
 \usepackage{xcolor}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta, shapes.geometric, spy}
+\usetikzlibrary{arrows.meta, shapes.geometric, spy, babel}
 \usepackage{fontspec}
+\usepackage{colortbl}
 
 \setmainfont{TeX Gyre Pagella}
 \usefonttheme[onlymath]{serif}
+
 \definecolor{myblue}{HTML}{1F77B4}
-\definecolor{myred}{HTML}{D62728}
 \definecolor{tabred}{HTML}{D62728}
+\definecolor{tabgreen}{HTML}{2CA02C}
 
 \setbeamercolor{frametitle}{fg=tabred}
 \setbeamerfont{frametitle}{series=\bfseries, size=\Large}
 
-\newcommand{\boxgiallo}[1]{\begin{center}\setlength{\fboxsep}{4pt}\colorbox{yellow!30}{\large $\displaystyle #1$}\end{center}}
-\newcommand{\boxblu}[1]{\begin{center}\setlength{\fboxsep}{4pt}\colorbox{myblue!20}{\large $\displaystyle #1$}\end{center}}
+\newcommand{\boxgiallo}[1]{%
+    \begin{center}\setlength{\fboxsep}{4pt}\colorbox{yellow!30}{\large $\displaystyle #1$}\end{center}%
+}
+\newcommand{\boxblu}[1]{%
+    \begin{center}\setlength{\fboxsep}{4pt}\colorbox{myblue!20}{\large $\displaystyle #1$}\end{center}%
+}
+
 \newcommand{\titolografico}[1]{%
-    {\par\centering\textbf{#1}\par\vspace{4pt}}%
+    \parbox[t][0.75cm][c]{\linewidth}{\centering\textbf{#1}}\par\vspace{2pt}%
 }
 
 \newcommand{\toybox}[3]{%
@@ -38,4 +45,15 @@
     }{%
         \toybox{#1}{#2}{#3}%
     }%
+}
+
+% Rimuove i simboli di navigazione predefiniti di Beamer
+\setbeamertemplate{navigation symbols}{}
+
+% Numero di slide in basso a destra (es. 1 / 8 escludendo il frontespizio)
+\setbeamertemplate{footline}{%
+  \hfill%
+  \usebeamercolor[fg]{page number in head/foot}%
+  \usebeamerfont{page number in head/foot}%
+  \insertframenumber\,/\,\inserttotalframenumber\kern1.5em\vskip1.1em%
 }

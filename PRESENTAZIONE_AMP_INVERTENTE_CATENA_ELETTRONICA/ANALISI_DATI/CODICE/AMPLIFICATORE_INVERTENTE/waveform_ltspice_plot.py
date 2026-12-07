@@ -11,18 +11,18 @@ default_folder = Path(
 )
 
 waveform_files: dict[str, Path] = {
-    "vtc_15_waveform": (
+    "sim": (
         default_folder
         / "ANALISI_DATI/SIMULAZIONI/sim_amp_inv_vtc/waveforms/vtc_15_waveform.csv"
     ),
-    "amplificazione_normale": (
+    "exp": (
         default_folder
         / "MISURE_UTILI_AMP_INV/invertente_ch1_4_54V_1000Hz_medie/waveforms.csv"
     ),
 }
 
 # Impostazioni trigger di sincronizzazione rispetto a REF_NAME
-REF_NAME = "amplificazione_normale"
+REF_NAME = "exp"
 SYNC_ENABLE = True
 SYNC_CHANNEL_REF = "CH2"   # canale di riferimento per il trigger
 SYNC_CHANNEL_SYNC = "CH1"  # canale del segnale da sincronizzare
@@ -31,6 +31,12 @@ SYNC_LEVEL = 0.0           # soglia in V (None per usare la media del segnale)
 SYNC_INDEX_REF = 0         # indice attraversamento sul riferimento
 SYNC_ANCHOR_SYNC = 1  # "last", "first", "center", "nearest" o indice intero
 
+plt.rcParams["axes.linewidth"] = 1.5
+
+def cm_to_in(height: float, width: float, conv = 1/2.54):
+    return height * conv, width * conv
+
+HEIGHT, WIDTH = 14, 10 #cm_to_in(5, 7)
 
 def extract_waveform(
     df: pd.DataFrame, channel: str = "CH1"
@@ -91,7 +97,7 @@ def plot_channel(
       lw=1.4,
       label=(
           f"{safe_prefix}: "
-          + rf"$V_{{\mathrm{{pp}}}} = {v_pp:.4g}\,\mathrm{{V}}$"
+          + rf"$V_{{\mathrm{{pp}}}} = {v_pp:.2f}\,\mathrm{{V}}$"
       ),
   )
   line_color = line.get_color()
@@ -132,8 +138,13 @@ if not ref_path.exists():
 ref_df = pd.read_csv(ref_path)
 ref_t, ref_y = extract_waveform(ref_df, channel=SYNC_CHANNEL_REF)
 
-lpt.plot_typo.setup_academic_style(textsize=12)
-fig = plt.figure(figsize=(16, 10))
+lpt.plot_typo.setup_academic_style(
+    textsize=24.0,
+    labelsize=24,
+    ticksize=20,
+    legendsize=20
+)
+fig = plt.figure(figsize=(HEIGHT, WIDTH))
 ax = fig.add_subplot()
 
 prop_cycle = plt.rcParams["axes.prop_cycle"].by_key().get("color", [])
@@ -208,9 +219,27 @@ for name, read_file in waveform_files.items():
   
   
 ax.set_xlim(-0.00125, 0.00125)
-ax.set_xlabel(r"Time $[\mathrm{s}]$")
+
+ax.set_xlabel(lpt.plot_typo.format_sci_axis(ax, x, r"Time", axis="x", unit="s"))
 ax.set_ylabel(r"Voltage $[\mathrm{V}]$")
-ax.legend(loc="best", frameon=True)
-lpt.plot_typo.apply_academic_ticks_and_grid(ax)
+lpt.plot_typo.apply_academic_ticks_and_grid(ax, major_len=12, minor_len=6, major_width=1.8, minor_width=1.5)
+lpt.plot_typo.format_sci_axis(ax, x, r"Time", axis="x", unit="s")
+ax.legend(
+    loc="upper right",          # "upper left", "lower left", "lower right", "best", ecc.
+    frameon=True,
+    fancybox=False,             # angoli retti (non arrotondati)
+    facecolor="white",
+    edgecolor="black",
+    framealpha=1.0,
+    borderpad=0.4,              # margine interno del riquadro
+    handlelength=1.4,           # lunghezza dei tratti/simboli in legenda
+    ncol=1,                     # numero di colonne (utile per legende compatte)
+)
 fig.tight_layout()
+fig.savefig(
+    default_folder
+    / f"PRESENTAZIONE/IMMAGINI/waveform_ltspice_plot_{name}.pdf",
+    dpi=300,
+    bbox_inches="tight",
+)
 plt.show()

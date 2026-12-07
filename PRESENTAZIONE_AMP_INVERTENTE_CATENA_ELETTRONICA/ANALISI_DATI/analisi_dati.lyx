@@ -218,7 +218,7 @@ Range
 \begin_inset Text
 
 \begin_layout Plain Layout
-\begin_inset Formula $R_{1}\,\left[\Omega\right]$
+\begin_inset Formula $R_{F}\,\left[\Omega\right]$
 \end_inset
 
 
@@ -292,7 +292,7 @@ Range
 \begin_inset Text
 
 \begin_layout Plain Layout
-\begin_inset Formula $R_{F}\,\left[\Omega\right]$
+\begin_inset Formula $R_{1}\,\left[\Omega\right]$
 \end_inset
 
 
@@ -702,7 +702,7 @@ placement document
 alignment document
 wide false
 sideways false
-status collapsed
+status open
 
 \begin_layout Plain Layout
 \begin_inset Tabular
@@ -3020,7 +3020,7 @@ status open
 \begin_inset Text
 
 \begin_layout Plain Layout
-4.08
+3.79
 \end_layout
 
 \end_inset
@@ -3038,7 +3038,7 @@ p-value
 \begin_inset Text
 
 \begin_layout Plain Layout
-90.6%
+87.6%
 \end_layout
 
 \end_inset
@@ -3061,7 +3061,7 @@ p-value
 \begin_inset Text
 
 \begin_layout Plain Layout
-0.45
+0.47
 \end_layout
 
 \end_inset
@@ -3079,7 +3079,7 @@ q
 \begin_inset Text
 
 \begin_layout Plain Layout
-\begin_inset Formula $0.025\pm0.019_{\text{cas}}$
+\begin_inset Formula $0.023\pm0.019_{\text{cas}}$
 \end_inset
 
 
@@ -3102,7 +3102,7 @@ ndf
 \begin_inset Text
 
 \begin_layout Plain Layout
-9
+8
 \end_layout
 
 \end_inset
@@ -3120,7 +3120,7 @@ m
 \begin_inset Text
 
 \begin_layout Plain Layout
-\begin_inset Formula $4.48\pm0.02_{\left(\text{cas}\right)}$
+\begin_inset Formula $4.47\pm0.02_{\left(\text{cas}\right)}$
 \end_inset
 
 
@@ -3295,7 +3295,7 @@ status open
 \begin_inset Text
 
 \begin_layout Plain Layout
-0.0844
+0.0821
 \end_layout
 
 \end_inset
@@ -3318,7 +3318,7 @@ status open
 \begin_inset Text
 
 \begin_layout Plain Layout
-0.0333
+0.0327
 \end_layout
 
 \end_inset
@@ -3378,7 +3378,7 @@ C'e' un ottimo accordo tra la stima dell'amplificazione teorica e quella ottenut
 \begin_layout Standard
 \begin_inset Formula 
 \[
-t_{m,\text{ teo}}=\frac{\left|-m-A_{\text{teo}}\right|}{\sqrt{\sigma_{\text{sis}}^{2}\left(m\right)+\sigma_{\text{sis}}^{2}\left(m\right)+\sigma^{2}\left(A_{\text{teo}}\right)}}\approx0.0004
+t_{m,\text{ teo}}=\frac{\left|-m-A_{\text{teo}}\right|}{\sqrt{\sigma_{\text{sis}}^{2}\left(m\right)+\sigma_{\text{sis}}^{2}\left(m\right)+\sigma^{2}\left(A_{\text{teo}}\right)}}\approx0.07
 \]
 
 \end_inset
@@ -3389,7 +3389,7 @@ t_{m,\text{ teo}}=\frac{\left|-m-A_{\text{teo}}\right|}{\sqrt{\sigma_{\text{sis}
 \begin_layout Standard
 \begin_inset Formula 
 \[
-t'_{m,\text{ exp}}=\frac{\left|-m-A_{\text{exp}}\right|}{\sqrt{\sigma_{\text{sis}}^{2}\left(m\right)+\sigma_{\text{sis}}^{2}\left(m\right)+\sigma_{\text{sis}}^{2}\left(A_{\text{exp}}\right)+\sigma_{\text{sis}}^{2}\left(A_{\text{exp}}\right)}}\approx0.10
+t'_{m,\text{ exp}}=\frac{\left|-m-A_{\text{exp}}\right|}{\sqrt{\sigma_{\text{sis}}^{2}\left(m\right)+\sigma_{\text{sis}}^{2}\left(m\right)+\sigma_{\text{sis}}^{2}\left(A_{\text{exp}}\right)+\sigma_{\text{sis}}^{2}\left(A_{\text{exp}}\right)}}\approx0.14
 \]
 
 \end_inset
@@ -3400,7 +3400,7 @@ t'_{m,\text{ exp}}=\frac{\left|-m-A_{\text{exp}}\right|}{\sqrt{\sigma_{\text{sis
 \begin_layout Standard
 \begin_inset Formula 
 \[
-t_{q}=\frac{\left|q-0\right|}{\sqrt{\sigma_{\text{sis}}^{2}\left(q\right)+\sigma_{\text{sis}}^{2}\left(q\right)}}\approx0.65
+t_{q}=\frac{\left|q-0\right|}{\sqrt{\sigma_{\text{sis}}^{2}\left(q\right)+\sigma_{\text{sis}}^{2}\left(q\right)}}\approx0.61
 \]
 
 \end_inset
