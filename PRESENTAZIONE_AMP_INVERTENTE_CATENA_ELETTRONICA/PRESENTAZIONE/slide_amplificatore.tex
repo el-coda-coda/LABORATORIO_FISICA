@@ -362,208 +362,383 @@
 \end{columns}
 {\tiny
     \raggedleft
-    *Gli errori sono gli stessi della tabella precedente
+    *Gli errori sono gli stessi della tabella slide 5
 \par}
 \end{frame}
 
 % ---------------------------------------------------------
 % Slide 8
 % ---------------------------------------------------------
-\begin{frame}{Risposta in frequenza}
-\begin{columns}[T, onlytextwidth]
-    \begin{column}{0.50\textwidth}
-        \titolografico{Fit libero ($A_0$ e $f_H$ liberi)}
+\begin{frame}{Risposta in frequenza: misura puntuale}
+\begin{columns}[c, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Misure}
         {\centering
-            \scriptsize
-            \begin{tabular}{c c c c c}
-                \hline
-                $f\ [\mathrm{kHz}]$ & $V_{\mathrm{out}}\ [\mathrm{V}]$ & $\sigma_{\mathrm{cas}}(V_{\mathrm{out}})\ [\mathrm{V}]$ & $|A|$ & $\sigma_{\mathrm{cas}}(|A|)$ \\
-                \hline
-                0.1    & 4.60 & 0.06 & 4.51 & 0.08 \\
-                0.2    & 4.60 & 0.06 & 4.51 & 0.08 \\
-                0.4    & 4.56 & 0.06 & 4.47 & 0.08 \\
-                0.7    & 4.60 & 0.06 & 4.51 & 0.08 \\
-                1.4    & 4.60 & 0.06 & 4.51 & 0.08 \\
-                2.7    & 4.60 & 0.06 & 4.51 & 0.08 \\
-                5.2    & 4.60 & 0.06 & 4.51 & 0.08 \\
-                10.0   & 4.60 & 0.06 & 4.51 & 0.08 \\
-                19.3   & 4.60 & 0.06 & 4.51 & 0.08 \\
-                37.3   & 4.60 & 0.06 & 4.51 & 0.08 \\
-                72.0   & 4.56 & 0.06 & 4.47 & 0.08 \\
-                138.9  & 4.48 & 0.06 & 4.39 & 0.07 \\
-                268.3  & 4.12 & 0.06 & 4.04 & 0.07 \\
-                517.9  & 3.16 & 0.06 & 3.10 & 0.07 \\
-                1000.0 & 1.68 & 0.06 & 1.65 & 0.06 \\
-                \hline
-            \end{tabular}\par}
+        \scriptsize
+        \begin{tabular}{c c c c c}
+            \hline
+            $f$ & $V_{\mathrm{out}}$ & $\sigma_{\mathrm{cas}}(V_{\mathrm{out}})$ & $|A|$ & $\sigma_{\mathrm{cas}}(|A|)$ \\
+    $[\mathrm{kHz}]$ & $[\mathrm{V}]$ & $[\mathrm{V}]$ & $[\mathrm{dB}]$ & $[\mathrm{dB}]$ \\\hline
+            0.1    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            0.2    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            0.4    & 4.56 & 0.06 & 13.0 & 0.1 \\
+            0.7    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            1.4    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            2.7    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            5.2    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            10.0   & 4.60 & 0.06 & 13.1 & 0.1 \\
+            19.3   & 4.60 & 0.06 & 13.1 & 0.1 \\
+            37.3   & 4.60 & 0.06 & 13.1 & 0.1 \\
+            72.0   & 4.56 & 0.06 & 13.0 & 0.1 \\
+            138.9  & 4.48 & 0.06 & 12.9 & 0.1 \\
+            268.3  & 4.12 & 0.06 & 12.1 & 0.2 \\
+            \color{tabred}478.0  & \color{tabred}3.24 & \color{tabred}0.03 & \color{tabred}10.0 & \color{tabred}0.1 \\
+            517.9  & 3.16 & 0.06 & 9.8  & 0.2 \\
+            1000.0 & 1.68 & 0.06 & 4.3  & 0.3 \\
+            \hline
+        \end{tabular}\par}
     \end{column}
-    \begin{column}{0.50\textwidth}
-        \titolografico{Stima BW}
-        \centering
-        
-
-    \end{column}
-\end{columns}
-\end{frame}
-
-
-% ---------------------------------------------------------
-% Slide 4
-% ---------------------------------------------------------
-\begin{frame}{Risposta in frequenza: modelli a singolo polo}
-\begin{columns}[T, onlytextwidth]
-    \begin{column}{0.50\textwidth}
-        \titolografico{Fit libero ($A_0$ e $f_H$ liberi)}
-        \centering
-        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.3, size=2.1cm, connect spies}]
-            \node[anchor=south west, inner sep=0] (img) at (0,0) {
-                \graficoslide{7.1}{5.0}{IMMAGINI/bode_modulo_fit_libero_residui.pdf}
-            };
-            \only<2>{
-                \spy [tabred, thick] on (6.15, 2.95) in node at (3.2, 2.6);
-            }
-        \end{tikzpicture}
-    \end{column}
-    \begin{column}{0.50\textwidth}
-        \titolografico{Fit vincolato ($A_0 = 4.4802$ da VTC)}
-        \centering
-        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.3, size=2.1cm, connect spies}]
-            \node[anchor=south west, inner sep=0] (img) at (0,0) {
-                \graficoslide{7.1}{5.0}{IMMAGINI/bode_modulo_fit_vincolato_residui.pdf}
-            };
-            \only<2>{
-                \spy [tabred, thick] on (6.15, 2.95) in node at (3.2, 2.6);
-            }
-        \end{tikzpicture}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        {\centering
+        \begin{tabular}{l c}
+            \hline
+            \multicolumn{2}{c}{\textbf{Stima diretta al taglio ($-3\,\mathrm{dB}$)}} \\
+            \hline
+            $V_\mathrm{in}$ & $\left(1.02 \pm 0.01_\mathrm{cas} \pm 0.02_\mathrm{sis}\right)\,\mathrm{V}$ \\
+            \color{tabred} $V_\mathrm{out}$ & \color{tabred} $\left(3.24 \pm 0.03_\mathrm{cas} \pm 0.06_\mathrm{sis}\right)\,\mathrm{V}$ \\
+            $V_\mathrm{max}/\sqrt{2}$ & $\approx 3.25\,\mathrm{V}$ \\
+            $f_{H, \,\mathrm{p}}$ & $\left(480 \pm 10_\mathrm{cas} \pm 30_\mathrm{sis}\right)\,\mathrm{kHz}$ \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.35cm}
+        {
+            Per una stima piu' precisa utilizziamo un fit non lineare:
+            $$\left| H(f) \right| = \frac{A_0}{\sqrt{1+\left( f/f_H \right)^2}} $$        
+        \par}
     \end{column}
 \end{columns}
 \end{frame}
 
+
 % ---------------------------------------------------------
-% Slide 5
+% Slide 9
 % ---------------------------------------------------------
-\begin{frame}{Sintesi banda passante e sfasamento a $478\,\mathrm{kHz}$}
+\begin{frame}{Risposta in frequenza: grafico di Bode}
+\begin{columns}[c, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Fit non lineare}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.3, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/bode_modulo_fit_libero_residui.pdf}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        {\centering
+        \scriptsize
+        \begin{tabular}{c c c c c}
+            \hline
+            $f$ & $V_{\mathrm{out}}$ & $\sigma_{\mathrm{cas}}(V_{\mathrm{out}})$ & $|A|$ & $\sigma_{\mathrm{cas}}(|A|)$ \\
+            $[\mathrm{kHz}]$ & $[\mathrm{V}]$ & $[\mathrm{V}]$ & $[\mathrm{dB}]$ & $[\mathrm{dB}]$ \\\hline
+            0.1    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            0.2    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            0.4    & 4.56 & 0.06 & 13.0 & 0.1 \\
+            0.7    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            1.4    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            2.7    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            5.2    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            10.0   & 4.60 & 0.06 & 13.1 & 0.1 \\
+            19.3   & 4.60 & 0.06 & 13.1 & 0.1 \\
+            37.3   & 4.60 & 0.06 & 13.1 & 0.1 \\
+            72.0   & 4.56 & 0.06 & 13.0 & 0.1 \\
+            138.9  & 4.48 & 0.06 & 12.9 & 0.1 \\
+            268.3  & 4.12 & 0.06 & 12.1 & 0.2 \\
+            478.0  & 3.24 & 0.03 & 10.0 & 0.1 \\
+            517.9  & 3.16 & 0.06 & 9.8  & 0.2 \\
+            1000.0 & 1.68 & 0.06 & 4.3  & 0.3 \\
+            \hline
+        \end{tabular}\par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 10
+% ---------------------------------------------------------
+\begin{frame}{Risposta in frequenza: grafico di Bode}
 \begin{columns}[T, onlytextwidth]
-    \begin{column}{0.50\textwidth}
-        \titolografico{Fit sinusoidale sperimentale ($478\,\mathrm{kHz}$)}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Fit 2 parametri liberi}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=1.4, width = 2.6cm, height=5cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/bode_modulo_fit_libero_residui.pdf}
+            };
+            \only<2>{
+                \spy [tabred, thick] on (6.1, 3.7) in node at (3.2, 3.2);
+            }
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Fit vincolato ($A_0 = 4.47$ da VTC)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=1.4, width = 2.6cm, height=5cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/bode_modulo_fit_vincolato_residui.pdf}
+            };
+            \only<2>{
+                \spy [myblue, thick] on (6.15, 3.7) in node at (3.2, 3.2);
+            }
+        \end{tikzpicture}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 11
+% ---------------------------------------------------------
+\begin{frame}{Risposta in frequenza: confronto fit}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Fit 2 parametri liberi}
+        {\centering
+        \begin{tabular}{l c}
+        \hline
+        \multicolumn{2}{c}{Risultati} \\
+        \hline
+        $\chi^2 / \mathrm{dof}$ & $22.04 / 14 = 1.58$ \\
+        $p$-value & $7.77\%$ \\
+        $A_0$ & $4.53 \pm 0.02_{\mathrm{cas}} \pm 0.12_{\mathrm{sis}}$ \\
+        \rowcolor{tabred!20} $f_H\, [\mathrm{kHz}]$ & $460 \pm 10_{\mathrm{cas}} \pm 10_{\mathrm{sis}}$ \\
+        $t\, \left(\mathrm{fit}\, vs \, f_{H, \, \mathrm{p}}\right)$ & $0.45\, \left( 0.94\, \text{ solo cas.} \right)$ \\
+        \hline
+        \end{tabular}\par}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Fit vincolato ($A_0 = 4.47$ da VTC)}
+        {\centering
+        \begin{tabular}{l c}
+        \hline
+        \multicolumn{2}{c}{Risultati} \\
+        \hline
+        $\chi^2 / \mathrm{dof}$ & $27.68 / 15 = 1.85$ \\
+        $p$-value & $2.36\%$ \\
+        $A_0$ & $4.47$ (da VTC) \\
+        \rowcolor{myblue!20} $f_H\, [\mathrm{kHz}]$ & $472 \pm 9_{\mathrm{cas}} \pm 29_{\mathrm{sis}}$ \\
+        $t\, \left(\mathrm{fit}\, vs\, f_{H, \, \mathrm{p}}\right)$ & $0.13\, \left( 0.34\, \text{ solo cas.} \right)$ \\
+        \hline
+        \end{tabular}\par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 12
+% ---------------------------------------------------------
+\begin{frame}{Risposta in frequenza: confronto con la simulazione}
+\begin{columns}[c, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Grafico di Bode}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2, width=3cm, height=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/bode_modulo_confronto_sim_0pF.pdf}
+            };
+            \only<2>{
+                \spy [tabred, thick] on (6.1, 1.05) in node at (3.2, 3.2);
+            }
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        {\centering
+        \footnotesize
+        \begin{tabular}{l c}
+            \hline
+            \multicolumn{2}{c}{\textbf{Confronto LTspice vs Exp}} \\
+            \hline
+            $A_{0,\mathrm{sim}}$ & $4.48$ ($13.03\,\mathrm{dB}$) \\
+            $A_{0,\mathrm{VTC}}$ & $4.47 \pm 0.03_{\mathrm{cas}} \pm 0.08_{\mathrm{sis}}$ \\
+            \hline
+            $f_{H,\mathrm{sim}}$ & $452.3\,\mathrm{kHz}$ \\
+            $f_{H,\mathrm{exp}}$ & $(480 \pm 10_{\mathrm{cas}} \pm 30_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            \hline
+            $\chi^2 / \mathrm{ndof}$ & $24.97 / 16 = 1.56$ \\
+            $p$-value & $7.04\%$ \\
+            \hline
+        \end{tabular}\par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 13
+% ---------------------------------------------------------
+\begin{frame}{Risposta in frequenza: confronto con la simulazione}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Differenza di fase ($478\,\mathrm{kHz}$)}
         \centering
         \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
             \node[anchor=south west, inner sep=0] (img) at (0,0) {
-                \graficoslide{7.1}{5.0}{IMMAGINI/waveform_fase_exp_478kHz.pdf}
+                \graficoslide{7}{6}{IMMAGINI/waveforms_synced_freq_taglio.pdf}
             };
-            \only<2>{
-                \spy [tabred, thick] on (3.75, 4.35) in node at (5.4, 3.2);
-            }
         \end{tikzpicture}
     \end{column}
-    \begin{column}{0.50\textwidth}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
         \titolografico{Confronto stime di taglio e fase}
-        \vspace{0.2cm}
-        {\footnotesize
-        \begin{itemize}
-            \item \textbf{Fit vincolato:} $f_H = (471 \pm 9_{\mathrm{cas}} \pm 28_{\mathrm{sis}})\,\mathrm{kHz}$
-            \item \textbf{GBW stimato:} $(2.58 \pm 0.17)\,\mathrm{MHz}$ (atteso $2.62\,\mathrm{MHz}$, $t = 0.24\sigma$)
-            \item \textbf{Soglia diretta ($-3\,\mathrm{dB}$):} $f_{H,\mathrm{dir}} \approx 478\,\mathrm{kHz}$ ($\pm 8.5\,\mathrm{kHz}$)
-            \item \textbf{Fase a $478\,\mathrm{kHz}$:} $\Delta\phi_{\mathrm{exp}} \approx 110.05^\circ$ contro $\sim 134^\circ$ del modello a $1$ polo ($\Delta\phi_{\mathrm{extra}} \approx -23.85^\circ$)
-        \end{itemize}
-        }
+        {\centering
+        \footnotesize
+        \begin{tabular}{l c}
+            \hline
+            \multicolumn{2}{c}{\textbf{Sintesi a $478\,\mathrm{kHz}$ (Exp vs 1 polo)}} \\
+            \hline
+            $f_{H,\mathrm{dir}}$ ($-3\,\mathrm{dB}$) & $(478 \pm 9)\,\mathrm{kHz}$ \\
+            $f_H$ (fit vinc.) & $(471 \pm 9_{\mathrm{cas}} \pm 28_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            \hline
+            $V_{\mathrm{pp,in}}$ (Exp / Sim) & $1.05\,\mathrm{V}$ / $1.02\,\mathrm{V}$ \\
+            $V_{\mathrm{pp,out}}$ (Exp / Sim) & $3.23\,\mathrm{V}$ / $3.15\,\mathrm{V}$ \\
+            \hline
+            $\Delta\phi_{\mathrm{exp}}$ & $\approx 110.05^\circ$ ($\Delta t \approx 640\,\mathrm{ns}$) \\
+            $\Delta\phi_{\mathrm{1\,polo}}$ & $\approx 134^\circ$ ($\Delta t \approx 778\,\mathrm{ns}$) \\
+            $\Delta\phi_{\mathrm{extra}}$ & $\approx -23.85^\circ$ \\
+            $f_{p2}$ stimato & $\approx 1.08\,\mathrm{MHz}$ \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.35cm}
+        {\raggedright
+            \footnotesize
+            Il secondo polo potrebbe essere introdotto da una capacita' parassita tra i capi dei pin invertente e non dell'amplificatore, con $C_p\approx 12\,\mathrm{pF}$.
+        \par}
     \end{column}
 \end{columns}
 \end{frame}
 
 % ---------------------------------------------------------
-% Slide 6
+% Slide 14
 % ---------------------------------------------------------
-\begin{frame}{Fit a 2 poli sul modulo: non identificabilità}
+\begin{frame}{Risposta in frequenza: modello da 2 poli}
 \begin{columns}[T, onlytextwidth]
-    \begin{column}{0.50\textwidth}
-        \titolografico{Modello a 3 parametri ($A_0, f_{p1}, f_{p2}$)}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Fit non lineare ($A_0$ fissato da VTC)}
         \centering
         \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
             \node[anchor=south west, inner sep=0] (img) at (0,0) {
-                \graficoslide{7.1}{5.0}{IMMAGINI/bode_modulo_fit_2poli_libero_residui.pdf}
+                \graficoslide{7}{6}{IMMAGINI/bode_modulo_fit_2poli_vincolato_residui.pdf}
             };
-            \only<2>{
-                \spy [tabred, thick] on (6.15, 2.95) in node at (3.2, 2.6);
-            }
         \end{tikzpicture}
     \end{column}
-    \begin{column}{0.50\textwidth}
-        \titolografico{Modello a 2 parametri ($A_0$ fissato da VTC)}
-        \centering
-        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
-            \node[anchor=south west, inner sep=0] (img) at (0,0) {
-                \graficoslide{7.1}{5.0}{IMMAGINI/bode_modulo_fit_2poli_vincolato_residui.pdf}
-            };
-            \only<2>{
-                \spy [tabred, thick] on (6.15, 2.95) in node at (3.2, 2.6);
-            }
-        \end{tikzpicture}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Modello a 2 poli}
+
+        $$\left| H(f) \right| = \frac{A_0}{\sqrt{\left({1+\left( f/f_{p1} \right)^2}\right)\left({1+\left( f/f_{p2} \right)^2}\right)}} $$  
+        
+        {\centering
+        \footnotesize
+        \begin{tabular}{l c}
+            \hline
+            \multicolumn{2}{c}{\textbf{Fit 2 poli ($A_0 = 4.47$ da VTC)}} \\
+            \hline
+            $\chi^2 / \mathrm{dof}$ & $4.59 / 14 = 0.33$ \\
+            $p$-value & $99.07\%$ \\
+            $f_{p1}\ [\mathrm{kHz}]$ & $763 \pm 407_{\mathrm{cas}} \pm 197_{\mathrm{sis}}$ \\
+            $f_{p2}\ [\mathrm{kHz}]$ & $763 \pm 407_{\mathrm{cas}} \pm 147_{\mathrm{sis}}$ \\
+            \hline
+            $f_{-3\,\mathrm{dB}}\ [\mathrm{kHz}]$ & $491 \pm 27_{\mathrm{sis}}$ ($478$ atteso) \\
+            $\Delta\phi_{\mathrm{prev}}$ ($478\,\mathrm{kHz}$) & $115.8^\circ$ (exp: $110.1^\circ$) \\
+            \hline
+        \end{tabular}\par}
     \end{column}
 \end{columns}
 \end{frame}
 
 % ---------------------------------------------------------
-% Slide 7
+% Slide 15
 % ---------------------------------------------------------
-\begin{frame}{Sweep di capacità parassita $C_p$ e modello $\mathrm{UniversalOpAmp3}$}
+\begin{frame}{Risposta in frequenza: capacita' parassita}
 \begin{columns}[T, onlytextwidth]
-    \begin{column}{0.50\textwidth}
-        \titolografico{Sweep $C_p$ a $478\,\mathrm{kHz}$ ($0\mathrm{--}30\,\mathrm{pF}$)}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Sweep $C_p$ a $478\,\mathrm{kHz}$ ($0\mathrm{-}30\,\mathrm{pF}$)}
         \centering
         \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
             \node[anchor=south west, inner sep=0] (img) at (0,0) {
-                \graficoslide{7.1}{5.0}{IMMAGINI/sweep_cp_amplificazione_478kHz.pdf}
+                \graficoslide{7}{6}{IMMAGINI/sweep_cp_amplificazione_478kHz.pdf}
             };
-            \only<2>{
-                \spy [tabred, thick] on (1.15, 2.15) in node at (4.8, 3.6);
-            }
         \end{tikzpicture}
     \end{column}
-    \begin{column}{0.50\textwidth}
-        \titolografico{Forme d'onda ($\mathrm{UniversalOpAmp3}$, $C_p = 0\,\mathrm{pF}$)}
-        \centering
-        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
-            \node[anchor=south west, inner sep=0] (img) at (0,0) {
-                \graficoslide{7.1}{5.0}{IMMAGINI/waveforms_synced_sim_2polo_478kHz_OpAmp3_0pF.pdf}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Modello a 2 poli}
+        {\centering
+        \begin{tikzpicture}
+            \clip (2.55, 1) rectangle (4.5, 2.85);
+            \node[anchor=south west, inner sep=0] at (0,0) {
+                \includegraphics[width=7cm]{IMMAGINI/circuito_amplificatore_invertente.pdf}
             };
-            \only<2>{
-                \spy [tabred, thick] on (3.9, 4.2) in node at (5.5, 3.2);
-            }
-        \end{tikzpicture}
+        \end{tikzpicture}\par}
+        \vspace{0.35cm}
+        {\raggedright
+            \footnotesize
+            La capacita' parassita introduce anche un aumento dell'amplificazione in corrispondenza della frequenza di taglio, che non corrisponde alle misure.
+        \par}
     \end{column}
 \end{columns}
 \end{frame}
 
 % ---------------------------------------------------------
-% Slide 8
+% Slide 16
 % ---------------------------------------------------------
 \begin{frame}{Conclusioni sull'amplificatore invertente}
 \begin{columns}[T, onlytextwidth]
-    \begin{column}{0.52\textwidth}
-        \titolografico{Confronto fase simulata ($\mathrm{UniversalOpAmp3}$, $0\,\mathrm{pF}$)}
-        \centering
-        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
-            \node[anchor=south west, inner sep=0] (img) at (0,0) {
-                \graficoslide{7.3}{5.0}{IMMAGINI/waveform_fase_sim_478kHz_0pF.pdf}
-            };
-            \only<2>{
-                \spy [tabred, thick] on (4.15, 4.35) in node at (5.5, 3.2);
-            }
-        \end{tikzpicture}
+    \begin{column}{0.54\textwidth}
+        \titolografico{Riepilogo stime}
+        {\centering
+        \footnotesize
+        \renewcommand{\arraystretch}{1.12}
+        \setlength{\tabcolsep}{3pt}
+        \begin{tabular}{l c}
+            \hline
+            \textbf{Grandezza / Metodo} & \textbf{Stima} \\
+            \hline
+            $A_0$ teorico ($-R_F/R_1$) & $-4.480 \pm 0.001$ \\
+            $A_0$ puntuale ($1\,\mathrm{kHz}$) & $-4.50 \pm 0.05_{\mathrm{cas}} \pm 0.12_{\mathrm{sis}}$ \\
+            \rowcolor{tabred!20} $\mathbf{A_0}$ \textbf{fit VTC ($\star$)} & $\mathbf{-4.47 \pm 0.03_{\mathrm{cas}} \pm 0.08_{\mathrm{sis}}}$ \\
+            $A_0$ fit Bode libero & $-4.53 \pm 0.02_{\mathrm{cas}} \pm 0.12_{\mathrm{sis}}$ \\
+            \hline
+            \rowcolor{tabred!20} $\mathbf{V_{\mathrm{sat}}}$ \textbf{curva VTC ($\star$)} & $\mathbf{(29.2 \pm 0.3_{\mathrm{cas}} \pm 0.5_{\mathrm{sis}})\,\mathrm{V}}$ \\
+            \hline
+            $f_H$ soglia diretta ($-3\,\mathrm{dB}$) & $(480 \pm 10_{\mathrm{cas}} \pm 30_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            $f_H$ fit Bode libero & $(460 \pm 10_{\mathrm{cas}} \pm 10_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            \rowcolor{myblue!20} $\mathbf{f_H}$ \textbf{fit vinc. ($A_0$ VTC) ($\star$)} & $\mathbf{(472 \pm 9_{\mathrm{cas}} \pm 29_{\mathrm{sis}})\,\mathrm{kHz}}$ \\
+            $f_H$ sim. LTspice ($C_p=0$) & $452.3\,\mathrm{kHz}$ \\
+            \hline
+        \end{tabular}\par}
+        {\raggedright
+            \tiny $\star$ = riferimento adottato
+        }
     \end{column}
-    \begin{column}{0.48\textwidth}
+    \hspace{0.02\textwidth}
+    \begin{column}{0.44\textwidth}
         \titolografico{Sintesi fisica del comportamento}
         \vspace{0.2cm}
         {\footnotesize
-        \begin{itemize}
-            \item \textbf{Modulo e linearità:} ben descritti dal modello a singolo polo dominante ($f_H \approx 471\mathrm{--}478\,\mathrm{kHz}$) e guadagno lineare $4.48$ fino a saturazione ($\approx 29.5\,\mathrm{V}_{\mathrm{pp}}$).
-            \item \textbf{2 poli in modulo:} collasso verso poli coincidenti ($\sim 761\,\mathrm{kHz}$) con $\chi^2/\mathrm{ndf} \approx 0.27$ (overfitting) per banda limitata a $1\,\mathrm{MHz}$.
-            \item \textbf{Fase a $478\,\mathrm{kHz}$:} né $C_p$ né un secondo polo reale conciliano simultaneamente modulo e fase ($\Delta\phi_{\mathrm{extra}} \approx -23.85^\circ$): indicazione di ritardi di propagazione (\emph{excess phase}) e parassiti distribuiti.
-        \end{itemize}
+        \textbf{1. Guadagno e saturazione}\par
+        Fit lineare su VTC migliore ($\chi^2/\mathrm{ndf}=0.47$, $p=87.6\%$), in accordo con la teoria ($t=0.07$) fino a $V_{\mathrm{sat}} \approx 29.2\,\mathrm{V}_{\mathrm{pp}}$.\par
+        \vspace{0.25cm}
+        \textbf{2. Banda passante (1 polo)}\par
+        Fit vincolato ad $A_0$ da VTC evita l'overfitting dei 2 poli ($\chi^2/\mathrm{dof}=0.33$); $f_H = 472\,\mathrm{kHz}$ coerente con soglia diretta ($t=0.13$).\par
+        \vspace{0.25cm}
+        \textbf{3. Fase a $478\,\mathrm{kHz}$}\par
+        $\Delta\phi_{\mathrm{extra}} \approx -23.9^\circ$ non spiegabile da un singolo $C_p$ (che altera il modulo): indica possibili poli interni e/o parassiti distribuiti.\par
         }
     \end{column}
 \end{columns}
 \end{frame}
-
 \end{document}

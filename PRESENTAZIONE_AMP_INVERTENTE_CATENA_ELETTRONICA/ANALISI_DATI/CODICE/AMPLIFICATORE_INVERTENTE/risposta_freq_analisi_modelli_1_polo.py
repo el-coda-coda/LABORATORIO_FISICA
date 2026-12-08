@@ -13,11 +13,13 @@ A0_teor = 4.48023
 sigma_A0_teor = 0.00141378
 Gn_teor = 1.0 + A0_teor
 GBW_teor = 2.62e6
-fH_teor = GBW_teor / Gn_teor
+fH_teor = 478e3
+sigma_fH_teor_cas = 14.8248e3
+sigma_fH_teor_sis = 30.2809e3
 
-A0_vtc = 4.480198
-sigma_A0_vtc_stat = 0.0248
-sigma_A0_vtc_sist = 0.0801
+A0_vtc = 4.4744
+sigma_A0_vtc_stat = 0.0270
+sigma_A0_vtc_sist = 0.0821
 sigma_A0_vtc_tot = np.sqrt(sigma_A0_vtc_stat**2 + sigma_A0_vtc_sist**2)
 
 vpp_in_exp = 1.02
@@ -277,8 +279,10 @@ GBW_2p = Gn_2p * fH_2p
 s_GBW_2p = GBW_2p * np.sqrt(
     ((A0_2p_cas**2 + A0_2p_sis**2) / Gn_2p**2) + ((fH_2p_cas**2 + fH_2p_sis**2) / fH_2p**2)
 )
-t_fH_2p = np.abs(fH_2p - fH_teor) / np.sqrt(fH_2p_cas**2 + fH_2p_sis**2)
-print(f"    GBW = {GBW_2p/1e6:.3f} +/- {s_GBW_2p/1e6:.3f} MHz | Compatibilita' f_H vs teor: t = {t_fH_2p:.3f} sigma")
+t_fH_2p = np.abs(fH_2p - fH_teor) / np.sqrt(fH_2p_cas**2 + fH_2p_sis**2 + sigma_fH_teor_cas**2 + sigma_fH_teor_sis**2)
+print(f"    GBW = {GBW_2p/1e6:.3f} +/- {s_GBW_2p/1e6:.3f} MHz | Compatibilita' f_H vs exp (sis): t = {t_fH_2p:.3f} sigma")
+t_fH_2p_cas = np.abs(fH_2p - fH_teor) / np.sqrt(fH_2p_cas**2 + sigma_fH_teor_cas**2 )
+print(f"Compatibilita' solo cas f_H vs exp: t = {t_fH_2p_cas:.3f} sigma")
 
 print(f"\n[2] Modello a 1 parametro (solo f_H libero, A0 = {A0_vtc:.4f} da VTC) — chi2/dof = {res_1par.chi2_rid:.3f}:")
 print(f"    f_H = {fH_1p/1e3:.2f} +/- {fH_1p_cas/1e3:.2f} (cas) +/- {fH_1p_sis/1e3:.2f} (sis) kHz")
@@ -287,8 +291,10 @@ GBW_1p = Gn_1p * fH_1p
 s_GBW_1p = GBW_1p * np.sqrt(
     (sigma_A0_vtc_tot**2 / Gn_1p**2) + ((fH_1p_cas**2 + fH_1p_sis**2) / fH_1p**2)
 )
-t_fH_1p = np.abs(fH_1p - fH_teor) / np.sqrt(fH_1p_cas**2 + fH_1p_sis**2)
-print(f"    GBW = {GBW_1p/1e6:.3f} +/- {s_GBW_1p/1e6:.3f} MHz | Compatibilita' f_H vs teor: t = {t_fH_1p:.3f} sigma")
+t_fH_1p = np.abs(fH_1p - fH_teor) / np.sqrt(fH_1p_cas**2 + fH_1p_sis**2 + sigma_fH_teor_cas**2 + sigma_fH_teor_sis**2)
+print(f"    GBW = {GBW_1p/1e6:.3f} +/- {s_GBW_1p/1e6:.3f} MHz | Compatibilita' f_H vs exp (sis): t = {t_fH_1p:.3f} sigma")
+t_fH_1p_cas = np.abs(fH_1p - fH_teor) / np.sqrt(fH_1p_cas**2 + sigma_fH_teor_cas**2 )
+print(f"Compatibilita' solo cas f_H vs exp: t = {t_fH_1p_cas:.3f} sigma")
 
 """ Il metodo 3 risulta non essere significativo, troppi pochi punti nella discesa per stimare la pendenza asintotica e l'intersezione con il guadagno a centro banda.
 t_fH_as = np.abs(fH_as - fH_teor) / np.sqrt(sigma_fH_as_cas**2 + sigma_fH_as_sis**2)

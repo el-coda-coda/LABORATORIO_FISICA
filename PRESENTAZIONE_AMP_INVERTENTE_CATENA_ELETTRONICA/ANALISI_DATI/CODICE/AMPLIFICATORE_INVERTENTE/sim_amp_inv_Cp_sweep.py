@@ -86,7 +86,11 @@ def main() -> None:
   # ==========================================================
 
   script_dir = Path(__file__).resolve().parent
-  base_asc_path = script_dir.parent / "SIMULAZIONI" / f"{circuit_name}.asc"
+  sim_root = Path(
+      "/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/"
+      "PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA/ANALISI_DATI/SIMULAZIONI"
+  )
+  base_asc_path = sim_root / f"{circuit_name}.asc"
   if not base_asc_path.exists():
     raise FileNotFoundError(f"File .asc non trovato: {base_asc_path}")
 

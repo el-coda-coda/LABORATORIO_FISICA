@@ -74,6 +74,96 @@ print(f"A_exp = {A_exp:.6g}, cas = {sigma_A_exp_cas:.6g}, sis = {sigma_A_exp_sis
 t_A = np.abs(A_teorica - A_exp) / np.sqrt(sigma_A_teorica**2 + sigma_A_exp_tot**2)
 print(f"t_A = {t_A:.6g} (confronto A_teorica vs A_exp)")
 
+#Amplificazione freq taglio
+Vin = 1.02
+Vout = 3.24
+Adb = 20 * np.log10(Vout/Vin)
+sigma_Vin_cas = 0.2 * 0.1 / np.sqrt(3)
+sigma_Vout_cas = 0.5 * 0.1 /np.sqrt(3)
+sigma_Vin_sis = 0.032 * Vin / np.sqrt(3)
+sigma_Vout_sis = 0.032 * Vout / np.sqrt(3)
+sigma_Adb_cas = 20 / np.log(10) * np.sqrt(
+    (sigma_Vin_cas/Vin)**2 + (sigma_Vout_cas/Vout)**2
+)
+sigma_Adb_sis = 20 / np.log(10) * np.sqrt(
+    (sigma_Vin_sis/Vin)**2 + (sigma_Vout_sis/Vout)**2
+)
+sigma_Adb_tot = np.sqrt(sigma_Adb_cas**2 + sigma_Adb_sis**2)
+print(f"Vin = {Vin:.6g}, cas = {sigma_Vin_cas:.6g}, sis = {sigma_Vin_sis:.6g}")
+print(f"Vout = {Vout:.6g}, cas = {sigma_Vout_cas:.6g}, sis = {sigma_Vout_sis:.6g}")
+print(f"A_dB = {Adb:.6g}, cas = {sigma_Adb_cas:.6g}, sis = {sigma_Adb_sis:.6g}, tot = {sigma_Adb_tot:.6g}")
+
+f_H = 478.0       # kHz (valore misurato alla soglia -3 dB)
+f = f_H           # valutazione delle derivate su f = f_H
+V_in = 1.02       # V
+V_out = 3.24      # V
+A_0 = 4.4744      # guadagno in banda passante (es. 4.60 / 1.02; oppure 4.4802 da VTC)
+
+# Scale V/div e incertezza relativa di guadagno (es. +/- 3.2% uniforme -> 0.032 / sqrt(3))
+vdiv_in = 0.2     # V/div
+vdiv_out = 0.5    # V/div
+eps_gain = 0.032 / np.sqrt(3.0)
+
+# 1) Incertezze CASUALI (lettura 0.1 div / sqrt(3))
+sigma_Vin_cas = 0.1 * vdiv_in / np.sqrt(3.0)
+sigma_Vout_cas = 0.1 * vdiv_out / np.sqrt(3.0)
+sigma_A0_cas = 0.027
+
+# 2) Incertezze SISTEMATICHE (scala verticale; se A_0 viene da VTC con scale diverse, sqrt(2)*eps_gain)
+sigma_Vin_sis = eps_gain * V_in
+sigma_Vout_sis = eps_gain * V_out
+sigma_A0_sis = 0.0821
+
+# A_dB al taglio
+A_lin = V_out / V_in
+Adb = 20.0 * np.log10(A_lin)
+sigma_Adb_cas = (20.0 / np.log(10.0)) * np.sqrt(
+    (sigma_Vout_cas / V_out) ** 2 + (sigma_Vin_cas / V_in) ** 2
+)
+sigma_Adb_sis = (20.0 / np.log(10.0)) * np.sqrt(
+    (sigma_Vout_sis / V_out) ** 2 + (sigma_Vin_sis / V_in) ** 2
+)
+sigma_A_exp_tot = np.sqrt(sigma_Adb_cas ** 2 + sigma_Adb_sis ** 2)
+
+# Le tre derivate parziali (in modulo)
+ratio2 = (A_0 * V_in / V_out) ** 2
+factor = (f_H ** 2 / f) * ratio2
+
+df_dVout = abs((1.0 / V_out) * factor)
+df_dVin = abs((1.0 / V_in) * factor)
+df_dA0 = abs((1.0 / A_0) * factor)
+
+# Contributi casuali [kHz]
+c_cas_Vout = df_dVout * sigma_Vout_cas
+c_cas_Vin = df_dVin * sigma_Vin_cas
+c_cas_A0 = df_dA0 * sigma_A0_cas
+c_cas_knob = 1.0 / np.sqrt(3.0)  # +/- 1 kHz uniforme
+
+sigma_fH_cas_2var = np.sqrt(
+    c_cas_Vout ** 2 + c_cas_Vin ** 2 + c_cas_knob ** 2
+)
+sigma_fH_sis_2var = np.sqrt(
+    (df_dVout * sigma_Vout_sis) ** 2 + (df_dVin * sigma_Vin_sis) ** 2
+)
+sigma_fH_tot_2var = np.sqrt(sigma_fH_cas_2var ** 2 + sigma_fH_sis_2var ** 2)
+
+# Caso 2: propagazione da Vin, Vout, A_0 e manopola
+sigma_fH_cas_3var = np.sqrt(
+    c_cas_Vout ** 2 + c_cas_Vin ** 2 + c_cas_A0 ** 2 + c_cas_knob ** 2
+)
+sigma_fH_sis_3var = np.sqrt(
+    (df_dVout * sigma_Vout_sis) ** 2
+    + (df_dVin * sigma_Vin_sis) ** 2
+    + (df_dA0 * sigma_A0_sis) ** 2
+)
+sigma_fH_tot_3var = np.sqrt(sigma_fH_cas_3var ** 2 + sigma_fH_sis_3var ** 2)
+
+print(f"Vin = {V_in:.6g}, cas = {sigma_Vin_cas:.6g}, sis = {sigma_Vin_sis:.6g}")
+print(f"Vout = {V_out:.6g}, cas = {sigma_Vout_cas:.6g}, sis = {sigma_Vout_sis:.6g}")
+print(f"A_dB = {Adb:.6g}, cas = {sigma_Adb_cas:.6g}, sis = {sigma_Adb_sis:.6g}, tot = {sigma_A_exp_tot:.6g}")
+print(f"A_0 = {A_0:.6g}, cas = {sigma_A0_cas:.6g}, sis = {sigma_A0_sis:.6g}")
+print(f"f_H (2 var) = {f_H:.6g}, cas = {sigma_fH_cas_2var:.6g}, sis = {sigma_fH_sis_2var:.6g}, tot = {sigma_fH_tot_2var:.6g}")
+print(f"f_H (3 var) = {f_H:.6g}, cas = {sigma_fH_cas_3var:.6g}, sis = {sigma_fH_sis_3var:.6g}, tot = {sigma_fH_tot_3var:.6g}")
 # Preamplificatore
 
 print("\n##Preamplificatore##")

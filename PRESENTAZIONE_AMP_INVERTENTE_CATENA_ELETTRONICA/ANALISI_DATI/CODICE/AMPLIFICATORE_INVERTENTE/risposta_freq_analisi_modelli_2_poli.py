@@ -15,11 +15,13 @@ A0_teor = 4.48023
 sigma_A0_teor = 0.00141378
 Gn_teor = 1.0 + A0_teor
 GBW_teor = 2.62e6
-fH_teor = GBW_teor / Gn_teor
+fH_teor = 478e3
+sigma_fH_teor_cas = 14.8248e3
+sigma_fH_teor_sis = 30.2809e3
 
-A0_vtc = 4.480198
-sigma_A0_vtc_stat = 0.0248
-sigma_A0_vtc_sist = 0.0801
+A0_vtc = 4.4744
+sigma_A0_vtc_stat = 0.0270
+sigma_A0_vtc_sist = 0.0821
 sigma_A0_vtc_tot = np.sqrt(sigma_A0_vtc_stat**2 + sigma_A0_vtc_sist**2)
 
 vpp_in_exp = 1.02

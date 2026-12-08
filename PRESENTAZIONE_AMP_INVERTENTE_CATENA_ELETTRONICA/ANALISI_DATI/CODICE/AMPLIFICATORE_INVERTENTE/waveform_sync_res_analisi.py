@@ -87,7 +87,7 @@ def style_axis(
 ) -> None:
   """Applica tacche, formattazione scientifica dell'asse X, etichette e bordi."""
   lpt.plot_typo.apply_academic_ticks_and_grid(ax, **TICKS_KW)
-  ax.set_xlabel(lpt.plot_typo.format_sci_axis(ax, t, r"Time", axis="x", unit="s"))
+  ax.set_xlabel(lpt.plot_typo.format_sci_axis(ax, t, r"Tempo", axis="x", unit="s"))
   ax.set_ylabel(ylabel_tex)
   if title_tex:
     ax.set_title(title_tex)
@@ -274,7 +274,7 @@ def analyze_and_plot(
   style_axis(
       ax_waves,
       t=t,
-      ylabel_tex=r"Voltage $[\mathrm{V}]$",
+      ylabel_tex=r"Tensione $[\mathrm{V}]$",
       title_tex=escape_tex_text(""),
   )
   make_legend(ax_waves, ncol=1, markerscale=3.0)

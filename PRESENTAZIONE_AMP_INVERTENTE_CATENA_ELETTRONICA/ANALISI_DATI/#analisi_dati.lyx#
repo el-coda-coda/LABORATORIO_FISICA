@@ -218,7 +218,7 @@ Range
 \begin_inset Text
 
 \begin_layout Plain Layout
-\begin_inset Formula $R_{1}\,\left[\Omega\right]$
+\begin_inset Formula $R_{F}\,\left[\Omega\right]$
 \end_inset
 
 
@@ -292,7 +292,7 @@ Range
 \begin_inset Text
 
 \begin_layout Plain Layout
-\begin_inset Formula $R_{F}\,\left[\Omega\right]$
+\begin_inset Formula $R_{1}\,\left[\Omega\right]$
 \end_inset
 
 
@@ -533,11 +533,11 @@ placement document
 alignment document
 wide false
 sideways false
-status collapsed
+status open
 
 \begin_layout Plain Layout
 \begin_inset Graphics
-	filename ../../../../../Pictures/Screenshots/Screenshot from 2026-12-05 19-06-17.png
+	filename /home/andrea/Pictures/Screenshots/Screenshot from 2026-12-07 11-08-35.png
 	width 50col%
 
 \end_inset
@@ -702,7 +702,7 @@ placement document
 alignment document
 wide false
 sideways false
-status collapsed
+status open
 
 \begin_layout Plain Layout
 \begin_inset Tabular
@@ -3020,7 +3020,7 @@ status open
 \begin_inset Text
 
 \begin_layout Plain Layout
-4.08
+3.79
 \end_layout
 
 \end_inset
@@ -3038,7 +3038,7 @@ p-value
 \begin_inset Text
 
 \begin_layout Plain Layout
-90.6%
+87.6%
 \end_layout
 
 \end_inset
@@ -3061,7 +3061,7 @@ p-value
 \begin_inset Text
 
 \begin_layout Plain Layout
-0.45
+0.47
 \end_layout
 
 \end_inset
@@ -3079,7 +3079,7 @@ q
 \begin_inset Text
 
 \begin_layout Plain Layout
-\begin_inset Formula $0.025\pm0.019_{\text{cas}}$
+\begin_inset Formula $0.023\pm0.019_{\text{cas}}$
 \end_inset
 
 
@@ -3102,7 +3102,7 @@ ndf
 \begin_inset Text
 
 \begin_layout Plain Layout
-9
+8
 \end_layout
 
 \end_inset
@@ -3120,7 +3120,7 @@ m
 \begin_inset Text
 
 \begin_layout Plain Layout
-\begin_inset Formula $4.48\pm0.02_{\left(\text{cas}\right)}$
+\begin_inset Formula $4.47\pm0.02_{\left(\text{cas}\right)}$
 \end_inset
 
 
@@ -3295,7 +3295,7 @@ status open
 \begin_inset Text
 
 \begin_layout Plain Layout
-0.0844
+0.0821
 \end_layout
 
 \end_inset
@@ -3318,7 +3318,7 @@ status open
 \begin_inset Text
 
 \begin_layout Plain Layout
-0.0333
+0.0327
 \end_layout
 
 \end_inset
@@ -3378,7 +3378,7 @@ C'e' un ottimo accordo tra la stima dell'amplificazione teorica e quella ottenut
 \begin_layout Standard
 \begin_inset Formula 
 \[
-t_{m,\text{ teo}}=\frac{\left|-m-A_{\text{teo}}\right|}{\sqrt{\sigma_{\text{sis}}^{2}\left(m\right)+\sigma_{\text{sis}}^{2}\left(m\right)+\sigma^{2}\left(A_{\text{teo}}\right)}}\approx0.0004
+t_{m,\text{ teo}}=\frac{\left|-m-A_{\text{teo}}\right|}{\sqrt{\sigma_{\text{sis}}^{2}\left(m\right)+\sigma_{\text{sis}}^{2}\left(m\right)+\sigma^{2}\left(A_{\text{teo}}\right)}}\approx0.07
 \]
 
 \end_inset
@@ -3389,7 +3389,7 @@ t_{m,\text{ teo}}=\frac{\left|-m-A_{\text{teo}}\right|}{\sqrt{\sigma_{\text{sis}
 \begin_layout Standard
 \begin_inset Formula 
 \[
-t'_{m,\text{ exp}}=\frac{\left|-m-A_{\text{exp}}\right|}{\sqrt{\sigma_{\text{sis}}^{2}\left(m\right)+\sigma_{\text{sis}}^{2}\left(m\right)+\sigma_{\text{sis}}^{2}\left(A_{\text{exp}}\right)+\sigma_{\text{sis}}^{2}\left(A_{\text{exp}}\right)}}\approx0.10
+t'_{m,\text{ exp}}=\frac{\left|-m-A_{\text{exp}}\right|}{\sqrt{\sigma_{\text{sis}}^{2}\left(m\right)+\sigma_{\text{sis}}^{2}\left(m\right)+\sigma_{\text{sis}}^{2}\left(A_{\text{exp}}\right)+\sigma_{\text{sis}}^{2}\left(A_{\text{exp}}\right)}}\approx0.14
 \]
 
 \end_inset
@@ -3400,7 +3400,7 @@ t'_{m,\text{ exp}}=\frac{\left|-m-A_{\text{exp}}\right|}{\sqrt{\sigma_{\text{sis
 \begin_layout Standard
 \begin_inset Formula 
 \[
-t_{q}=\frac{\left|q-0\right|}{\sqrt{\sigma_{\text{sis}}^{2}\left(q\right)+\sigma_{\text{sis}}^{2}\left(q\right)}}\approx0.65
+t_{q}=\frac{\left|q-0\right|}{\sqrt{\sigma_{\text{sis}}^{2}\left(q\right)+\sigma_{\text{sis}}^{2}\left(q\right)}}\approx0.61
 \]
 
 \end_inset
@@ -3430,7 +3430,7 @@ placement document
 alignment document
 wide false
 sideways false
-status collapsed
+status open
 
 \begin_layout Plain Layout
 \begin_inset Tabular
@@ -4365,17 +4365,100 @@ Dati raccolti per l'analisi in frequenza
 
 \end_layout
 
-\begin_layout Plain Layout
-
-\end_layout
-
 \end_inset
 
 
 \end_layout
 
 \begin_layout Subsection
-Analisi con capacita' parassita nulla 
+Stima puntuale della BW
+\end_layout
+
+\begin_layout Standard
+A 
+\begin_inset Formula $f=478.0\,\text{kHz}$
+\end_inset
+
+ otteniamo un amplificazione di 
+\begin_inset Formula $10.04\,\text{dB}$
+\end_inset
+
+ che corrisponde a 
+\begin_inset Formula $-3\,\text{dB}$
+\end_inset
+
+ rispetto al massimo.
+ Non si notava una variazione sul ruotare a 
+\begin_inset Formula $\pm1\,\text{kHz}$
+\end_inset
+
+ la manopola della frequenza.
+\end_layout
+
+\begin_layout Standard
+Inoltre,
+ considerando che 
+\begin_inset Formula $H\left(f\right)=A_{0}/\sqrt{1+\left(f/f_{H}\right)^{2}}$
+\end_inset
+
+,
+ abbiamo anche una componente dovuta alla lettura verticale della tensione contribuisce con fattori che dipendono dalle derivate parziali:
+\end_layout
+
+\begin_layout Standard
+\begin_inset Formula 
+\[
+f=f_{H}\left(\left(\frac{A_{0}V_{\text{in}}}{V_{\text{out}}}\right)^{2}-1\right)^{\frac{1}{2}}
+\]
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+\begin_inset Formula 
+\[
+\left|\frac{\partial f}{\partial V_{\text{out}}}\right|=\frac{1}{V_{\text{out}}}\frac{f_{H}^{2}}{f}\left(\frac{A_{0}V_{\text{in}}}{V_{\text{out}}}\right)^{2}
+\]
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+\begin_inset Formula 
+\[
+\left|\frac{\partial f}{\partial V_{\text{in}}}\right|=\frac{1}{V_{\text{in}}}\frac{f_{H}^{2}}{f}\left(\frac{A_{0}V_{\text{in}}}{V_{\text{out}}}\right)^{2}
+\]
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+\begin_inset Formula 
+\[
+\left|\frac{\partial f}{\partial A_{0}}\right|=\frac{1}{A_{0}}\frac{f_{H}^{2}}{f}\left(\frac{A_{0}V_{\text{in}}}{V_{\text{out}}}\right)^{2}
+\]
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+Si ottiene 
+\begin_inset Formula $f_{H}=\left(478\pm15_{\text{cas}}\pm30_{\text{sis}}\right)\,\text{kHz}$
+\end_inset
+
+
+\end_layout
+
+\begin_layout Subsection
+Analisi con capacita' parasita nulla 
 \begin_inset Formula $C_{p}=0\,F$
 \end_inset
 
@@ -4875,16 +4958,16 @@ has_inner_box 1
 inner_pos "t"
 use_parbox 0
 use_makebox 0
-width "100col%"
+width "50col%"
 special "none"
 height "1in"
 height_special "totalheight"
 thickness "0.4pt"
 separation "3pt"
 shadowsize "4pt"
-framecolor "default"
+framecolor "foreground"
 backgroundcolor "none"
-status open
+status collapsed
 
 \begin_layout Plain Layout
 \begin_inset Float figure
@@ -4892,12 +4975,12 @@ placement document
 alignment document
 wide false
 sideways false
-status collapsed
+status open
 
 \begin_layout Plain Layout
 \begin_inset Graphics
 	filename /home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA/PRESENTAZIONE/IMMAGINI/bode_modulo_fit_2poli_libero_residui.pdf
-	width 50col%
+	width 100col%
 
 \end_inset
 
@@ -4924,20 +5007,36 @@ Fit non lineare a 3 parametri
 \end_inset
 
 
-\end_layout
+\begin_inset Box Frameless
+position "t"
+hor_pos "c"
+has_inner_box 1
+inner_pos "t"
+use_parbox 0
+use_makebox 0
+width "50col%"
+special "none"
+height "1in"
+height_special "totalheight"
+thickness "0.4pt"
+separation "3pt"
+shadowsize "4pt"
+framecolor "foreground"
+backgroundcolor "none"
+status collapsed
 
-\begin_layout Standard
+\begin_layout Plain Layout
 \begin_inset Float figure
 placement document
 alignment document
 wide false
 sideways false
-status collapsed
+status open
 
 \begin_layout Plain Layout
 \begin_inset Graphics
 	filename /home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA/PRESENTAZIONE/IMMAGINI/bode_modulo_fit_2poli_vincolato_residui.pdf
-	width 50col%
+	width 100col%
 
 \end_inset
 
@@ -4964,6 +5063,19 @@ Fit 2 parametro libero,
 \end_inset
 
 
+\end_layout
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+In entrambi i casi si ottengono dei fit che tendono ad overfitting e portano,
+ nel caso a 2 parametri,
+ alla convergenza delle due frequenze di taglio (inversamente correlate) a un unico valore,
+ indicando che il modello ad un unico polo e' il piu' significativo per questa analisi.
+ 
 \end_layout
 
 \begin_layout Subsection
@@ -5130,7 +5242,8 @@ Sovrapposizione di segnale sperimentale e simulazione LTspice con pari condizion
 \end_layout
 
 \begin_layout Standard
-Si nota che introducendo una capacita' di questo tipo ad alte frequenze otteniamo un'attenuazione del segnale in uscita incompatibile con i nostri dati.
+Si nota che introducendo una capacita' di questo tipo ad alte frequenze otteniamo un'attenuazione del segnale in uscita incompatibile con i nostri dati,
+ mentre in corrispondenza della frequenza di taglio otteniamo un picco non rilevato in laboratorio.
 \end_layout
 
 \begin_layout Standard
@@ -5156,7 +5269,7 @@ placement document
 alignment document
 wide false
 sideways false
-status open
+status collapsed
 
 \begin_layout Plain Layout
 \begin_inset Graphics
@@ -5362,6 +5475,14 @@ Sovrapposizione di segnale sperimentale e simulazione LTspice con pari condizion
 
 \begin_layout Standard
 Nemmeno andando a considerare anche piccole capacita' parassite e un possibile polo a frequenze molto piu' alte di quelle aspettate non permette di modellare correttamente il circuito reale.
+\end_layout
+
+\begin_layout Subsection
+Presentazione
+\end_layout
+
+\begin_layout Standard
+
 \end_layout
 
 \end_body

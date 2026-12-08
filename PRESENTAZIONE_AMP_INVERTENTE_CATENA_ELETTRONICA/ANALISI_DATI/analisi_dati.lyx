@@ -3430,7 +3430,7 @@ placement document
 alignment document
 wide false
 sideways false
-status collapsed
+status open
 
 \begin_layout Plain Layout
 \begin_inset Tabular
@@ -4365,17 +4365,100 @@ Dati raccolti per l'analisi in frequenza
 
 \end_layout
 
-\begin_layout Plain Layout
-
-\end_layout
-
 \end_inset
 
 
 \end_layout
 
 \begin_layout Subsection
-Analisi con capacita' parassita nulla 
+Stima puntuale della BW
+\end_layout
+
+\begin_layout Standard
+A 
+\begin_inset Formula $f=478.0\,\text{kHz}$
+\end_inset
+
+ otteniamo un amplificazione di 
+\begin_inset Formula $10.04\,\text{dB}$
+\end_inset
+
+ che corrisponde a 
+\begin_inset Formula $-3\,\text{dB}$
+\end_inset
+
+ rispetto al massimo.
+ Non si notava una variazione sul ruotare a 
+\begin_inset Formula $\pm1\,\text{kHz}$
+\end_inset
+
+ la manopola della frequenza.
+\end_layout
+
+\begin_layout Standard
+Inoltre,
+ considerando che 
+\begin_inset Formula $H\left(f\right)=A_{0}/\sqrt{1+\left(f/f_{H}\right)^{2}}$
+\end_inset
+
+,
+ abbiamo anche una componente dovuta alla lettura verticale della tensione contribuisce con fattori che dipendono dalle derivate parziali:
+\end_layout
+
+\begin_layout Standard
+\begin_inset Formula 
+\[
+f=f_{H}\left(\left(\frac{A_{0}V_{\text{in}}}{V_{\text{out}}}\right)^{2}-1\right)^{\frac{1}{2}}
+\]
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+\begin_inset Formula 
+\[
+\left|\frac{\partial f}{\partial V_{\text{out}}}\right|=\frac{1}{V_{\text{out}}}\frac{f_{H}^{2}}{f}\left(\frac{A_{0}V_{\text{in}}}{V_{\text{out}}}\right)^{2}
+\]
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+\begin_inset Formula 
+\[
+\left|\frac{\partial f}{\partial V_{\text{in}}}\right|=\frac{1}{V_{\text{in}}}\frac{f_{H}^{2}}{f}\left(\frac{A_{0}V_{\text{in}}}{V_{\text{out}}}\right)^{2}
+\]
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+\begin_inset Formula 
+\[
+\left|\frac{\partial f}{\partial A_{0}}\right|=\frac{1}{A_{0}}\frac{f_{H}^{2}}{f}\left(\frac{A_{0}V_{\text{in}}}{V_{\text{out}}}\right)^{2}
+\]
+
+\end_inset
+
+
+\end_layout
+
+\begin_layout Standard
+Si ottiene 
+\begin_inset Formula $f_{H}=\left(478\pm15_{\text{cas}}\pm30_{\text{sis}}\right)\,\text{kHz}$
+\end_inset
+
+
+\end_layout
+
+\begin_layout Subsection
+Analisi con capacita' parasita nulla 
 \begin_inset Formula $C_{p}=0\,F$
 \end_inset
 
