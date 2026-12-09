@@ -1,0 +1,46 @@
+% !TeX program = lualatex
+\documentclass[border=4pt]{standalone}
+\usepackage[siunitx, RPvoltages]{circuitikz}
+
+\begin{document}
+\begin{circuitikz}[american, font=\footnotesize, scale=0.88, transform shape]
+    % --- 1. GENERATORE DI IMPULSI / CARICA ---
+    \draw (0,0) to[V, l=$V_{\mathrm{in}}(T)$] (0,-1.8) node[ground] {};
+    \draw (0,0) to[R, l=$R_{\mathrm{in}}$] (2.2,0) coordinate (pre_in);
+
+    % --- 2. PREAMPLIFICATORE DI CARICA ---
+    \node[op amp, anchor=-] (pre) at (3.2, 0) {\texttt{Pre}};
+    \draw (pre_in) -- (pre.-);
+    \draw (pre.+) -- (2.2, -0.85) node[ground] {};
+    \draw (pre_in) -- (2.2, 1.5) coordinate (pre_fb_l);
+    \draw (pre_fb_l) to[R, l=$R_{f,\mathrm{pre}}$] (4.8, 1.5) -- (4.8, -0.42) coordinate (pre_out);
+    \draw (pre_fb_l) -- (2.2, 2.5) to[C, l=$C_{f,\mathrm{pre}}$] (4.8, 2.5) -- (4.8, 1.5);
+    \draw (pre.out) -- (pre_out);
+
+    % --- 3. SHAPER CR-RC COMPENSATO (Rpz) ---
+    \draw (pre_out) to[short, *-] (5.6, -0.42) coordinate (sh_in);
+    \draw (sh_in) to[C, l=$C_{\mathrm{sh1}}$] (7.6, -0.42) coordinate (sh_n1);
+    \draw (sh_in) -- (5.6, 1.1) to[R, l=$R_{pz}$] (7.6, 1.1) -- (sh_n1);
+    \draw (sh_n1) to[R, l_=$R_{\mathrm{sh1}}$] (7.6, -2.1) node[ground] {};
+
+    % Buffer intermedio (voltage follower)
+    \node[op amp, anchor=+] (buf) at (8.8, -0.42) {\texttt{Buf}};
+    \draw (sh_n1) -- (buf.+);
+    \draw (buf.out) -- (10.1, -0.42) coordinate (buf_out);
+    \draw (buf.-) -- (7.9, -1.2) -- (10.1, -1.2) -- (buf_out);
+
+    % Secondo stadio RC (integratore)
+    \draw (buf_out) to[R, l=$R_{\mathrm{sh2}}$] (12.1, -0.42) coordinate (sh_out);
+    \draw (sh_out) to[C, l_=$C_{\mathrm{sh2}}$] (12.1, -2.1) node[ground] {};
+
+    % --- 4. STADIO FINALE (BIASED) ---
+    \draw (sh_out) to[R, l=$R_1$] (14.1, -0.42) coordinate (fin_in);
+    \node[op amp, anchor=-] (fin) at (15.1, -0.42) {\texttt{Fin}};
+    \draw (fin_in) -- (fin.-);
+    \draw (fin.+) -- (14.1, -1.3) coordinate (fin_bias);
+    \draw (fin_bias) to[R, l_=$R_B$] (14.1, -2.8) node[left] {$V_{\mathrm{ref}}$};
+    \draw (fin_in) -- (14.1, 1.1) to[R, l=$R_F$] (16.7, 1.1) -- (16.7, -0.84) coordinate (fin_out);
+    \draw (fin.out) -- (fin_out);
+    \draw (fin_out) to[short, *-o] (17.6, -0.84) node[right] {$V_{\mathrm{out}}$};
+\end{circuitikz}
+\end{document}
