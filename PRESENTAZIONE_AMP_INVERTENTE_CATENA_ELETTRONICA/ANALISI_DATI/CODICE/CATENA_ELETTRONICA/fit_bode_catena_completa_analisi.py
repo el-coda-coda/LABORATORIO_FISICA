@@ -73,7 +73,7 @@ vdiv_in = vdiv_in[order]
 vdiv_out = vdiv_out[order]
 
 mask_valid = np.ones(len(freq), dtype=bool)
-# mask_valid = freq <= 400e3
+mask_valid = (freq >= 400e3) & (freq <= 100e3)
 
 f_fit = freq[mask_valid]
 vin_fit = vin[mask_valid]
