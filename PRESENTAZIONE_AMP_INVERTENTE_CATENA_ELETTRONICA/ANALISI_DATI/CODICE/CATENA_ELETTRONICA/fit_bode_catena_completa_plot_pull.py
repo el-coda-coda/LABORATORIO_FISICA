@@ -142,7 +142,7 @@ err_H_all = H_all * np.sqrt(
 )
 err_y_all = (20.0 / np.log(10.0)) * (err_H_all / H_all)
 
-mask_valid = np.ones(len(freq_all), dtype=bool)
+mask_valid = ((freq_all <=30E3) | (freq_all >= 100e3))#np.ones(len(freq_all), dtype=bool)
 mask_excl = ~mask_valid
 
 x_fit, y_fit, ey_fit = (
