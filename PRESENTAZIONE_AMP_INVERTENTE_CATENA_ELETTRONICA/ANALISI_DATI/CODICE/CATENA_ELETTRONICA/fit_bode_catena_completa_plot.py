@@ -11,7 +11,7 @@ from scipy.optimize import brentq
 from LabPhysicsTools import FitPipeline, plot_typo
 
 # ================= SWITCH CON / SENZA BIAS =================
-USE_BIAS = False  # False -> catena senza bias | True -> catena con bias
+USE_BIAS = True  # False -> catena senza bias | True -> catena con bias
 
 SIM_ROOT = (
     "/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/"

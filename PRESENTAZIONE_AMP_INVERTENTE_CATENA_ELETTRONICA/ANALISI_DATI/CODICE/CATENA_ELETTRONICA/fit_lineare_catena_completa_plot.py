@@ -45,7 +45,7 @@ CONFIG_LIN = {
             / "risultati_sim_catena_bias_linearita.csv"
         ),
         "m_p0": 0.012,
-        "t_max_fit_us": 12.5,
+        "t_max_fit_us": 8.5,
         "x_max": 480.0,
         "y_min": -0.20,
         "y_max": 5.00,
