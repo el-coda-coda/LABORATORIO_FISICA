@@ -32,6 +32,7 @@ CONFIG_LIN = {
             / "risultati_sim_catena_no_bias_linearita.csv"
         ),
         "m_p0": 0.019,
+        "t_max_fit_us": 12.5,
         "x_max": 195.0,
         "y_min": -0.15,
         "y_max": 3.85,
@@ -44,6 +45,7 @@ CONFIG_LIN = {
             / "risultati_sim_catena_bias_linearita.csv"
         ),
         "m_p0": 0.012,
+        "t_max_fit_us": 12.5,
         "x_max": 480.0,
         "y_min": -0.20,
         "y_max": 5.00,
@@ -118,12 +120,21 @@ plot_typo.setup_academic_style(**STYLE_KW)
 
 df = pd.read_csv(Path(cfg["csv_path"]))
 
-x_lin = df["Qin_pC"].to_numpy(dtype=float)
-y_lin = df["Vout_exp_V"].to_numpy(dtype=float)
-vdiv_out = df["Vdiv_V"].to_numpy(dtype=float)
+x_all = df["Qin_pC"].to_numpy(dtype=float)
+y_all = df["Vout_exp_V"].to_numpy(dtype=float)
+vdiv_all = df["Vdiv_V"].to_numpy(dtype=float)
+err_y_all = np.sqrt(1.0 / 3.0) * 0.1 * vdiv_all
 
-err_x = np.zeros_like(x_lin)
-err_y = np.sqrt(1.0 / 3.0) * 0.1 * vdiv_out
+t_max_fit = float(cfg["t_max_fit_us"])
+if "T_us" in df.columns:
+  mask_fit = df["T_us"].to_numpy(dtype=float) <= t_max_fit
+else:
+  mask_fit = x_all <= 190.0
+mask_excl = ~mask_fit
+
+x_fit, y_fit, ey_fit = x_all[mask_fit], y_all[mask_fit], err_y_all[mask_fit]
+x_excl, y_excl, ey_excl = x_all[mask_excl], y_all[mask_excl], err_y_all[mask_excl]
+err_x_fit = np.zeros_like(x_fit)
 
 
 def retta_linearita(q_in: np.ndarray, m: float, q: float) -> np.ndarray:
@@ -137,7 +148,9 @@ pip_lin = FitPipeline(
     run_minos=True,
     verbose=True,
 )
-res_lin = pip_lin.fit(x_lin, y_lin, err_x=err_x, err_y=err_y, odr_lin_Newton=True)
+res_lin = pip_lin.fit(
+    x_fit, y_fit, err_x=err_x_fit, err_y=ey_fit, odr_lin_Newton=True
+)
 
 m_fit = float(res_lin["m"].valore)
 m_err = float(res_lin["m"].err_hesse)
@@ -172,9 +185,9 @@ if "V2_dV_sim_V" in df.columns:
   )
 
 ax_main.errorbar(
-    x_lin,
-    y_lin,
-    yerr=err_y,
+    x_fit,
+    y_fit,
+    yerr=ey_fit,
     fmt="o",
     markersize=6,
     color="black",
@@ -182,12 +195,28 @@ ax_main.errorbar(
     elinewidth=1.0,
     capsize=3,
     capthick=1.0,
-    label=rf"Dati sperimentali ($N = {len(x_lin)}$)",
+    label=rf"Dati fittati ($N = {len(x_fit)}$)",
     zorder=3,
 )
 
+if np.any(mask_excl):
+  ax_main.errorbar(
+      x_excl,
+      y_excl,
+      yerr=ey_excl,
+      fmt="s",
+      markersize=6,
+      color="#d62728",
+      ecolor="#d62728",
+      elinewidth=1.0,
+      capsize=3,
+      capthick=1.0,
+      label=rf"Esclusi dal fit ($N = {len(x_excl)}$)",
+      zorder=3,
+  )
+
 ax_res.errorbar(
-    x_lin,
+    x_fit,
     res_lin.residui,
     yerr=res_lin.sigma_tot,
     fmt="o",

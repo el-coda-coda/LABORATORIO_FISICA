@@ -3,14 +3,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 from pathlib import Path
+import re
 import numpy as np
 import pandas as pd
 
 # ================= CONFIGURAZIONE =================
-# Numero di punti minimi / massimi su cui fare la media (es. 15-30 su 2500 campioni)
 N_EXTREMA_POINTS = 5
-
-from pathlib import Path
+SHOW_DIAGNOSTICS = True
 
 BASE_DIR = Path(
     "/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/"
@@ -61,14 +60,9 @@ FOLDERS_LINEARITA = [
     BASE_DIR / "stadio_finale_biased_T30us_250Hz_medie",
 ]
 
-# Resistenza equivalente d'ingresso della catena [Ohm] (usata per Qin = (|V_impulso| / R_in) * T)
 R_IN_OHM = 67.243e3
-
-# Se la frequenza in alcune cartelle di linearità è nota e fissa (es. 250 Hz), puoi usarla come fallback
 DEFAULT_FREQ_LIN_HZ = 250.0
-
-# Cartella di output per i CSV riepilogativi
-OUT_DIR = Path(BASE_DIR / "tabelle_estratte_bias")
+OUT_DIR = BASE_DIR / "tabelle_estratte_bias"
 # ==================================================
 
 
@@ -78,10 +72,23 @@ class TraceData:
   v: np.ndarray
   vdiv: float
   vpp_meta: float | None
+  trigger_idx: int | None
+
+
+def parse_freq_from_name(name: str) -> float | None:
+  """Estrae la frequenza in Hz dal nome della cartella (es. '_6500Hz_' o '_250Hz_')."""
+  m = re.search(
+      r"_(?P<val>\d+(?:[.,]\d+)?)\s*(?P<unit>[kKmM]?)[Hh][Zz](?:_|$)", name
+  )
+  if not m:
+    return None
+  val = float(m.group("val").replace(",", "."))
+  unit = m.group("unit").lower()
+  mult = 1e3 if unit == "k" else (1e6 if unit == "m" else 1.0)
+  return val * mult
 
 
 def _parse_tektronix_csv(csv_path: Path) -> tuple[np.ndarray, np.ndarray]:
-  """Legge un CSV Tektronix TBS1102B (<prefix>CH1.CSV / <prefix>CH2.CSV) se presente."""
   if not csv_path.exists():
     return np.array([], dtype=float), np.array([], dtype=float)
   df = pd.read_csv(
@@ -98,7 +105,6 @@ def _parse_tektronix_csv(csv_path: Path) -> tuple[np.ndarray, np.ndarray]:
 
 
 def load_folder_traces(folder: Path) -> tuple[dict, TraceData, TraceData]:
-  """Carica metadata.json e le forme d'onda CH1 e CH2 da una cartella di misura."""
   meta_path = folder / "metadata.json"
   if not meta_path.exists():
     raise FileNotFoundError(f"metadata.json non trovato in {folder}")
@@ -124,9 +130,7 @@ def load_folder_traces(folder: Path) -> tuple[dict, TraceData, TraceData]:
 
   if wcsv.exists() and wcsv.stat().st_size > 0:
     df_w = pd.read_csv(wcsv)
-    t_col = next(
-        (c for c in ["time_s", "time", "t"] if c in df_w.columns), None
-    )
+    t_col = next((c for c in ["time_s", "time", "t"] if c in df_w.columns), None)
     if t_col is not None and "CH1_V" in df_w.columns and "CH2_V" in df_w.columns:
       t1 = pd.to_numeric(df_w[t_col], errors="coerce").to_numpy(dtype=float)
       v1 = pd.to_numeric(df_w["CH1_V"], errors="coerce").to_numpy(dtype=float)
@@ -143,7 +147,7 @@ def load_folder_traces(folder: Path) -> tuple[dict, TraceData, TraceData]:
     t1, v1 = _parse_tektronix_csv(folder / f"{prefix}CH1.CSV")
     t2, v2 = _parse_tektronix_csv(folder / f"{prefix}CH2.CSV")
 
-  for ch_key, t_arr, v_arr in [("CH1", t1, v1), ("CH2", t2, v2)]:
+  for ch_key, t_arr in [("CH1", t1), ("CH2", t2)]:
     if t_arr.size == 0 and ch_key in traces_meta:
       tr = traces_meta[ch_key]
       n_pts = int(tr.get("record_length", 0))
@@ -156,27 +160,51 @@ def load_folder_traces(folder: Path) -> tuple[dict, TraceData, TraceData]:
         else:
           t2 = t_gen
 
-  vdiv1 = float(traces_meta.get("CH1", {}).get("vertical_scale", np.nan))
-  vdiv2 = float(traces_meta.get("CH2", {}).get("vertical_scale", np.nan))
+  ch1_meta = traces_meta.get("CH1", {})
+  ch2_meta = traces_meta.get("CH2", {})
+  vdiv1 = float(ch1_meta.get("vertical_scale", np.nan))
+  vdiv2 = float(ch2_meta.get("vertical_scale", np.nan))
+  trig1 = int(ch1_meta["trigger_point"]) if "trigger_point" in ch1_meta else None
+  trig2 = int(ch2_meta["trigger_point"]) if "trigger_point" in ch2_meta else None
 
-  tr1 = TraceData(t=t1, v=v1, vdiv=vdiv1, vpp_meta=pk2pk_meta.get("CH1"))
-  tr2 = TraceData(t=t2, v=v2, vdiv=vdiv2, vpp_meta=pk2pk_meta.get("CH2"))
+  tr1 = TraceData(
+      t=t1, v=v1, vdiv=vdiv1, vpp_meta=pk2pk_meta.get("CH1"), trigger_idx=trig1
+  )
+  tr2 = TraceData(
+      t=t2, v=v2, vdiv=vdiv2, vpp_meta=pk2pk_meta.get("CH2"), trigger_idx=trig2
+  )
   return meta, tr1, tr2
 
 
-def robust_min_max(v: np.ndarray, n_pts: int = N_EXTREMA_POINTS) -> tuple[float, float]:
-  """Restituisce (media degli n_pts valori più bassi, media degli n_pts valori più alti)."""
+def robust_min_max(
+    v: np.ndarray, n_pts: int = N_EXTREMA_POINTS
+) -> tuple[float, float]:
+  """Media degli n_pts valori più bassi e degli n_pts valori più alti."""
   if v.size == 0:
     return float("nan"), float("nan")
   k = max(1, min(int(n_pts), v.size // 2 if v.size >= 2 else 1))
   v_sorted = np.sort(v)
-  v_min_mean = float(np.mean(v_sorted[:k]))
-  v_max_mean = float(np.mean(v_sorted[-k:]))
-  return v_min_mean, v_max_mean
+  return float(np.mean(v_sorted[:k])), float(np.mean(v_sorted[-k:]))
+
+
+def estimate_pretrigger_baseline(tr: TraceData) -> float:
+  """Stima la baseline usando la regione pre-trigger (utile per CH1 e durata impulso)."""
+  if tr.v.size == 0:
+    return float("nan")
+  if tr.trigger_idx is not None and tr.trigger_idx > 25:
+    end_pre = min(tr.v.size, tr.trigger_idx - 15)
+    if end_pre >= 10:
+      return float(np.median(tr.v[:end_pre]))
+  if tr.t.size == tr.v.size:
+    pre_t = tr.v[tr.t < -1e-7]
+    if pre_t.size >= 10:
+      return float(np.median(pre_t))
+  n_head = max(10, tr.v.size // 20)
+  return float(np.median(tr.v[:n_head]))
 
 
 def get_vpp(tr: TraceData, n_pts: int = N_EXTREMA_POINTS) -> float:
-  """Calcola Vpp come differenza tra la media degli n_pts massimi e la media degli n_pts minimi."""
+  """Differenza tra media degli n_pts massimi e media degli n_pts minimi."""
   if tr.v.size >= 2:
     v_min, v_max = robust_min_max(tr.v, n_pts=n_pts)
     return float(v_max - v_min)
@@ -186,37 +214,29 @@ def get_vpp(tr: TraceData, n_pts: int = N_EXTREMA_POINTS) -> float:
 
 
 def get_peak_excursion(tr: TraceData, n_pts: int = N_EXTREMA_POINTS) -> float:
-  """
-  Calcola l'escursione di picco rispetto alla baseline mediando sugli n_pts estremi
-  nella direzione dominante dell'impulso (positivo o negativo).
-  """
+  """Escursione di picco rispetto alla baseline pre-trigger mediando sugli n_pts estremi."""
   if tr.v.size >= 10:
-    n_edge = max(10, tr.v.size // 10)
-    v_base = 0.5 * (
-        float(np.median(tr.v[:n_edge])) + float(np.median(tr.v[-n_edge:]))
-    )
+    v_base = estimate_pretrigger_baseline(tr)
     v_min, v_max = robust_min_max(tr.v, n_pts=n_pts)
-    exc_pos = abs(v_max - v_base)
-    exc_neg = abs(v_base - v_min)
-    return float(max(exc_pos, exc_neg))
+    return float(max(abs(v_max - v_base), abs(v_base - v_min)))
   return get_vpp(tr, n_pts=n_pts)
 
 
 def estimate_pulse_width_s(
-    t: np.ndarray, v: np.ndarray, n_pts: int = N_EXTREMA_POINTS
+    tr: TraceData, n_pts: int = N_EXTREMA_POINTS
 ) -> float:
-  """Stima la durata T [s] dell'impulso a mezza altezza usando il picco mediato su n_pts."""
+  """Stima la durata T [s] dell'impulso a mezza altezza rispetto alla baseline pre-trigger."""
+  t, v = tr.t, tr.v
   if t.size < 10 or v.size != t.size or np.ptp(t) <= 0:
     return float("nan")
-  n_edge = max(10, v.size // 10)
-  v_base = 0.5 * (float(np.median(v[:n_edge])) + float(np.median(v[-n_edge:])))
+  v_base = estimate_pretrigger_baseline(tr)
   v_min, v_max = robust_min_max(v, n_pts=n_pts)
 
-  if abs(v_max - v_base) >= abs(v_base - v_min):
-    amp_signed = v_max - v_base
-  else:
-    amp_signed = v_min - v_base
-
+  amp_signed = (
+      (v_max - v_base)
+      if abs(v_max - v_base) >= abs(v_base - v_min)
+      else (v_min - v_base)
+  )
   if abs(amp_signed) < 1e-9:
     return float("nan")
 
@@ -237,7 +257,7 @@ def estimate_pulse_width_s(
 
 
 def estimate_freq_hz(t: np.ndarray, v: np.ndarray) -> float:
-  """Stima la frequenza [Hz] di una sinusoide tramite attraversamenti dello zero o FFT."""
+  """Stima la frequenza [Hz] di una sinusoide tramite FFT o attraversamenti dello zero."""
   if t.size < 20 or v.size != t.size:
     return float("nan")
   dt_arr = np.diff(t)
@@ -250,16 +270,20 @@ def estimate_freq_hz(t: np.ndarray, v: np.ndarray) -> float:
     return float("nan")
 
   up_idx = np.flatnonzero((v_centered[:-1] < 0.0) & (v_centered[1:] >= 0.0))
-  if up_idx.size >= 2:
-    t_cross: list[float] = []
-    for idx in up_idx:
-      y0, y1 = float(v_centered[idx]), float(v_centered[idx + 1])
-      t0, t1 = float(t[idx]), float(t[idx + 1])
-      frac = -y0 / (y1 - y0) if (y1 - y0) != 0 else 0.0
-      t_cross.append(t0 + frac * (t1 - t0))
+  if up_idx.size >= 3:
+    t_cross = [
+        float(t[i])
+        + (
+            -float(v_centered[i])
+            / (float(v_centered[i + 1]) - float(v_centered[i]))
+        )
+        * (float(t[i + 1]) - float(t[i]))
+        for i in up_idx
+        if (v_centered[i + 1] - v_centered[i]) != 0
+    ]
     periods = np.diff(np.asarray(t_cross, dtype=float))
     valid_p = periods[periods > 0]
-    if valid_p.size > 0:
+    if valid_p.size >= 2:
       return float(1.0 / np.median(valid_p))
 
   if np.max(np.abs(dt_arr - dt)) <= 1e-3 * dt:
@@ -276,14 +300,13 @@ def estimate_freq_hz(t: np.ndarray, v: np.ndarray) -> float:
 def process_linearity_folders(
     folders: list[str | Path], n_pts: int = N_EXTREMA_POINTS
 ) -> pd.DataFrame:
-  """Estrae la tabella di linearità: (Freq [Hz], T [us], Qin [pC], Vout [V], V/div [V])."""
   rows: list[dict[str, object]] = []
 
   for item in folders:
     folder = Path(item)
     meta, tr1, tr2 = load_folder_traces(folder)
 
-    t_s = estimate_pulse_width_s(tr1.t, tr1.v, n_pts=n_pts)
+    t_s = estimate_pulse_width_s(tr1, n_pts=n_pts)
     t_us = float(t_s * 1e6) if np.isfinite(t_s) else float("nan")
 
     v_pulse_in = get_peak_excursion(tr1, n_pts=n_pts)
@@ -296,20 +319,38 @@ def process_linearity_folders(
         else float("nan")
     )
 
-    vout_v = get_peak_excursion(tr2, n_pts=n_pts)
-    if not np.isfinite(vout_v) or vout_v <= 0:
-      vout_v = get_vpp(tr2, n_pts=n_pts)
+    # Per CH2, l'impulso è unipolare sopra la baseline di riposo: usiamo media dei n_pts massimi meno media dei n_pts minimi
+    v_min_2, v_max_2 = robust_min_max(tr2.v, n_pts=n_pts)
+    vout_v = (
+        float(v_max_2 - v_min_2)
+        if (np.isfinite(v_min_2) and np.isfinite(v_max_2))
+        else get_vpp(tr2, n_pts=n_pts)
+    )
 
-    freq_hz = estimate_freq_hz(tr1.t, tr1.v)
-    if not np.isfinite(freq_hz):
+    ch2_meta = meta.get("traces", {}).get("CH2", {})
+    v_pos_div = float(ch2_meta.get("vertical_position_div", 0.0))
+    v_top_screen = (4.0 - v_pos_div) * tr2.vdiv
+
+    if SHOW_DIAGNOSTICS:
+      print(
+          f"[DIAG] {folder.name:38s} | min2={v_min_2:+.3f} V | "
+          f"max2={v_max_2:+.3f} V | dV={vout_v:.3f} V | top_osc={v_top_screen:+.3f} V"
+      )
+
+    freq_hz = parse_freq_from_name(folder.name)
+    if freq_hz is None:
       freq_hz = DEFAULT_FREQ_LIN_HZ
 
     rows.append({
         "cartella": folder.name,
         "Freq_Hz": freq_hz,
         "T_us": t_us,
+        "Vin_pulse_V": v_pulse_in,
         "Qin_pC": qin_pc,
         "Vout_V": vout_v,
+        "V_min_2_V": v_min_2,
+        "V_max_2_V": v_max_2,
+        "V_top_osc_V": v_top_screen,
         "Vdiv_out_V": tr2.vdiv,
         "Vdiv_in_V": tr1.vdiv,
         "n_pts_media": n_pts,
@@ -322,17 +363,22 @@ def process_linearity_folders(
 def process_frequency_folders(
     folders: list[str | Path], n_pts: int = N_EXTREMA_POINTS
 ) -> pd.DataFrame:
-  """Estrae la tabella di frequenza: (freq [kHz], Vpp IN [V], V/div IN [V], Vpp OUT [V], V/div OUT [V], A [dB])."""
   rows: list[dict[str, object]] = []
 
   for item in folders:
     folder = Path(item)
     meta, tr1, tr2 = load_folder_traces(folder)
 
-    f_hz = estimate_freq_hz(tr1.t, tr1.v)
-    if not np.isfinite(f_hz):
-      f_hz = estimate_freq_hz(tr2.t, tr2.v)
-    f_khz = float(f_hz / 1e3) if np.isfinite(f_hz) else float("nan")
+    f_hz = parse_freq_from_name(folder.name)
+    if f_hz is None:
+      f_hz = estimate_freq_hz(tr1.t, tr1.v)
+      if not np.isfinite(f_hz):
+        f_hz = estimate_freq_hz(tr2.t, tr2.v)
+    f_khz = (
+        float(f_hz / 1e3)
+        if (f_hz is not None and np.isfinite(f_hz))
+        else float("nan")
+    )
 
     vpp_in = get_vpp(tr1, n_pts=n_pts)
     vpp_out = get_vpp(tr2, n_pts=n_pts)
@@ -370,7 +416,9 @@ def main() -> None:
     csv_lin = OUT_DIR / "tabella_linearita_bias.csv"
     df_lin.to_csv(csv_lin, index=False)
 
-    print(f"\n=== TABELLA LINEARITÀ (BIAS, media su {N_EXTREMA_POINTS} punti) ===")
+    print(
+        f"\n=== TABELLA LINEARITÀ (BIAS, media su {N_EXTREMA_POINTS} punti) ==="
+    )
     print(df_lin.to_string(index=False))
     print("\n# Copia in lin_table = [")
     for r in df_lin.itertuples(index=False):
@@ -382,11 +430,15 @@ def main() -> None:
     print(f"\nSalvato CSV in: {csv_lin}")
 
   if FOLDERS_FREQUENZA:
-    df_freq = process_frequency_folders(FOLDERS_FREQUENZA, n_pts=N_EXTREMA_POINTS)
+    df_freq = process_frequency_folders(
+        FOLDERS_FREQUENZA, n_pts=N_EXTREMA_POINTS
+    )
     csv_freq = OUT_DIR / "tabella_frequenza_bias.csv"
     df_freq.to_csv(csv_freq, index=False)
 
-    print(f"\n=== TABELLA FREQUENZA (BIAS, media su {N_EXTREMA_POINTS} punti) ===")
+    print(
+        f"\n=== TABELLA FREQUENZA (BIAS, media su {N_EXTREMA_POINTS} punti) ==="
+    )
     print(df_freq.to_string(index=False))
     print("\n# Copia in freq_table = [")
     for r in df_freq.itertuples(index=False):
