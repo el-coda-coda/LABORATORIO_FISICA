@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 
-CATENA_COMPLETA_PARAMS: dict[str, float] = {
+CATENA_COMPLETA_BIAS_PARAMS: dict[str, float] = {
     "RG": 50.0,
     "Ccavo": 100.0e-12,
     "Rin": 67.243e3,
@@ -76,7 +76,7 @@ SHAPER_COMPENSATO_PARAMS: dict[str, float] = {
 
 _STAGE_MAP: dict[str, dict[str, float]] = {
     "catena_completa_no_bias": CATENA_COMPLETA_NO_BIAS_PARAMS,
-    "catena_completa_bias": CATENA_COMPLETA_PARAMS,
+    "catena_completa_bias": CATENA_COMPLETA_BIAS_PARAMS,
     "preamp": PREAMPLIFICATORE_PARAMS,
     "preamplificatore": PREAMPLIFICATORE_PARAMS,
     "shaper": SHAPER_PARAMS,

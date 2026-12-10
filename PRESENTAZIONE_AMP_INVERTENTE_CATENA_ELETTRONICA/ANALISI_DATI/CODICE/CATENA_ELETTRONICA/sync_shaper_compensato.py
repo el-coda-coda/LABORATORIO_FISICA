@@ -8,11 +8,12 @@ from waveform_sync_plot import (
     SyncConfig,
     create_styled_figure,
     finalize_and_save,
+    get_sim_timing_from_exp,
     get_time_limits,
+    plot_combined_waveform_and_residuals,
     plot_residuals_figure,
     run_ltspice_circuit,
     synchronize_waveforms,
-    get_sim_timing_from_exp
 )
 
 # Se il CSV sperimentale ha un solo canale (uscita senza CH1), imposta qui
@@ -21,7 +22,6 @@ EXP_SINGLE_CHANNEL: str | None = None
 
 
 def main() -> None:
-    
   # --- Impostazioni locali di segnale, tensioni e tempi ---
   v_pulse_amp = -1.02
   t_delay = 10.0e-6
@@ -30,30 +30,29 @@ def main() -> None:
   t_period = 5.0e-3
   t_stop = 140.0e-6
   dt_max = 20.0e-9
-    
+
   script_dir = Path(__file__).resolve().parent
   sim_root = DEFAULT_BASE_DIR / "ANALISI_DATI/SIMULAZIONI"
   out_img_dir = DEFAULT_BASE_DIR / "PRESENTAZIONE/IMMAGINI"
   run_name = f"impulso_T{t_pulse*1e6:g}us"
   wave_csv = (
-        sim_root / "sim_shaper_compensato/waveforms" / f"{run_name}_waveform.csv"
-    )
+      sim_root / "sim_shaper_compensato/waveforms" / f"{run_name}_waveform.csv"
+  )
   files_to_sync: dict[str, Path] = {"sim": wave_csv}
-  # Aggiorna questo percorso con la cartella reale delle misure dello shaper compensato
   exp_csv = (
-        DEFAULT_BASE_DIR
-        / "MISURE_UTILI_CATENA/shaper_compensato_Rpz_T5us_200Hz_medie/waveforms.csv"
-    )
+      DEFAULT_BASE_DIR
+      / "MISURE_UTILI_CATENA/shaper_compensato_Rpz_T5us_200Hz_medie/waveforms.csv"
+  )
   if exp_csv.exists():
-      files_to_sync["exp"] = exp_csv
-  
+    files_to_sync["exp"] = exp_csv
+
   t_delay, t_stop = get_sim_timing_from_exp(
       exp_csv=exp_csv,
       channel_trig=EXP_SINGLE_CHANNEL or "CH1",
       slope="rising" if EXP_SINGLE_CHANNEL is not None else "falling",
       default_delay=10.0e-6,
       default_stop=140.0e-6,
-  )  
+  )
 
   sources = {
       "VG": (
@@ -131,6 +130,9 @@ def main() -> None:
   )
 
   residual_pairs: list[tuple[str, str, str, str]] = []
+  in_exp_col: str | None = None
+  out_exp_col: str | None = None
+
   if "exp" in synced_map:
     t_exp, ch_exp = synced_map["exp"]
     if EXP_SINGLE_CHANNEL is not None:
@@ -146,8 +148,9 @@ def main() -> None:
           alpha=0.75,
           label=r"Exp $V_{\mathrm{out}}$",
       )
+      out_exp_col = f"{exp_key}_exp_V"
       residual_pairs.append(
-          (f"{exp_key}_exp_V", "CH2_sim_V", r"$\Delta V_{\mathrm{out}}$", "#1f77b4")
+          (out_exp_col, "CH2_sim_V", r"$\Delta V_{\mathrm{out}}$", "#1f77b4")
       )
     else:
       if "CH1" in ch_exp:
@@ -160,6 +163,7 @@ def main() -> None:
             alpha=0.7,
             label=r"Exp $V_{\mathrm{in}}$",
         )
+        in_exp_col = "CH1_exp_V"
         residual_pairs.append(
             ("CH1_exp_V", "CH1_sim_V", r"$\Delta V_{\mathrm{in}}$", "#d62728")
         )
@@ -173,6 +177,7 @@ def main() -> None:
             alpha=0.75,
             label=r"Exp $V_{\mathrm{out}}$",
         )
+        out_exp_col = "CH2_exp_V"
         residual_pairs.append(
             ("CH2_exp_V", "CH2_sim_V", r"$\Delta V_{\mathrm{out}}$", "#1f77b4")
         )
@@ -202,6 +207,20 @@ def main() -> None:
         legend_loc="upper right",
         show=False,
     )
+
+  # --- Figura 3: Grafico combinato (Forme d'onda + Residui) ---
+  plot_combined_waveform_and_residuals(
+      df_synced=df_synced,
+      out_exp_col=out_exp_col,
+      in_exp_col=in_exp_col,
+      output_pdf=out_img_dir / f"shaper_comp_tutto_T{t_pulse*1e6:g}us.pdf",
+      xlim=x_limits,
+      ylim_vout=(-0, 0.15),
+      ylim_vin=(-1.20, 1.20),
+      ylim_res=(-10, 15),
+      main_legend_loc="upper right",
+      res_legend_loc="upper right",
+  )
 
   plt.show()
 

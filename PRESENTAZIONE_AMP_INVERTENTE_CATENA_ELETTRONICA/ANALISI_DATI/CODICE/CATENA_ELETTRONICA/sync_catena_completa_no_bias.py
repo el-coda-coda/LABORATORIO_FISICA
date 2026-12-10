@@ -10,6 +10,7 @@ from waveform_sync_plot import (
     finalize_and_save,
     get_sim_timing_from_exp,
     get_time_limits,
+    plot_combined_waveform_and_residuals,
     plot_residuals_figure,
     run_ltspice_circuit,
     synchronize_waveforms,
@@ -55,7 +56,7 @@ def main() -> None:
   }
 
   # --- Componenti dal modulo esterno ---
-  circuit_params = get_component_params("catena_completa_no_bias")
+  circuit_params = get_component_params("catena_completa_no_bias")#, overrides={"Csh2": 1.63381e-10, "Csh1": 1.54047e-10, "Cpre": 1.91781e-10})
 
   directives = (
       f"\nTEXT -336 220 Left 2 !.options plotwinsize=0\n"
@@ -130,6 +131,9 @@ def main() -> None:
   )
 
   residual_pairs: list[tuple[str, str, str, str]] = []
+  in_exp_col: str | None = None
+  out_exp_col: str | None = None
+
   if "exp" in synced_map:
     t_exp, ch_exp = synced_map["exp"]
     if EXP_SINGLE_CHANNEL is not None:
@@ -145,8 +149,9 @@ def main() -> None:
           alpha=0.75,
           label=r"Exp $V_{\mathrm{out}}$",
       )
+      out_exp_col = f"{exp_key}_exp_V"
       residual_pairs.append(
-          (f"{exp_key}_exp_V", "CH2_sim_V", r"$\Delta V_{\mathrm{out}}$", "#1f77b4")
+          (out_exp_col, "CH2_sim_V", r"$\Delta V_{\mathrm{out}}$", "#1f77b4")
       )
     else:
       if "CH1" in ch_exp:
@@ -159,6 +164,7 @@ def main() -> None:
             alpha=0.7,
             label=r"Exp $V_{\mathrm{in}}$",
         )
+        in_exp_col = "CH1_exp_V"
         residual_pairs.append(
             ("CH1_exp_V", "CH1_sim_V", r"$\Delta V_{\mathrm{in}}$", "#d62728")
         )
@@ -172,6 +178,7 @@ def main() -> None:
             alpha=0.75,
             label=r"Exp $V_{\mathrm{out}}$",
         )
+        out_exp_col = "CH2_exp_V"
         residual_pairs.append(
             ("CH2_exp_V", "CH2_sim_V", r"$\Delta V_{\mathrm{out}}$", "#1f77b4")
         )
@@ -201,6 +208,20 @@ def main() -> None:
         legend_loc="upper right",
         show=False,
     )
+
+  # --- Figura 3: Grafico combinato (Forme d'onda + Residui) ---
+  plot_combined_waveform_and_residuals(
+      df_synced=df_synced,
+      out_exp_col=out_exp_col,
+      in_exp_col=in_exp_col,
+      output_pdf=out_img_dir / f"catena_no_bias_tutto_T{t_pulse*1e6:g}us.pdf",
+      xlim=x_limits,
+      ylim_vout=(-0.2, 3.30),
+      ylim_vin=(-1.25, 1.25),
+      #ylim_res=(-400, 400),
+      main_legend_loc="upper right",
+      res_legend_loc="upper right",
+  )
 
   plt.show()
 

@@ -7,6 +7,8 @@ import numpy as np
 import pandas as pd
 from LabPhysicsTools import plot_typo
 import simulazioni_ltspice as slt
+import matplotlib.gridspec as gridspec
+import matplotlib.ticker as ticker
 
 DEFAULT_BASE_DIR = Path(
     "/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/"
@@ -336,6 +338,7 @@ def finalize_and_save(
       borderpad=0.35,
       handlelength=1.5,
       ncol=legend_ncol,
+      markerscale = 5,
   )
   leg.get_frame().set_linewidth(1.2)
 
@@ -477,3 +480,385 @@ def get_sim_timing_from_exp(
   # Piccolo margine (+2%) per evitare tagli ai bordi dopo l'allineamento
   t_stop = t_span * 1.02
   return t_delay, t_stop
+
+def plot_combined_waveform_and_residuals(
+    df_synced: pd.DataFrame,
+    out_exp_col: str | None,
+    in_exp_col: str | None,
+    output_pdf: Path,
+    xlim: tuple[float, float] | None = None,
+    ylim_vout: tuple[float, float] = (-0.02, 0.52),
+    ylim_vin: tuple[float, float] = (-1.20, 1.30),
+    ylim_res: tuple[float, float] | None = None,
+    res_pad_frac: float = 0.20,
+    res_min_half_span: float = 6.0,
+    show_vin_residuals: bool = True,
+    main_legend_loc: str = "upper right",
+    res_legend_loc: str = "upper right",
+    show: bool = False,
+) -> tuple[plt.Figure, tuple[plt.Axes, plt.Axes, plt.Axes]]:
+  """Crea una figura unica con V_out (sx), V_in (dx, secondo piano) e residui."""
+  t_us = df_synced["time_s"].to_numpy(dtype=float) * 1e6
+  if xlim is not None:
+    x_min_us, x_max_us = xlim[0] * 1e6, xlim[1] * 1e6
+  else:
+    x_min_us, x_max_us = float(np.nanmin(t_us)), float(np.nanmax(t_us))
+  mask_win = (t_us >= x_min_us) & (t_us <= x_max_us)
+
+  fig = plt.figure(figsize=(14, 10.5))
+  gs = gridspec.GridSpec(2, 1, height_ratios=[2.8, 1.0])
+  gs.update(hspace=0.0)
+
+  ax_vout = fig.add_subplot(gs[0, 0])
+  ax_vin_in = ax_vout.twinx()
+  ax_vin_out = ax_vout.twinx()
+  ax_res = fig.add_subplot(gs[1, 0], sharex=ax_vout)
+
+  # Ordine dei layer: CH1 (V_in) dietro CH2 (V_out), asse destro visibile
+  ax_vin_in.set_zorder(1)
+  ax_vin_out.set_zorder(2)
+  ax_vout.set_zorder(3)
+  ax_vout.patch.set_visible(False)
+  ax_vin_out.patch.set_visible(False)
+  ax_vout.spines["right"].set_visible(False)
+
+  color_vout_exp = "black"
+  color_vout_sim = "#2ca02c"
+  color_vin_exp = "tab:red"
+  color_vin_sim = "tab:blue"
+
+  handles_main = []
+  labels_main = []
+
+  # --- Asse destro: V_in (Sim sullo sfondo zorder=1, Exp sopra zorder=2) ---
+  if in_exp_col is not None and in_exp_col in df_synced.columns:
+    (h_in_exp,) = ax_vin_in.plot(
+        t_us,
+        df_synced[in_exp_col].to_numpy(dtype=float),
+        ".",
+        color=color_vin_exp,
+        ms=2,
+        rasterized=False,
+        label=r"Exp $V_{\mathrm{in}}$ (dx)",
+        zorder=2,
+    )
+    handles_main.append(h_in_exp)
+    labels_main.append(r"Exp $V_{\mathrm{in}}$ (dx)")
+
+  if "CH1_sim_V" in df_synced.columns:
+    (h_in_sim,) = ax_vin_in.plot(
+        t_us,
+        df_synced["CH1_sim_V"].to_numpy(dtype=float),
+        "-",
+        color=color_vin_sim,
+        lw=1.8,
+        label=r"Sim $V_{\mathrm{in}}$ (dx)",
+        zorder=1,
+    )
+    handles_main.append(h_in_sim)
+    labels_main.append(r"Sim $V_{\mathrm{in}}$ (dx)")
+
+  # --- Asse sinistro: V_out (Sim sullo sfondo zorder=1, Exp sopra zorder=2) ---
+  if out_exp_col is not None and out_exp_col in df_synced.columns:
+    (h_out_exp,) = ax_vout.plot(
+        t_us,
+        df_synced[out_exp_col].to_numpy(dtype=float),
+        ".",
+        color=color_vout_exp,
+        ms=2,
+        rasterized=False,
+        label=r"Exp $V_{\mathrm{out}}$",
+        zorder=2,
+    )
+    handles_main.append(h_out_exp)
+    labels_main.append(r"Exp $V_{\mathrm{out}}$")
+
+  if "CH2_sim_V" in df_synced.columns:
+    (h_out_sim,) = ax_vout.plot(
+        t_us,
+        df_synced["CH2_sim_V"].to_numpy(dtype=float),
+        "-",
+        color=color_vout_sim,
+        lw=2.2,
+        label=r"Sim $V_{\mathrm{out}}$",
+        zorder=1,
+    )
+    handles_main.append(h_out_sim)
+    labels_main.append(r"Sim $V_{\mathrm{out}}$")
+
+  # --- Pannello inferiore: Residui V_in (secondo piano) + Residui V_out (primo piano) ---
+  dv_out_valid = np.array([], dtype=float)
+  if (
+      show_vin_residuals
+      and in_exp_col is not None
+      and in_exp_col in df_synced.columns
+      and "CH1_sim_V" in df_synced.columns
+  ):
+    dv_in_mv = (
+        df_synced[in_exp_col].to_numpy(dtype=float)
+        - df_synced["CH1_sim_V"].to_numpy(dtype=float)
+    ) * 1e3
+    dv_in_valid = dv_in_mv[mask_win & np.isfinite(dv_in_mv)]
+    mu_in = float(np.mean(dv_in_valid)) if len(dv_in_valid) else float("nan")
+    sig_in = (
+        float(np.std(dv_in_valid, ddof=1))
+        if len(dv_in_valid) > 1
+        else float("nan")
+    )
+
+    ax_res.plot(
+        t_us,
+        dv_in_mv,
+        ".",
+        color=color_vin_exp,
+        ms=2.3,
+        clip_on=True,
+        rasterized=False,
+        label=(
+            rf"$\Delta V_{{\mathrm{{in}}}}$ "
+            rf"($\mu = {mu_in:+.1f}\,\mathrm{{mV}}$, $\sigma = {sig_in:.1f}\,\mathrm{{mV}}$)"
+        ),
+        zorder=1,
+    )
+
+  if (
+      out_exp_col is not None
+      and out_exp_col in df_synced.columns
+      and "CH2_sim_V" in df_synced.columns
+  ):
+    dv_out_mv = (
+        df_synced[out_exp_col].to_numpy(dtype=float)
+        - df_synced["CH2_sim_V"].to_numpy(dtype=float)
+    ) * 1e3
+    dv_out_valid = dv_out_mv[mask_win & np.isfinite(dv_out_mv)]
+    mu_out = float(np.mean(dv_out_valid)) if len(dv_out_valid) else float("nan")
+    sig_out = (
+        float(np.std(dv_out_valid, ddof=1))
+        if len(dv_out_valid) > 1
+        else float("nan")
+    )
+
+    ax_res.plot(
+        t_us,
+        dv_out_mv,
+        ".",
+        color=color_vout_exp,
+        ms=2.5,
+        rasterized=False,
+        label=(
+            rf"$\Delta V_{{\mathrm{{out}}}}$ "
+            rf"($\mu = {mu_out:+.1f}\,\mathrm{{mV}}$, $\sigma = {sig_out:.1f}\,\mathrm{{mV}}$)"
+        ),
+        zorder=3,
+    )
+    ax_res.axhline(0.0, color="black", ls="--", lw=0.8, zorder=0)
+    if np.isfinite(mu_out):
+      ax_res.axhline(mu_out, color=color_vout_exp, ls=":", lw=1.4, zorder=4)
+
+  # --- Formattazione assi ---
+  plot_typo.apply_academic_ticks_and_grid(
+      ax_vout,
+      scale_x="linear",
+      scale_y="linear",
+      major_len=12,
+      minor_len=6,
+      major_width=1.8,
+      minor_width=1.5,
+  )
+  plot_typo.apply_academic_ticks_and_grid(
+      ax_res,
+      scale_x="linear",
+      scale_y="linear",
+      major_len=12,
+      minor_len=6,
+      major_width=1.8,
+      minor_width=1.5,
+  )
+
+  # Limiti y dei residui: sovrascrivibili con ylim_res, altrimenti da V_out
+  if ylim_res is None:
+    if len(dv_out_valid) > 0:
+      r_min = float(np.min(dv_out_valid))
+      r_max = float(np.max(dv_out_valid))
+      span = max(r_max - r_min, 2.0 * res_min_half_span)
+      pad = res_pad_frac * span
+      ylim_res_eff = (r_min - pad, r_max + pad)
+    else:
+      ylim_res_eff = (-res_min_half_span, res_min_half_span)
+  else:
+    ylim_res_eff = ylim_res
+
+  for ax_x in (ax_vout, ax_vin_in, ax_vin_out, ax_res):
+    ax_x.margins(x=0.0)
+    if xlim is not None:
+      ax_x.set_xlim(x_min_us, x_max_us)
+
+  ax_vout.tick_params(axis="x", labelbottom=False)
+  ax_vout.set_ylim(*ylim_vout)
+  ax_vin_in.set_ylim(*ylim_vin)
+  ax_vin_out.set_ylim(*ylim_vin)
+  ax_res.set_ylim(*ylim_res_eff)
+
+  ax_vout.yaxis.set_major_locator(ticker.LinearLocator(numticks=6))
+  ax_vout.yaxis.set_minor_locator(ticker.AutoMinorLocator(2))
+
+  for ax_r in (ax_vin_in, ax_vin_out):
+    ax_r.yaxis.set_major_locator(ticker.LinearLocator(numticks=6))
+    ax_r.yaxis.set_minor_locator(ticker.AutoMinorLocator(2))
+
+  ax_res.yaxis.set_major_locator(ticker.AutoLocator())
+  ax_res.yaxis.set_minor_locator(ticker.AutoMinorLocator(2))
+
+  # Evita che i tick estremi sulla giunzione tra ax_vout e ax_res si sovrappongano
+  y_vout_lo = ylim_vout[0]
+  y_res_hi = ylim_res_eff[1]
+
+  def _fmt_vout(val: float, _pos: int) -> str:
+    if np.isclose(val, y_vout_lo, atol=1e-6):
+      return ""
+    return f"{val:.2f}".rstrip("0").rstrip(".")
+
+  def _fmt_res(val: float, _pos: int) -> str:
+    if np.isclose(val, y_res_hi, atol=1e-6):
+      return ""
+    return f"{val:g}"
+
+  ax_vout.yaxis.set_major_formatter(ticker.FuncFormatter(_fmt_vout))
+  ax_res.yaxis.set_major_formatter(ticker.FuncFormatter(_fmt_res))
+
+  # Asse sinistro (sperimentale V_out)
+  ax_vout.tick_params(
+      axis="y",
+      which="both",
+      left=True,
+      right=False,
+      colors=color_vout_exp,
+  )
+  ax_vout.spines["left"].set_color(color_vout_exp)
+  ax_vout.spines["left"].set_linewidth(1.8)
+  ax_vout.set_ylabel(r"$V_{\mathrm{out}}$ $[\mathrm{V}]$", color=color_vout_exp)
+
+  # Asse destro (sperimentale V_in)
+  ax_vin_in.tick_params(
+      axis="y",
+      which="major",
+      left=False,
+      right=True,
+      labelleft=False,
+      labelright=True,
+      direction="in",
+      length=8,
+      width=1.8,
+      pad=15,
+      labelsize=20,
+      colors=color_vin_exp,
+  )
+  ax_vin_in.tick_params(
+      axis="y",
+      which="minor",
+      left=False,
+      right=True,
+      labelleft=False,
+      labelright=False,
+      direction="in",
+      length=4,
+      width=1.5,
+      colors=color_vin_exp,
+  )
+  ax_vin_out.tick_params(
+      axis="y",
+      which="major",
+      left=False,
+      right=True,
+      labelleft=False,
+      labelright=False,
+      direction="out",
+      length=7,
+      width=1.8,
+      colors=color_vin_exp,
+  )
+  ax_vin_out.tick_params(
+      axis="y",
+      which="minor",
+      left=False,
+      right=True,
+      labelleft=False,
+      labelright=False,
+      direction="out",
+      length=4,
+      width=1.5,
+      colors=color_vin_exp,
+  )
+  for ax_r in (ax_vin_in, ax_vin_out):
+    ax_r.spines["right"].set_color(color_vin_exp)
+    ax_r.spines["right"].set_linewidth(1.8)
+  ax_vin_in.set_ylabel(
+      r"$V_{\mathrm{in}}$ $[\mathrm{V}]$",
+      color=color_vin_exp,
+      rotation=270,
+      va="center",
+      labelpad=18,
+  )
+  ax_res.set_ylabel(r"$\Delta V$ $[\mathrm{mV}]$")
+  ax_res.set_xlabel(r"Tempo $t$ $[\mu\mathrm{s}]$")
+
+  if handles_main:
+    leg_main = ax_vout.legend(
+        handles_main,
+        labels_main,
+        loc=main_legend_loc,
+        ncol=2,
+        frameon=True,
+        fancybox=False,
+        facecolor="white",
+        edgecolor="black",
+        framealpha=1.0,
+        borderpad=0.4,
+        handlelength=1.8,
+        columnspacing=1.0,
+    )
+    leg_main.get_frame().set_linewidth(1.2)
+    for h in getattr(
+        leg_main, "legend_handles", getattr(leg_main, "legendHandles", [])
+    ):
+      if hasattr(h, "set_markersize"):
+        h.set_markersize(11)
+      if hasattr(h, "set_alpha"):
+        h.set_alpha(1.0)
+      if hasattr(h, "set_linewidth"):
+        h.set_linewidth(2.8)
+
+  if ax_res.get_legend_handles_labels()[0]:
+    leg_res = ax_res.legend(
+        loc=res_legend_loc,
+        fontsize=15,
+        frameon=True,
+        fancybox=False,
+        facecolor="white",
+        edgecolor="black",
+        framealpha=0.95,
+        borderpad=0.35,
+        handlelength=1.6,
+    )
+    leg_res.get_frame().set_linewidth(1.2)
+    for h in getattr(
+        leg_res, "legend_handles", getattr(leg_res, "legendHandles", [])
+    ):
+      if hasattr(h, "set_markersize"):
+        h.set_markersize(10)
+      if hasattr(h, "set_alpha"):
+        h.set_alpha(1.0)
+
+  output_pdf.parent.mkdir(parents=True, exist_ok=True)
+  fig.tight_layout(pad=0.25)
+  fig.savefig(
+      output_pdf,
+      format="pdf",
+      bbox_inches="tight",
+      pad_inches=0.05,
+      dpi=300,
+  )
+  if show:
+    plt.show()
+
+  return fig, (ax_vout, ax_vin_in, ax_res)

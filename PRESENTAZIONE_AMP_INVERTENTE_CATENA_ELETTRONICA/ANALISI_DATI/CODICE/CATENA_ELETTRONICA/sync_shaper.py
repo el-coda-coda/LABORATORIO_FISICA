@@ -9,6 +9,7 @@ from waveform_sync_plot import (
     create_styled_figure,
     finalize_and_save,
     get_time_limits,
+    plot_combined_waveform_and_residuals,
     plot_residuals_figure,
     run_ltspice_circuit,
     synchronize_waveforms,
@@ -24,7 +25,7 @@ def main() -> None:
   sim_root = DEFAULT_BASE_DIR / "ANALISI_DATI/SIMULAZIONI"
   out_img_dir = DEFAULT_BASE_DIR / "PRESENTAZIONE/IMMAGINI"
 
-  v_sq_amp = 1.02
+  v_sq_amp = 1.008
   freq_hz = 100.0
   t_period = 1.0 / freq_hz
   t_pulse = 0.5 * t_period
@@ -44,7 +45,7 @@ def main() -> None:
       "V-": -15.005,
   }
   circuit_params = get_component_params("shaper")
-  
+
   directives = (
       f"\nTEXT -336 220 Left 2 !.options plotwinsize=0\n"
       f"TEXT -336 250 Left 2 !.save V(CH1) V(CH2)\n"
@@ -119,6 +120,9 @@ def main() -> None:
   )
 
   residual_pairs: list[tuple[str, str, str, str]] = []
+  in_exp_col: str | None = None
+  out_exp_col: str | None = None
+
   if "exp" in synced_map:
     t_exp, ch_exp = synced_map["exp"]
     if EXP_SINGLE_CHANNEL is not None:
@@ -134,8 +138,9 @@ def main() -> None:
           alpha=0.75,
           label=r"Exp $V_{\mathrm{out}}$",
       )
+      out_exp_col = f"{exp_key}_exp_V"
       residual_pairs.append(
-          (f"{exp_key}_exp_V", "CH2_sim_V", r"$\Delta V_{\mathrm{out}}$", "#1f77b4")
+          (out_exp_col, "CH2_sim_V", r"$\Delta V_{\mathrm{out}}$", "#1f77b4")
       )
     else:
       if "CH1" in ch_exp:
@@ -148,6 +153,7 @@ def main() -> None:
             alpha=0.7,
             label=r"Exp $V_{\mathrm{in}}$",
         )
+        in_exp_col = "CH1_exp_V"
         residual_pairs.append(
             ("CH1_exp_V", "CH1_sim_V", r"$\Delta V_{\mathrm{in}}$", "#d62728")
         )
@@ -161,6 +167,7 @@ def main() -> None:
             alpha=0.75,
             label=r"Exp $V_{\mathrm{out}}$",
         )
+        out_exp_col = "CH2_exp_V"
         residual_pairs.append(
             ("CH2_exp_V", "CH2_sim_V", r"$\Delta V_{\mathrm{out}}$", "#1f77b4")
         )
@@ -190,6 +197,19 @@ def main() -> None:
         legend_loc="upper right",
         show=False,
     )
+
+  # --- Figura 3: Grafico combinato (Forme d'onda + Residui) ---
+  plot_combined_waveform_and_residuals(
+      df_synced=df_synced,
+      out_exp_col=out_exp_col,
+      in_exp_col=in_exp_col,
+      output_pdf=out_img_dir / f"shaper_tutto_{v_sq_amp:g}V_{freq_hz:g}Hz.pdf",
+      xlim=x_limits,
+      ylim_vout=(-0.10, 1.15),
+      ylim_vin=(-0.30, 2.20),
+      main_legend_loc="upper right",
+      res_legend_loc="upper right",
+  )
 
   plt.show()
 

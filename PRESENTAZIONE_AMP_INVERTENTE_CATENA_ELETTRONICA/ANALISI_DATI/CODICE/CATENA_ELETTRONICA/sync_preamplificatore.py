@@ -1,7 +1,12 @@
 from __future__ import annotations
 
 from pathlib import Path
+import matplotlib.gridspec as gridspec
 import matplotlib.pyplot as plt
+import matplotlib.ticker as ticker
+import numpy as np
+import pandas as pd
+from LabPhysicsTools import plot_typo
 from componenti_catena import get_component_params
 from waveform_sync_plot import (
     DEFAULT_BASE_DIR,
@@ -12,12 +17,12 @@ from waveform_sync_plot import (
     plot_residuals_figure,
     run_ltspice_circuit,
     synchronize_waveforms,
+    plot_combined_waveform_and_residuals,
 )
 
 # Se il CSV sperimentale ha un solo canale (uscita senza CH1), imposta qui
 # il nome del canale presente nel CSV ("CH1" oppure "CH2").
 EXP_SINGLE_CHANNEL: str | None = None
-
 
 def main() -> None:
   script_dir = Path(__file__).resolve().parent
@@ -40,9 +45,9 @@ def main() -> None:
       "V+": 14.999,
       "V-": -15.005,
   }
-  
+
   circuit_params = get_component_params("preamplificatore")
-  
+
   directives = (
       f"\nTEXT -336 220 Left 2 !.options plotwinsize=0\n"
       f"TEXT -336 250 Left 2 !.save V(CH1) V(CH2)\n"
@@ -118,6 +123,9 @@ def main() -> None:
   )
 
   residual_pairs: list[tuple[str, str, str, str]] = []
+  in_exp_col: str | None = None
+  out_exp_col: str | None = None
+
   if "exp" in synced_map:
     t_exp, ch_exp = synced_map["exp"]
     if EXP_SINGLE_CHANNEL is not None:
@@ -133,8 +141,9 @@ def main() -> None:
           alpha=0.75,
           label=r"Exp $V_{\mathrm{out}}$",
       )
+      out_exp_col = f"{exp_key}_exp_V"
       residual_pairs.append(
-          (f"{exp_key}_exp_V", "CH2_sim_V", r"$\Delta V_{\mathrm{out}}$", "#1f77b4")
+          (out_exp_col, "CH2_sim_V", r"$\Delta V_{\mathrm{out}}$", "#1f77b4")
       )
     else:
       if "CH1" in ch_exp:
@@ -147,8 +156,9 @@ def main() -> None:
             alpha=0.7,
             label=r"Exp $V_{\mathrm{in}}$",
         )
+        in_exp_col = "CH1_exp_V"
         residual_pairs.append(
-            ("CH1_exp_V", "CH1_sim_V", r"$\Delta V_{\mathrm{in}}$", "#d62728")
+            (in_exp_col, "CH1_sim_V", r"$\Delta V_{\mathrm{in}}$", "#d62728")
         )
       if "CH2" in ch_exp:
         ax.plot(
@@ -160,8 +170,9 @@ def main() -> None:
             alpha=0.75,
             label=r"Exp $V_{\mathrm{out}}$",
         )
+        out_exp_col = "CH2_exp_V"
         residual_pairs.append(
-            ("CH2_exp_V", "CH2_sim_V", r"$\Delta V_{\mathrm{out}}$", "#1f77b4")
+            (out_exp_col, "CH2_sim_V", r"$\Delta V_{\mathrm{out}}$", "#1f77b4")
         )
 
   t_x = df_synced["time_s"].to_numpy(dtype=float)
@@ -173,7 +184,7 @@ def main() -> None:
       x_data=t_x,
       output_pdf=out_img_dir / f"preamp_sync_T{t_pulse*1e6:g}us.pdf",
       xlim=x_limits,
-      ylim=(-0.5, 0.50),
+      ylim=(-0.5, 0.5),
       legend_loc="lower right",
       show=False,
   )
@@ -190,6 +201,18 @@ def main() -> None:
         show=False,
     )
 
+  # --- Figura 3: Grafico combinato (Forme d'onda + Residui V_out) ---
+  plot_combined_waveform_and_residuals(
+    df_synced=df_synced,
+    out_exp_col=out_exp_col,
+    in_exp_col=in_exp_col,
+    output_pdf=out_img_dir / f"preamp_tutto_T{t_pulse*1e6:g}us.pdf",
+    xlim=x_limits,
+    ylim_vout=(-0.02, 0.52),
+    ylim_vin=(-1.20, 1.30),
+    main_legend_loc="upper right",
+    res_legend_loc="upper left",
+  )
   plt.show()
 
 
