@@ -1,0 +1,405 @@
+from __future__ import annotations
+
+import math
+from pathlib import Path
+import matplotlib.gridspec as gridspec
+import matplotlib.pyplot as plt
+import matplotlib.ticker as ticker
+import numpy as np
+import pandas as pd
+from LabPhysicsTools import FitPipeline, plot_typo
+from componenti_catena import get_component_params
+from waveform_sync_plot import DEFAULT_BASE_DIR
+
+# ================= CONFIGURAZIONE PREAMPLIFICATORE =================
+SCRIPT_DIR = Path(__file__).resolve().parent
+SIM_ROOT = DEFAULT_BASE_DIR / "ANALISI_DATI/SIMULAZIONI"
+OUT_DIR = DEFAULT_BASE_DIR / "PRESENTAZIONE/IMMAGINI"
+
+SIM_PREAMP_CSV = (
+    SIM_ROOT
+    / "sim_preamplificatore_freq"
+    / "risultati_sim_preamplificatore_freq.csv"
+)
+
+RUN_LTSIM_AC = True
+INCLUDE_FT_POINTS = False  # False -> usa i 14 punti ordinati da 0.01 a 1000 kHz
+A0_P0 = 12.15
+A0_LIM = (1.0, 50.0)
+# ===================================================================
+
+# Tabella "risposta in frequenza" dal logbook (foglio: preamplificatore)
+# Colonne: freq_khz, vin_pp_V, vdiv_in_V, vpp_out_V, vdiv_out_V, A_dB_tab, is_ft_extra
+DF_BODE_PREAMP = pd.DataFrame({
+    "freq_khz": [
+        0.01, 0.02, 0.10, 0.30, 0.60, 1.00, 1.50, 3.00,
+        6.00, 10.00, 30.00, 100.00, 300.00, 1000.00,
+        1.10, 1.07,
+    ],
+    "vin_pp_V": [
+        1.02, 1.02, 1.03, 1.02, 1.02, 1.02, 1.02, 1.02,
+        1.02, 1.02, 1.02, 1.03, 1.04, 1.05,
+        1.02, 1.02,
+    ],
+    "vdiv_in_V": [
+        0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20,
+        0.20, 0.20, 0.20, 0.20, 0.20, 0.20,
+        0.20, 0.20,
+    ],
+    "vpp_out_V": [
+        12.40, 12.40, 12.40, 12.00, 10.80, 9.12, 7.12, 4.20,
+        2.18, 1.32, 0.444, 0.134, 0.0464, 0.0160,
+        8.64, 8.76,
+    ],
+    "vdiv_out_V": [
+        2.00, 2.00, 2.00, 2.00, 2.00, 2.00, 1.00, 1.00,
+        0.50, 0.20, 0.10, 0.02, 0.02, 0.02,
+        2.00, 1.32,
+    ],
+    "A_dB_tab": [
+        21.70, 21.70, 21.61, 21.41, 20.50, 19.03, 16.88, 12.29,
+        6.60, 2.24, -7.22, -17.71, -27.01, -36.34,
+        18.56, 18.68,
+    ],
+    "is_ft_extra": [False] * 14 + [True, True],
+})
+
+# ================= STILE E DIMENSIONI =================
+plt.rcParams["axes.linewidth"] = 1.5
+FIG_SIZE = (14, 12)
+LINE_WIDTH = 1.6
+
+STYLE_KW = {
+    "textsize": 24.0,
+    "labelsize": 24,
+    "ticksize": 20,
+    "legendsize": 19,
+}
+TICKS_KW = {
+    "major_len": 12,
+    "minor_len": 6,
+    "major_width": 1.8,
+    "minor_width": 1.5,
+}
+# ======================================================
+
+
+def fmt_val_err_1sig(val: float, err: float, unit: str = "") -> str:
+  """Formatta (val ± err) arrotondando l'errore a 1 cifra significativa."""
+  if not (np.isfinite(val) and np.isfinite(err)) or err <= 0:
+    core = f"{val:.2f}"
+  else:
+    exp_err = int(math.floor(math.log10(abs(err))))
+    dec_place = exp_err
+    err_r = round(err, -dec_place)
+    val_r = round(val, -dec_place)
+    exp_err = int(math.floor(math.log10(abs(err_r))))
+    n_dec = max(0, -exp_err)
+    core = f"{val_r:.{n_dec}f} \\pm {err_r:.{n_dec}f}"
+  return rf"${core}\,\mathrm{{{unit}}}$" if unit else rf"${core}$"
+
+
+def style_axis(ax: plt.Axes) -> None:
+  plot_typo.apply_academic_ticks_and_grid(
+      ax, scale_x="log", scale_y="linear", **TICKS_KW
+  )
+  for spine in ax.spines.values():
+    spine.set_linewidth(1.5)
+
+
+def make_legend(ax: plt.Axes, loc: str = "lower left", ncol: int = 1) -> None:
+  leg = ax.legend(
+      loc=loc,
+      frameon=True,
+      fancybox=False,
+      facecolor="white",
+      edgecolor="black",
+      framealpha=1.0,
+      borderpad=0.4,
+      handlelength=1.5,
+      ncol=ncol,
+  )
+  leg.get_frame().set_linewidth(1.2)
+
+
+def add_fit_summary_box(
+    ax: plt.Axes,
+    lines: list[str],
+    loc: str = "lower left",
+) -> None:
+  """Aggiunge un box squadrato con i risultati del fit (chi2/dof e parametri)."""
+  pos_map = {
+      "upper right": (0.98, 0.96, "right", "top"),
+      "lower right": (0.98, 0.04, "right", "bottom"),
+      "upper left": (0.02, 0.96, "left", "top"),
+      "lower left": (0.02, 0.04, "left", "bottom"),
+  }
+  x_pos, y_pos, ha, va = pos_map.get(loc, (0.02, 0.04, "left", "bottom"))
+  ax.text(
+      x_pos,
+      y_pos,
+      "\n".join(lines),
+      transform=ax.transAxes,
+      fontsize=18,
+      ha=ha,
+      va=va,
+      zorder=4,
+      bbox=dict(
+          boxstyle="square,pad=0.4",
+          facecolor="white",
+          edgecolor="black",
+          linewidth=1.2,
+          alpha=1.0,
+      ),
+  )
+
+
+def carica_sim_preamp_da_csv(
+    csv_path: Path,
+    include_extra: bool = False,
+) -> tuple[np.ndarray | None, np.ndarray | None]:
+  """Carica frequenza [Hz] e guadagno simulato [dB] dal CSV del preamplificatore."""
+  if not csv_path.exists():
+    return None, None
+
+  df_sim = pd.read_csv(csv_path)
+  if not include_extra and "is_ft_extra" in df_sim.columns:
+    df_sim = df_sim[~df_sim["is_ft_extra"].astype(bool)].copy()
+
+  if "freq_hz" in df_sim.columns:
+    f_sim = df_sim["freq_hz"].to_numpy(dtype=float)
+  elif "freq_khz" in df_sim.columns:
+    f_sim = df_sim["freq_khz"].to_numpy(dtype=float) * 1e3
+  else:
+    return None, None
+
+  if "a_db_sim" in df_sim.columns:
+    g_db_sim = df_sim["a_db_sim"].to_numpy(dtype=float)
+  elif {"v2_pp_sim", "v1_pp_sim"}.issubset(df_sim.columns):
+    v1 = df_sim["v1_pp_sim"].to_numpy(dtype=float)
+    v2 = df_sim["v2_pp_sim"].to_numpy(dtype=float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+      g_db_sim = 20.0 * np.log10(v2 / v1)
+  else:
+    return None, None
+
+  return f_sim, g_db_sim
+
+
+def main() -> None:
+  plot_typo.setup_academic_style(**STYLE_KW)
+  _ = get_component_params("preamplificatore")
+
+  df_raw = DF_BODE_PREAMP.copy()
+  if not INCLUDE_FT_POINTS:
+    df_raw = df_raw[~df_raw["is_ft_extra"]].copy()
+
+  order = np.argsort(df_raw["freq_khz"].to_numpy(dtype=float))
+  df = df_raw.iloc[order].reset_index(drop=True)
+
+  freq_all = df["freq_khz"].to_numpy(dtype=float) * 1e3
+  vin_all = df["vin_pp_V"].to_numpy(dtype=float)
+  vout_all = df["vpp_out_V"].to_numpy(dtype=float)
+  vdiv_in_all = df["vdiv_in_V"].to_numpy(dtype=float)
+  vdiv_out_all = df["vdiv_out_V"].to_numpy(dtype=float)
+
+  H_all = vout_all / vin_all
+  y_all = 20.0 * np.log10(H_all)
+
+  err_vin_all = np.sqrt(1.0 / 3.0) * 0.1 * vdiv_in_all
+  err_vout_all = np.sqrt(1.0 / 3.0) * 0.1 * vdiv_out_all
+  err_H_all = H_all * np.sqrt(
+      (err_vin_all / vin_all) ** 2 + (err_vout_all / vout_all) ** 2
+  )
+  err_y_all = (20.0 / np.log(10.0)) * (err_H_all / H_all)
+
+  mask_valid = np.ones(len(freq_all), dtype=bool)
+  mask_excl = ~mask_valid
+
+  x_fit, y_fit, ey_fit = (
+      freq_all[mask_valid],
+      y_all[mask_valid],
+      err_y_all[mask_valid],
+  )
+  x_excl, y_excl, ey_excl = (
+      freq_all[mask_excl],
+      y_all[mask_excl],
+      err_y_all[mask_excl],
+  )
+
+  f_sim: np.ndarray | None = None
+  g_db_sim: np.ndarray | None = None
+  if RUN_LTSIM_AC:
+    try:
+      f_sim, g_db_sim = carica_sim_preamp_da_csv(
+          SIM_PREAMP_CSV,
+          include_extra=INCLUDE_FT_POINTS,
+      )
+    except Exception as exc:
+      print(f"[AVVISO] Lettura CSV simulazione preamplificatore non eseguita: {exc}")
+
+  def modello_bode_1polo(f: np.ndarray, a0: float, f_t: float) -> np.ndarray:
+    a0_safe = np.maximum(np.asarray(a0, dtype=float), 1e-300)
+    ft_safe = np.maximum(np.asarray(f_t, dtype=float), 1e-3)
+    return 20.0 * np.log10(a0_safe) - 10.0 * np.log10(1.0 + (f / ft_safe) ** 2)
+
+  pip_1p = FitPipeline(
+      model=modello_bode_1polo,
+      param_names=["A0", "f_t"],
+      p0=[A0_P0, 800.0],
+      limits={"A0": A0_LIM, "f_t": (10.0, 50e3)},
+      run_minos=True,
+      verbose=True,
+  )
+  res_1p = pip_1p.fit(x_fit, y_fit, err_y=ey_fit)
+
+  a0_fit = float(res_1p["A0"].valore)
+  a0_err = float(res_1p["A0"].err_hesse)
+  ft_fit = float(res_1p["f_t"].valore)
+  ft_err = float(res_1p["f_t"].err_hesse)
+  a0_db = float(20.0 * np.log10(a0_fit))
+
+  fig = plt.figure(figsize=FIG_SIZE)
+  gs = gridspec.GridSpec(2, 1, height_ratios=[3.2, 1.0])
+  gs.update(hspace=0.0)
+
+  ax_main = fig.add_subplot(gs[0, 0])
+  ax_res = fig.add_subplot(gs[1, 0], sharex=ax_main)
+
+  x_min = 0.6 * float(np.min(freq_all))
+  x_max = 1.6 * float(np.max(freq_all))
+  x_dense = np.geomspace(x_min, x_max, 600)
+
+  ax_main.plot(
+      x_dense,
+      modello_bode_1polo(x_dense, a0_fit, ft_fit),
+      color="#1f77b4",
+      lw=LINE_WIDTH,
+      label=r"Fit preamplificatore 1 polo ($A_0, f_t$)",
+      zorder=2,
+  )
+
+  if f_sim is not None and g_db_sim is not None:
+    valid_sim = np.isfinite(f_sim) & np.isfinite(g_db_sim)
+    if np.any(valid_sim):
+      order_sim = np.argsort(f_sim[valid_sim])
+      ax_main.plot(
+          f_sim[valid_sim][order_sim],
+          g_db_sim[valid_sim][order_sim],
+          color="#ff7f0e",
+          ls="--",
+          lw=LINE_WIDTH,
+          label=r"Simulazione LTspice (\texttt{preamplificatore.asc})",
+          zorder=2,
+      )
+
+  ax_main.axhline(
+      a0_db,
+      color="#2ca02c",
+      ls=":",
+      lw=LINE_WIDTH,
+      label=rf"$A_0 \approx {a0_db:.2f}\,\mathrm{{dB}}$",
+      zorder=1,
+  )
+  ax_main.axvline(
+      ft_fit,
+      color="#d62728",
+      ls="--",
+      lw=LINE_WIDTH,
+      alpha=0.8,
+      label=rf"$f_t \approx {ft_fit:.0f}\,\mathrm{{Hz}}$",
+      zorder=1,
+  )
+
+  ax_main.errorbar(
+      x_fit,
+      y_fit,
+      yerr=ey_fit,
+      fmt="o",
+      markersize=6,
+      color="black",
+      ecolor="black",
+      elinewidth=1.0,
+      capsize=3.0,
+      capthick=1.0,
+      label=rf"$|H(f)|\, [\mathrm{{dB}}]$ ($N={len(x_fit)}$)",
+      zorder=3,
+  )
+
+  if np.any(mask_excl):
+    ax_main.errorbar(
+        x_excl,
+        y_excl,
+        yerr=ey_excl,
+        fmt="s",
+        markersize=6,
+        color="#d62728",
+        ecolor="#d62728",
+        elinewidth=1.0,
+        capsize=3.0,
+        capthick=1.0,
+        label=r"Dati esclusi dal fit",
+        zorder=3,
+    )
+
+  ax_res.errorbar(
+      x_fit,
+      res_1p.residui,
+      yerr=res_1p.sigma_tot,
+      fmt="o",
+      markersize=6,
+      color="black",
+      ecolor="black",
+      elinewidth=1.0,
+      capsize=3.0,
+      capthick=1.0,
+      zorder=3,
+  )
+  ax_res.axhline(0.0, color="#1f77b4", ls="--", lw=LINE_WIDTH, zorder=2)
+
+  style_axis(ax_main)
+  style_axis(ax_res)
+  ax_main.tick_params(axis="x", labelbottom=False)
+
+  ax_main.set_xlim(x_min, x_max)
+  y_min = np.floor(np.min(y_all) - 5.0)
+  y_max = np.ceil(np.max(y_all) + 6.0)
+  ax_main.set_ylim(y_min, y_max)
+  ax_main.yaxis.set_major_locator(ticker.MultipleLocator(10.0))
+
+  max_dev = float(np.max(np.abs(res_1p.residui) + res_1p.sigma_tot))
+  ax_res.set_ylim(-1.25 * max_dev, 1.25 * max_dev)
+  ax_res.yaxis.set_major_locator(
+      ticker.MaxNLocator(nbins=3, symmetric=True, prune="both")
+  )
+
+  ax_main.set_ylabel(r"$|H(f)|$ $[\mathrm{dB}]$")
+  ax_res.set_ylabel(r"Residui $[\mathrm{dB}]$")
+  ax_res.set_xlabel(r"Frequenza $f$ $[\mathrm{Hz}]$")
+
+  make_legend(ax_main, loc="lower left", ncol=1)
+  add_fit_summary_box(
+      ax_main,
+      lines=[
+          rf"$\chi^2/\mathrm{{dof}} = {float(res_1p.chi2):.1f}/{int(res_1p.dof)} = {float(res_1p.chi2_rid):.2f}$",
+          rf"$A_0 = {fmt_val_err_1sig(a0_fit, a0_err).strip('$')}$",
+          rf"$f_t = {fmt_val_err_1sig(ft_fit, ft_err).strip('$')}\,\mathrm{{Hz}}$",
+      ],
+      loc="lower right",
+  )
+
+  fig.tight_layout(pad=0.25)
+  OUT_DIR.mkdir(parents=True, exist_ok=True)
+  out_pdf = OUT_DIR / "preamplificatore_bode_1polo_residui.pdf"
+  fig.savefig(
+      out_pdf,
+      format="pdf",
+      bbox_inches="tight",
+      pad_inches=0.02,
+      dpi=300,
+  )
+  plt.show()
+
+
+if __name__ == "__main__":
+  main()

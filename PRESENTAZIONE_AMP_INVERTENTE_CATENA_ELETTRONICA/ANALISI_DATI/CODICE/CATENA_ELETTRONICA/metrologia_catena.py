@@ -132,10 +132,42 @@ def propaga_errore_scala(
     err_stat: float,
     gain_rel_err: float = 0.032,
     vscale: float = float("nan"),
+    scale_res_div: float = 0.0,
+    rectangular_gain: bool = True,
 ) -> tuple[float, float]:
-  """Calcola (err_sys, err_tot) combinando guadagno DC oscilloscopio e granularita scala."""
-  err_sys_gain = float(gain_rel_err) * abs(float(dv))
-  err_sys_scale = (0.01 * float(vscale) / np.sqrt(12.0)) if np.isfinite(vscale) else 0.0
+  """Combina errore casuale e sistematico di scala secondo convenzione GUM.
+
+  Parametri
+  ---------
+  dv : float
+      Escursione di tensione misurata [V].
+  err_stat : float
+      Incertezza casuale/di lettura già stimata [V] (es. da rumore pre-trigger
+      o discretizzazione 0.1 * V/div / sqrt(12)), non modificata dal guadagno.
+  gain_rel_err : float
+      Tolleranza relativa massima +/-a sul guadagno verticale (default 0.032).
+  vscale : float
+      Portata verticale CH [V/div] letta da metadata.json (NaN se assente).
+  scale_res_div : float
+      Eventuale risoluzione sistematica residua in frazioni di divisione
+      (default 0.0 se la discretizzazione è già inclusa in err_stat).
+  rectangular_gain : bool
+      Se True (default), tratta +/-gain_rel_err come distribuzione rettangolare
+      e divide per sqrt(3), coerentemente con fit_lineare_catena_completa_analisi.py.
+
+  Ritorna
+  -------
+  (err_sys, err_tot) : tuple[float, float]
+      Incertezza sistematica e incertezza totale combinata in quadratura [V].
+  """
+  gain_factor = (1.0 / np.sqrt(3.0)) if rectangular_gain else 1.0
+  err_sys_gain = float(gain_rel_err) * gain_factor * abs(float(dv))
+
+  if np.isfinite(vscale) and scale_res_div > 0.0:
+    err_sys_scale = (float(scale_res_div) * float(vscale)) / np.sqrt(12.0)
+  else:
+    err_sys_scale = 0.0
+
   err_sys = float(np.hypot(err_sys_gain, err_sys_scale))
   err_tot = float(np.hypot(float(err_stat), err_sys))
   return err_sys, err_tot

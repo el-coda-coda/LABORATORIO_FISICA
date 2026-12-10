@@ -80,7 +80,6 @@ _STAGE_MAP: dict[str, dict[str, float]] = {
     "preamp": PREAMPLIFICATORE_PARAMS,
     "preamplificatore": PREAMPLIFICATORE_PARAMS,
     "shaper": SHAPER_PARAMS,
-    "shaper_2": SHAPER_PARAMS,
     "shaper_compensato": SHAPER_COMPENSATO_PARAMS,
 }
 

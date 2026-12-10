@@ -1,36 +1,19 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
-from typing import Callable
-
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from scipy.optimize import least_squares
-from scipy.stats import chi2 as chi2_dist
-
 from LabPhysicsTools import plot_typo
 from componenti_catena import get_component_params
+from metrologia_catena import (
+    carica_scale_oscilloscopio,
+    minimize_chi2,
+    propaga_errore_scala,
+)
 from waveform_sync_plot import DEFAULT_BASE_DIR
 
-try:
-  from iminuit import Minuit
-  HAS_IMINUIT = True
-except ImportError:
-  HAS_IMINUIT = False
 
-# Cartella dedicata al rumore di fondo della catena (uscita su Canale 2)
-NOISE_DIR_DEFAULT = Path(
-    "/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/"
-    "PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA/"
-    "MISURE_UTILI_CATENA/stadio_finale_biased_rumore_catena_sample"
-)
-
-
-# =============================================================================
-# 1. MODELLI ANALITICI PER IL FIT
-# =============================================================================
 def _linear_model(t: np.ndarray, b0: float, b1: float) -> np.ndarray:
   """Modello lineare per la baseline pre-impulso: V(t) = b0 + b1 * t."""
   return b0 + b1 * t
@@ -55,207 +38,6 @@ def _lorentzian_model(
   return y0 + amp / (1.0 + ((t - t_peak) / gamma) ** 2)
 
 
-# =============================================================================
-# 2. MINIMIZZAZIONE ESPLICITA DEL CHI-QUADRO (IMINUIT / LEAST_SQUARES + COV)
-# =============================================================================
-def minimize_chi2(
-    model_fn: Callable[..., np.ndarray],
-    x_data: np.ndarray,
-    y_data: np.ndarray,
-    sigma_y: np.ndarray | float,
-    p0: list[float] | np.ndarray,
-    bounds: tuple[list[float] | np.ndarray, list[float] | np.ndarray] | None = None,
-    param_names: list[str] | None = None,
-    prefer_iminuit: bool = True,
-) -> dict[str, object]:
-  """Minimizza esplicitamente chi^2(theta) = sum(((y - f(x; theta)) / sigma_y)^2).
-
-  Usa `iminuit` (MIGRAD + HESSE) se installato e richiesto, altrimenti
-  `scipy.optimize.least_squares` con calcolo analitico della matrice di
-  covarianza (J^T J)^-1 senza riscalare per chi^2_rid (absolute_sigma=True).
-  """
-  x_arr = np.asarray(x_data, dtype=float)
-  y_arr = np.asarray(y_data, dtype=float)
-  sig_arr = (
-      np.full_like(y_arr, float(sigma_y), dtype=float)
-      if np.ndim(sigma_y) == 0
-      else np.asarray(sigma_y, dtype=float)
-  )
-  if np.any(sig_arr <= 0.0) or not np.all(np.isfinite(sig_arr)):
-    raise ValueError("Tutte le incertezze sigma_y devono essere finite e > 0.")
-
-  p0_arr = np.asarray(p0, dtype=float)
-  n_params = len(p0_arr)
-  dof = max(len(y_arr) - n_params, 1)
-
-  if prefer_iminuit and HAS_IMINUIT:
-    names = param_names or [f"p{i}" for i in range(n_params)]
-
-    def chi2_cost(*params: float) -> float:
-      y_pred = model_fn(x_arr, *params)
-      return float(np.sum(((y_arr - y_pred) / sig_arr) ** 2))
-
-    m = Minuit(chi2_cost, *p0_arr, name=names)
-    m.errordef = Minuit.LEAST_SQUARES  # errordef = 1.0 per chi^2
-    if bounds is not None:
-      lower, upper = bounds
-      for idx, name in enumerate(names):
-        lo = None if not np.isfinite(lower[idx]) else float(lower[idx])
-        hi = None if not np.isfinite(upper[idx]) else float(upper[idx])
-        m.limits[name] = (lo, hi)
-
-    m.migrad()
-    m.hesse()
-    if not m.valid:
-      m.simplex().migrad().hesse()
-
-    popt = np.array([float(m.values[name]) for name in names], dtype=float)
-    if m.covariance is not None:
-      pcov = np.array(m.covariance, dtype=float)
-    else:
-      perr_fallback = np.array([float(m.errors[name]) for name in names], dtype=float)
-      pcov = np.diag(perr_fallback**2)
-
-    chi2_min = float(m.fval)
-    optimizer_used = "iminuit (MIGRAD+HESSE)"
-  else:
-    def residuals_norm(params: np.ndarray) -> np.ndarray:
-      return (y_arr - model_fn(x_arr, *params)) / sig_arr
-
-    ls_bounds = (-np.inf, np.inf) if bounds is None else (
-        np.asarray(bounds[0], dtype=float),
-        np.asarray(bounds[1], dtype=float),
-    )
-    res_ls = least_squares(
-        residuals_norm,
-        x0=p0_arr,
-        bounds=ls_bounds,
-        method="trf",
-        ftol=1e-12,
-        xtol=1e-12,
-        gtol=1e-12,
-    )
-    popt = np.asarray(res_ls.x, dtype=float)
-    jac = np.asarray(res_ls.jac, dtype=float)
-    jtj = jac.T @ jac
-    try:
-      pcov = np.linalg.inv(jtj)
-    except np.linalg.LinAlgError:
-      pcov = np.linalg.pinv(jtj)
-
-    chi2_min = float(np.sum(res_ls.fun**2))
-    optimizer_used = "scipy.least_squares (exact chi2)"
-
-  perr = np.sqrt(np.maximum(np.diag(pcov), 0.0))
-  chi2_red = float(chi2_min / dof)
-  p_value = float(chi2_dist.sf(chi2_min, dof))
-
-  return {
-      "popt": popt,
-      "pcov": pcov,
-      "perr": perr,
-      "chi2_min": chi2_min,
-      "dof": dof,
-      "chi2_red": chi2_red,
-      "p_value": p_value,
-      "optimizer": optimizer_used,
-  }
-
-
-# =============================================================================
-# 3. LETTURA FILE RUMORE (CH2) E METADATI OSCILLOSCOPIO
-# =============================================================================
-def _load_scope_scales(meta_json: Path | None) -> dict[str, float]:
-  """Legge vertical_scale (V/div) di CH1 e CH2 da metadata.json se presente."""
-  scales = {"CH1": float("nan"), "CH2": float("nan")}
-  if meta_json is None or not meta_json.exists():
-    return scales
-  try:
-    data = json.loads(meta_json.read_text(encoding="utf-8"))
-    traces = data.get("traces", {})
-    for ch in ("CH1", "CH2"):
-      if ch in traces and "vertical_scale" in traces[ch]:
-        scales[ch] = float(traces[ch]["vertical_scale"])
-  except Exception:
-    pass
-  return scales
-
-
-def _load_ch2_series(csv_path: Path) -> np.ndarray:
-  """Estrae i campioni numerici del Canale 2 (uscita) da waveforms.csv o F00xxCH2.CSV."""
-  if csv_path.name.upper().endswith("CH2.CSV"):
-    df_raw = pd.read_csv(csv_path, header=None)
-    return pd.to_numeric(df_raw.iloc[:, 4], errors="coerce").dropna().to_numpy(dtype=float)
-
-  df_n = pd.read_csv(csv_path)
-  for col in ("CH2_V", "CH2", "ch2_v", "ch2", "V_out"):
-    if col in df_n.columns:
-      return pd.to_numeric(df_n[col], errors="coerce").dropna().to_numpy(dtype=float)
-
-  num_cols = list(df_n.select_dtypes(include=[np.number]).columns)
-  if len(num_cols) >= 2:
-    return pd.to_numeric(df_n[num_cols[1]], errors="coerce").dropna().to_numpy(dtype=float)
-  if len(num_cols) == 1:
-    return pd.to_numeric(df_n[num_cols[0]], errors="coerce").dropna().to_numpy(dtype=float)
-  return np.array([], dtype=float)
-
-
-def _resolve_file(candidates: list[Path]) -> Path | None:
-  for cand in candidates:
-    if cand.exists() and cand.is_file():
-      return cand
-  return None
-
-
-def _resolve_noise_csv(script_dir: Path, noise_dir: Path = NOISE_DIR_DEFAULT) -> Path | None:
-  """Cerca il file di rumore (Canale 2) nella cartella dedicata o nei fallback."""
-  candidates: list[Path] = []
-  if noise_dir.exists():
-    candidates.append(noise_dir / "waveforms.csv")
-    candidates.extend(sorted(noise_dir.glob("*CH2.CSV")))
-    candidates.extend(sorted(noise_dir.glob("*ch2*.csv")))
-
-  candidates.extend([
-      DEFAULT_BASE_DIR / "MISURE_UTILI_CATENA/rumore_catena/waveforms.csv",
-      script_dir / "waveforms.csv",
-      Path("waveforms.csv"),
-  ])
-  return _resolve_file(candidates)
-
-
-def _estimate_noise_sigma(
-    noise_csv: Path | None,
-    n_avg: int = 1,
-    use_mad: bool = False,
-) -> tuple[float | None, str]:
-  """Stima l'errore statistico verticale sigma_V su CH2, scalato per sqrt(n_avg)."""
-  if noise_csv is None or not noise_csv.exists():
-    return None, "file rumore AC non trovato"
-
-  vals = _load_ch2_series(noise_csv)
-  if len(vals) < 10:
-    return None, f"pochi campioni validi su CH2 in {noise_csv.name}"
-
-  if use_mad:
-    med = float(np.median(vals))
-    sigma_sample = float(1.4826 * np.median(np.abs(vals - med)))
-    metric_name = "MAD"
-  else:
-    sigma_sample = float(np.std(vals, ddof=1))
-    metric_name = "std"
-
-  n_eff = max(int(n_avg), 1)
-  sigma_scaled = sigma_sample / np.sqrt(n_eff)
-  desc = (
-      f"{noise_csv.parent.name}/{noise_csv.name} [CH2] "
-      f"({metric_name}_sample={sigma_sample*1e3:.3f} mV, N_avg={n_eff} -> {sigma_scaled*1e3:.3f} mV)"
-  )
-  return sigma_scaled, desc
-
-
-# =============================================================================
-# 4. METRICHE TEMPORALI E MISURA IMPULSO IN INGRESSO
-# =============================================================================
 def _measure_risetime_10_90(
     t: np.ndarray, v: np.ndarray, v_base: float, v_peak: float, t_peak: float
 ) -> float:
@@ -342,11 +124,14 @@ def _measure_vin_pulse(
 
   dv_in = v_plat - v_base_in
   err_stat = float(np.hypot(err_plat, err_base_in))
-
-  err_sys_gain = gain_rel_err_vin * abs(dv_in)
-  err_sys_scale = (0.01 * vscale_vin / np.sqrt(12.0)) if np.isfinite(vscale_vin) else 0.0
-  err_sys = float(np.hypot(err_sys_gain, err_sys_scale))
-  err_tot = float(np.hypot(err_stat, err_sys))
+  err_sys, err_tot = propaga_errore_scala(
+      dv=dv_in,
+      err_stat=err_stat,
+      gain_rel_err=gain_rel_err_vin,
+      vscale=vscale_vin,
+      scale_res_div=0.0,
+      rectangular_gain=True,
+  )
 
   return {
       "dv_in_mv": dv_in * 1e3,
@@ -356,9 +141,6 @@ def _measure_vin_pulse(
   }
 
 
-# =============================================================================
-# 5. ANALISI SHAPER COMPENSATO: FIT LINEARE BASELINE + FIT PICCO + PROPAGAZIONE
-# =============================================================================
 def analyze_shaper_window(
     t: np.ndarray,
     v_out: np.ndarray,
@@ -366,10 +148,10 @@ def analyze_shaper_window(
     win_start_s: float,
     win_stop_s: float,
     peak_model: str = "cubic",
-    peak_fit_frac: float = 0.85,
+    peak_fit_frac: float = 0.90,
     sigma_override: float | None = None,
     sigma_source: str = "residui fit lineare baseline",
-    gain_rel_err_vout: float = 0.03,
+    gain_rel_err_vout: float = 0.032,
     vscale_vout: float = float("nan"),
     prefer_iminuit: bool = True,
 ) -> dict[str, object]:
@@ -378,7 +160,7 @@ def analyze_shaper_window(
   t = t[valid]
   v_out = v_out[valid]
 
-  # 1. Selezione regione baseline pre-impulso
+  # 1. Selezione regione baseline pre-impulso e stima rumore casuale dai residui
   pre_stop = win_start_s - 2.0e-6
   pre_mask = t < pre_stop
   if np.sum(pre_mask) < 10:
@@ -389,9 +171,8 @@ def analyze_shaper_window(
   t_pre = t[pre_mask]
   v_pre = v_out[pre_mask]
   t_ref_base = float(np.mean(t_pre))
-  dt_pre_us = (t_pre - t_ref_base) * 1.0e6  # tempo in us per condizionamento
+  dt_pre_us = (t_pre - t_ref_base) * 1.0e6
 
-  # Stima preliminare del rumore intorno al trend lineare della baseline
   p_init = np.polyfit(dt_pre_us, v_pre, 1)
   res_pre_init = v_pre - np.polyval(p_init, dt_pre_us)
   sigma_base_res = float(np.std(res_pre_init, ddof=2))
@@ -406,7 +187,7 @@ def analyze_shaper_window(
     sigma_v = 1e-4
     sigma_desc = "fallback minimo (0.100 mV)"
 
-  # 2. Minimizzazione chi^2 per fit lineare sulla baseline: V(dt_us) = b0 + b1_us * dt_us
+  # 2. Minimizzazione chi^2 per fit lineare sulla baseline
   fit_base = minimize_chi2(
       model_fn=_linear_model,
       x_data=dt_pre_us,
@@ -431,7 +212,6 @@ def analyze_shaper_window(
   v_base_at_raw = b0 + b1_us * ((t_max_raw - t_ref_base) * 1.0e6)
   dv_raw = v_max_raw - v_base_at_raw
 
-  # Componente connessa sopra peak_fit_frac * dv_raw attorno al massimo
   thresh = v_base_at_raw + peak_fit_frac * dv_raw
   above_thresh = v_w >= thresh
   left = idx_max_raw
@@ -448,7 +228,6 @@ def analyze_shaper_window(
   t_pk_fit = t_w[left : right + 1]
   v_pk_fit = v_w[left : right + 1]
 
-  # Asse normalizzato adimensionale s in [-1, 1] per stabilita numerica assoluta
   t_mid = 0.5 * float(t_pk_fit[0] + t_pk_fit[-1])
   t_half = max(0.5 * float(t_pk_fit[-1] - t_pk_fit[0]), 1e-9)
   s_pk = (t_pk_fit - t_mid) / t_half
@@ -469,7 +248,6 @@ def analyze_shaper_window(
     c0, c1, c2, c3 = [float(x) for x in fit_pk["popt"]]
     pcov_pk = np.asarray(fit_pk["pcov"], dtype=float)
 
-    # Radici di V'(s) = 3*c3*s^2 + 2*c2*s + c1 = 0 con V''(s) < 0
     roots = np.roots([3.0 * c3, 2.0 * c2, c1])
     real_roots = [float(r.real) for r in roots if abs(r.imag) < 1e-9]
     valid_maxima = [
@@ -487,7 +265,6 @@ def analyze_shaper_window(
     t_peak = t_mid + s_star * t_half
     v_peak = float(c0 + c1 * s_star + c2 * (s_star**2) + c3 * (s_star**3))
 
-    # Propagazione analitica tramite funzione implicita su V'(s*) = 0
     grad_s = -(1.0 / v_second_s) * np.array(
         [0.0, 1.0, 2.0 * s_star, 3.0 * (s_star**2)], dtype=float
     )
@@ -546,7 +323,7 @@ def analyze_shaper_window(
         f"peak_model non supportato: {peak_model!r} (usa 'cubic', 'parabola' o 'lorentzian')"
     )
 
-  # 4. Estrapolazione analitica della baseline a t_peak e propagazione covarianza
+  # 4. Estrapolazione baseline a t_peak e propagazione covarianza
   dt_eval_us = (t_peak - t_ref_base) * 1.0e6
   err_t_peak_us = err_t_peak * 1.0e6
   v_base_at_peak = b0 + b1_us * dt_eval_us
@@ -558,16 +335,18 @@ def analyze_shaper_window(
   )
   err_v_base_stat = float(np.sqrt(max(float(var_v_base_stat), 0.0)))
 
-  # 5. Ampiezza netta dV = V_peak - V_base(t_peak) + sistematico scala oscilloscopio
+  # 5. Ampiezza netta dV + propagazione errore sistematico di scala (GUM rettangolare)
   dv_peak = v_peak - v_base_at_peak
   err_dv_stat = float(np.hypot(err_v_peak_stat, err_v_base_stat))
+  err_dv_sys, err_dv_tot = propaga_errore_scala(
+      dv=dv_peak,
+      err_stat=err_dv_stat,
+      gain_rel_err=gain_rel_err_vout,
+      vscale=vscale_vout,
+      scale_res_div=0.0,
+      rectangular_gain=True,
+  )
 
-  err_sys_gain = gain_rel_err_vout * abs(dv_peak)
-  err_sys_scale = (0.01 * vscale_vout / np.sqrt(12.0)) if np.isfinite(vscale_vout) else 0.0
-  err_dv_sys = float(np.hypot(err_sys_gain, err_sys_scale))
-  err_dv_tot = float(np.hypot(err_dv_stat, err_dv_sys))
-
-  # 6. Metriche temporali e undershoot rispetto alla baseline lineare
   v_base_curve_w = b0 + b1_us * ((t_w - t_ref_base) * 1.0e6)
   undershoot_mv = float(max(0.0, np.max(v_base_curve_w - v_w) * 1e3))
   tr_10_90 = _measure_risetime_10_90(t_w, v_w, v_base_at_peak, v_peak, t_peak)
@@ -614,11 +393,7 @@ def analyze_shaper_window(
   }
 
 
-# =============================================================================
-# 6. ESECUZIONE PRINCIPALE E GRAFICI
-# =============================================================================
 def main() -> None:
-  script_dir = Path(__file__).resolve().parent
   sim_root = DEFAULT_BASE_DIR / "ANALISI_DATI/SIMULAZIONI"
   out_img_dir = DEFAULT_BASE_DIR / "PRESENTAZIONE/IMMAGINI"
   out_img_dir.mkdir(parents=True, exist_ok=True)
@@ -633,31 +408,27 @@ def main() -> None:
         "Esegui prima sync_shaper_compensato.py per generarlo."
     )
 
-  # --- Parametri configurabili ---
+  print(f"File waveform shaper comp.   : {sync_csv}")
+
   win_start_s = -5.0e-6
   win_stop_s = 70.0e-6
-  peak_model = "cubic"       # "cubic" (consigliato), "parabola" oppure "lorentzian"
-  peak_fit_frac = 0.9      # fitta la regione connessa sopra l'85% del picco
-  n_avg_exp = 16             # 16 se la traccia segnale e mediata su 16, 1 se SAMPLE
-  use_mad_noise = False      # True per stima robusta MAD dal rumore AC, False per std
-  prefer_iminuit = True      # usa iminuit se installato, altrimenti least_squares esatto
-
-  # Incertezza sistematica relativa di guadagno verticale Tektronix TBS1102B (3%)
+  peak_model = "cubic"
+  peak_fit_frac = 0.90
+  prefer_iminuit = True
   gain_rel_err_vin = 0.032
   gain_rel_err_vout = 0.032
 
-  noise_csv = _resolve_noise_csv(script_dir, NOISE_DIR_DEFAULT)
-  exp_meta = _resolve_file([
+  meta_candidates = [
       DEFAULT_BASE_DIR
       / "MISURE_UTILI_CATENA/shaper_compensato_Rpz_T5us_200Hz_medie/metadata.json",
-  ])
-  scales = _load_scope_scales(exp_meta)
+  ]
+  exp_meta = next((p for p in meta_candidates if p.exists()), None)
+  scales = carica_scale_oscilloscopio(exp_meta)
 
-  sigma_exp_from_noise, noise_desc = _estimate_noise_sigma(
-      noise_csv=noise_csv,
-      n_avg=n_avg_exp,
-      use_mad=use_mad_noise,
-  )
+  # Errore casuale dai residui del fit lineare della baseline dello shaper
+  # (evita di applicare il rumore dello stadio finale al nodo dello shaper)
+  sigma_exp_override = None
+  noise_desc = "residui fit lineare baseline shaper compensato"
 
   comp = get_component_params("shaper_compensato")
   rpz_val = comp.get("Rpz", comp.get("R_pz", None))
@@ -666,8 +437,7 @@ def main() -> None:
   t_s = df["time_s"].to_numpy(dtype=float)
 
   traces: list[dict[str, object]] = []
-  vin_info_exp: dict[str, float] | None = None
-  vin_info_sim: dict[str, float] | None = None
+  vin_by_label: dict[str, dict[str, float]] = {}
 
   if "CH2_exp_V" in df.columns:
     traces.append(
@@ -679,7 +449,7 @@ def main() -> None:
             win_stop_s=win_stop_s,
             peak_model=peak_model,
             peak_fit_frac=peak_fit_frac,
-            sigma_override=sigma_exp_from_noise,
+            sigma_override=sigma_exp_override,
             sigma_source=noise_desc,
             gain_rel_err_vout=gain_rel_err_vout,
             vscale_vout=scales["CH2"],
@@ -687,7 +457,7 @@ def main() -> None:
         )
     )
     if "CH1_exp_V" in df.columns:
-      vin_info_exp = _measure_vin_pulse(
+      vin_by_label["Sperimentale (CH2)"] = _measure_vin_pulse(
           t=t_s,
           v_in=df["CH1_exp_V"].to_numpy(dtype=float),
           pre_stop_s=win_start_s - 2.0e-6,
@@ -712,7 +482,7 @@ def main() -> None:
         )
     )
     if "CH1_sim_V" in df.columns:
-      vin_info_sim = _measure_vin_pulse(
+      vin_by_label["Simulazione LTspice"] = _measure_vin_pulse(
           t=t_s,
           v_in=df["CH1_sim_V"].to_numpy(dtype=float),
           pre_stop_s=win_start_s - 2.0e-6,
@@ -725,11 +495,12 @@ def main() -> None:
   if rpz_val is not None:
     print(f"Parametro Rpz      : {rpz_val}")
   print(f"Scale oscilloscopio: CH1={scales['CH1']} V/div, CH2={scales['CH2']} V/div")
-  print(f"Errore AC (CH2)    : {noise_desc}")
+  print(f"Stima errore AC    : {noise_desc}")
   print("-" * 84)
 
-  for idx, tr in enumerate(traces):
-    print(f"[{tr['label']}] - Minimizzatore: {tr['optimizer']}")
+  for tr in traces:
+    lbl = str(tr["label"])
+    print(f"[{lbl}] - Minimizzatore: {tr['optimizer']}")
     print(
         f"  Sigma fit (CH2)    : {tr['sigma_v_mv']:.4f} mV ({tr['sigma_desc']})"
     )
@@ -758,7 +529,7 @@ def main() -> None:
         f"Undershoot = {tr['undershoot_mv']:.2f} mV"
     )
 
-    vin_info = vin_info_exp if idx == 0 and "CH2_exp_V" in df.columns else vin_info_sim
+    vin_info = vin_by_label.get(lbl)
     if vin_info is not None and np.isfinite(vin_info["dv_in_mv"]):
       dv_in_abs = abs(vin_info["dv_in_mv"])
       dv_out_val = float(tr["dv_peak_mv"])
@@ -785,13 +556,12 @@ def main() -> None:
     print("-" * 84)
   print("=" * 84)
 
-  # --- Grafico completo (Segnale + Fit Baseline + Fit Picco + Residui Picco) ---
   fig = plt.figure(figsize=(9.5, 6.4))
   gs = fig.add_gridspec(2, 1, height_ratios=[2.5, 1.0], hspace=0.14)
   ax_main = fig.add_subplot(gs[0])
   ax_res = fig.add_subplot(gs[1])
 
-  if "CH2_sim_V" in df.columns:
+  if "CH2_sim_V" in df.columns and traces:
     m_sim = (t_s >= float(traces[0]["t_pre"][0])) & (t_s <= win_stop_s)
     ax_main.plot(
         t_s[m_sim] * 1e6,
@@ -801,7 +571,7 @@ def main() -> None:
         color="#1f77b4",
         label=r"Sim $V_{\mathrm{out}}$",
     )
-  if "CH2_exp_V" in df.columns:
+  if "CH2_exp_V" in df.columns and traces:
     m_exp = (t_s >= float(traces[0]["t_pre"][0])) & (t_s <= win_stop_s)
     ax_main.plot(
         t_s[m_exp] * 1e6,
@@ -827,7 +597,7 @@ def main() -> None:
         "--",
         lw=1.6,
         color=col_base,
-        label=f"Baseline lin. {lbl}",
+        label=rf"Baseline lin. {lbl}",
     )
 
     t_pk_us = np.asarray(tr["t_pk_fit"], dtype=float) * 1e6
@@ -839,7 +609,7 @@ def main() -> None:
         "-",
         lw=2.2,
         color=col_pk,
-        label=f"Fit picco ({tr['peak_model']}) {lbl}: $t_p={tr['t_peak_us']:.2f}\,\mu$s",
+        label=rf"Fit picco ({tr['peak_model']}) {lbl}: $t_p={tr['t_peak_us']:.2f}\,\mu\mathrm{{s}}$",
     )
     ax_main.plot([tr["t_peak_us"]], [tr["v_peak_mv"]], "o", ms=5.5, color=col_pk)
 
@@ -851,7 +621,7 @@ def main() -> None:
         ms=3.0,
         alpha=0.8,
         color=col_pk,
-        label=f"Residui picco {lbl} ($\chi^2_{{\mathrm{{rid}}}}={tr['chi2_red_peak']:.2f}$)",
+        label=rf"Residui picco {lbl} ($\chi^2_{{\mathrm{{rid}}}}={tr['chi2_red_peak']:.2f}$)",
     )
 
   ax_main.set_ylabel(r"$V_{\mathrm{out}}$ [mV]")

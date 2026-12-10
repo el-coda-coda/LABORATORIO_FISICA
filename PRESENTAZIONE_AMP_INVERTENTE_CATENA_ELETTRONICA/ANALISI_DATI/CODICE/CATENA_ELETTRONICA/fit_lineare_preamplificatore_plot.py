@@ -1,0 +1,391 @@
+from __future__ import annotations
+
+import math
+from pathlib import Path
+import matplotlib.gridspec as gridspec
+import matplotlib.pyplot as plt
+import matplotlib.ticker as ticker
+import numpy as np
+import pandas as pd
+from LabPhysicsTools import FitPipeline, plot_typo
+from componenti_catena import get_component_params
+from waveform_sync_plot import DEFAULT_BASE_DIR, run_ltspice_circuit
+
+# ================= CONFIGURAZIONE PREAMPLIFICATORE =================
+SCRIPT_DIR = Path(__file__).resolve().parent
+SIM_ROOT = DEFAULT_BASE_DIR / "ANALISI_DATI/SIMULAZIONI"
+OUT_IMG_DIR = DEFAULT_BASE_DIR / "PRESENTAZIONE/IMMAGINI"
+
+RUN_LTSIM = True
+T_MAX_FIT_US = 11.5  # Soglia temporale per includere/escludere punti (se presente T_us)
+M_P0 = 5.23e-3       # [V/pC] stima iniziale pendenza
+X_MAX = 185.0        # [pC]
+Y_MIN = -0.05        # [V]
+Y_MAX = 1.05         # [V]
+# ===================================================================
+
+# Tabella "Linearità" dal logbook (foglio: preamplificatore)
+# Colonne: Freq Input, T [us], Qin [pC], Vmax_pre [V], V/div [mV]
+DF_LINEARITA = pd.DataFrame({
+    "freq_input_str": [
+        "500 Hz", "500 Hz", "500 Hz",
+        "200 Hz", "200 Hz", "200 Hz", "200 Hz", "200 Hz", "200 Hz", "200 Hz",
+    ],
+    "T_us": [2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0],
+    "Qin_pC": [
+        30.337730, 45.506595, 60.675461,
+        75.844326, 91.013191, 106.182056, 121.350921, 136.519786, 151.688652, 166.857517,
+    ],
+    "Vmax_pre_V": [0.166, 0.244, 0.327, 0.407, 0.485, 0.563, 0.640, 0.725, 0.798, 0.875],
+    "Vdiv_mV": [25.2, 35.6, 48.8, 61.0, 71.0, 81.0, 91.0, 106.0, 116.0, 128.0],
+})
+
+# ================= STILE E DIMENSIONI =================
+plt.rcParams["axes.linewidth"] = 1.5
+FIG_SIZE = (14, 12)
+HLINE_WIDTH = 1.6
+
+STYLE_KW = {
+    "textsize": 24.0,
+    "labelsize": 24,
+    "ticksize": 20,
+    "legendsize": 20,
+}
+TICKS_KW = {
+    "major_len": 12,
+    "minor_len": 6,
+    "major_width": 1.8,
+    "minor_width": 1.5,
+}
+# ======================================================
+
+
+def fmt_val_err_1sig(val: float, err: float, unit: str = "") -> str:
+  """Formatta (val ± err) arrotondando l'errore a 1 cifra significativa."""
+  if not (np.isfinite(val) and np.isfinite(err)) or err <= 0:
+    core = f"{val:.4g}"
+  else:
+    exp_err = int(math.floor(math.log10(abs(err))))
+    dec_place = exp_err
+    err_r = round(err, -dec_place)
+    val_r = round(val, -dec_place)
+    exp_err = int(math.floor(math.log10(abs(err_r))))
+    n_dec = max(0, -exp_err)
+    core = f"{val_r:.{n_dec}f} \\pm {err_r:.{n_dec}f}"
+  return rf"${core}\,\mathrm{{{unit}}}$" if unit else rf"${core}$"
+
+
+def style_axis(ax: plt.Axes) -> None:
+  """Applica tacche, griglia e spessore bordi coerente."""
+  plot_typo.apply_academic_ticks_and_grid(
+      ax, scale_x="linear", scale_y="linear", **TICKS_KW
+  )
+  for spine in ax.spines.values():
+    spine.set_linewidth(1.5)
+
+
+def make_legend(ax: plt.Axes, loc: str = "upper left", ncol: int = 1) -> None:
+  """Crea la legenda con cornice squadrata coerente."""
+  leg = ax.legend(
+      loc=loc,
+      frameon=True,
+      fancybox=False,
+      facecolor="white",
+      edgecolor="black",
+      framealpha=1.0,
+      borderpad=0.4,
+      handlelength=1.5,
+      ncol=ncol,
+  )
+  leg.get_frame().set_linewidth(1.2)
+
+
+def simula_picchi_preamp_ltspice(
+    df_lin: pd.DataFrame,
+    sim_root: Path,
+    script_dir: Path,
+) -> np.ndarray:
+  """Esegue preamplificatore.asc esattamente come in sync_preamplificatore_2.py."""
+  v_pulse_amp = -1.02
+  t_delay = 20.0e-6
+  t_rise = 5.0e-9
+  t_period = 5.0e-3
+  t_stop = 800.0e-6
+  dt_max = 50.0e-9
+
+  sources = {
+      "VG": (
+          f"PULSE(0 {v_pulse_amp:g} {t_delay:g} {t_rise:g} {t_rise:g} "
+          f"{{t_pulse_val}} {t_period:g})"
+      ),
+      "V+": 14.999,
+      "V-": -15.005,
+  }
+  circuit_params = get_component_params("preamplificatore")
+
+  asc_candidates = [
+      sim_root / "preamplificatore.asc",
+      script_dir / "preamplificatore.asc",
+      DEFAULT_BASE_DIR / "preamplificatore.asc",
+  ]
+
+  v_sim_peaks = np.full(len(df_lin), np.nan, dtype=float)
+
+  for idx, row in df_lin.iterrows():
+    t_pulse = float(row["T_us"]) * 1e-6
+    sources_run = {
+        "VG": (
+            f"PULSE(0 {v_pulse_amp:g} {t_delay:g} {t_rise:g} {t_rise:g} "
+            f"{t_pulse:g} {t_period:g})"
+        ),
+        "V+": sources["V+"],
+        "V-": sources["V-"],
+    }
+    directives = (
+        f"\nTEXT -336 220 Left 2 !.options plotwinsize=0\n"
+        f"TEXT -336 250 Left 2 !.save V(CH1) V(CH2)\n"
+        f"TEXT -336 280 Left 2 !.tran 0 {t_stop:.6e} 0 {dt_max:.6e}\n"
+        f"TEXT -336 310 Left 2 !.meas TRAN vout_base AVG V(CH2) FROM 0 TO {0.8*t_delay:.6e}\n"
+        f"TEXT -336 340 Left 2 !.meas TRAN vout_max MAX V(CH2) FROM {t_delay:.6e} TO {t_stop:.6e}\n"
+        f"TEXT -336 370 Left 2 !.meas TRAN t_peak FIND time WHEN V(CH2)=vout_max\n"
+        f"TEXT -336 400 Left 2 !.meas TRAN vout_amp PARAM vout_max-vout_base\n"
+    )
+    run_name = f"impulso_T{t_pulse*1e6:g}us"
+    wave_csv = (
+        sim_root / "sim_preamplificatore/waveforms" / f"{run_name}_waveform.csv"
+    )
+    run_ltspice_circuit(
+        asc_candidates=asc_candidates,
+        run_name=run_name,
+        sources=sources_run,
+        circuit_params=circuit_params,
+        directives=directives,
+        work_dir=script_dir / "sim_batch_preamp",
+        wave_csv=wave_csv,
+    )
+    if wave_csv.exists():
+      df_w = pd.read_csv(wave_csv)
+      ch2_col = next(
+          (
+              c
+              for c in df_w.columns
+              if "ch2" in c.lower() or "vout" in c.lower()
+          ),
+          None,
+      )
+      if ch2_col is not None:
+        v_sim_peaks[idx] = float(np.max(df_w[ch2_col].to_numpy(dtype=float)))
+
+  return v_sim_peaks
+
+def add_fit_summary_box(
+    ax: plt.Axes,
+    lines: list[str],
+    loc: str = "upper right",
+) -> None:
+  """Aggiunge un box squadrato con i risultati del fit (chi2/dof e parametri)."""
+  pos_map = {
+      "upper right": (0.98, 0.96, "right", "top"),
+      "lower right": (0.98, 0.04, "right", "bottom"),
+      "upper left": (0.02, 0.96, "left", "top"),
+      "lower left": (0.02, 0.04, "left", "bottom"),
+  }
+  x_pos, y_pos, ha, va = pos_map.get(loc, (0.98, 0.96, "right", "top"))
+  box_text = "\n".join(lines)
+
+  txt = ax.text(
+      x_pos,
+      y_pos,
+      box_text,
+      transform=ax.transAxes,
+      fontsize=18,
+      ha=ha,
+      va=va,
+      zorder=4,
+      bbox=dict(
+          boxstyle="square,pad=0.4",
+          facecolor="white",
+          edgecolor="black",
+          linewidth=1.2,
+          alpha=1.0,
+      ),
+  )
+  return txt
+
+
+def main() -> None:
+  plot_typo.setup_academic_style(**STYLE_KW)
+
+  df = DF_LINEARITA.copy()
+  x_all = df["Qin_pC"].to_numpy(dtype=float)
+  y_all = df["Vmax_pre_V"].to_numpy(dtype=float)
+  vdiv_all = df["Vdiv_mV"].to_numpy(dtype=float) * 1e-3  # conversione mV -> V
+
+  # Incertezza casuale da lettura su scala V/div (rettangolare -> /sqrt(3))
+  err_y_all = np.sqrt(1.0 / 3.0) * 0.1 * vdiv_all
+
+  if "T_us" in df.columns:
+    mask_fit = df["T_us"].to_numpy(dtype=float) <= T_MAX_FIT_US
+  else:
+    mask_fit = np.ones(len(x_all), dtype=bool)
+  mask_excl = ~mask_fit
+
+  x_fit, y_fit, ey_fit = x_all[mask_fit], y_all[mask_fit], err_y_all[mask_fit]
+  x_excl, y_excl, ey_excl = x_all[mask_excl], y_all[mask_excl], err_y_all[mask_excl]
+  err_x_fit = np.zeros_like(x_fit)
+
+  def retta_linearita_preamp(
+      q_in: np.ndarray, m: float, q: float
+  ) -> np.ndarray:
+    return m * q_in + q
+
+  pip_lin = FitPipeline(
+      model=retta_linearita_preamp,
+      param_names=["m", "q"],
+      p0=[M_P0, 0.0],
+      run_minos=True,
+      verbose=True,
+  )
+  res_lin = pip_lin.fit(
+      x_fit, y_fit, err_x=err_x_fit, err_y=ey_fit, odr_lin_Newton=True
+  )
+
+  m_fit = float(res_lin["m"].valore)
+  m_err = float(res_lin["m"].err_hesse)
+  q_fit = float(res_lin["q"].valore)
+  q_err = float(res_lin["q"].err_hesse)
+
+  v_sim_all = None
+  if RUN_LTSIM:
+    try:
+      v_sim_all = simula_picchi_preamp_ltspice(df, SIM_ROOT, SCRIPT_DIR)
+    except Exception as exc:
+      print(f"[AVVISO] Simulazione LTspice linearità non eseguita: {exc}")
+
+  fig = plt.figure(figsize=FIG_SIZE)
+  gs = gridspec.GridSpec(2, 1, height_ratios=[3.2, 1.0])
+  gs.update(hspace=0.0)
+
+  ax_main = fig.add_subplot(gs[0, 0])
+  ax_res = fig.add_subplot(gs[1, 0], sharex=ax_main)
+
+  x_dense = np.linspace(0.0, X_MAX, 400)
+  ax_main.plot(
+      x_dense,
+      retta_linearita_preamp(x_dense, *res_lin.valori()),
+      color="#1f77b4",
+      lw=1.6,
+      label=(
+          rf"Fit lineare"
+      ),
+      zorder=2,
+  )
+
+  if v_sim_all is not None and np.all(np.isfinite(v_sim_all)):
+    ax_main.plot(
+        x_all,
+        v_sim_all,
+        color="#ff7f0e",
+        ls="--",
+        lw=1.6,
+        label=r"Simulazione LTspice",
+        zorder=2,
+    )
+
+  ax_main.errorbar(
+      x_fit,
+      y_fit,
+      yerr=ey_fit,
+      fmt="o",
+      markersize=6,
+      color="black",
+      ecolor="black",
+      elinewidth=1.0,
+      capsize=3,
+      capthick=1.0,
+      label=rf"Dati fittati ($N = {len(x_fit)}$)",
+      zorder=3,
+  )
+
+  if np.any(mask_excl):
+    ax_main.errorbar(
+        x_excl,
+        y_excl,
+        yerr=ey_excl,
+        fmt="s",
+        markersize=6,
+        color="#d62728",
+        ecolor="#d62728",
+        elinewidth=1.0,
+        capsize=3,
+        capthick=1.0,
+        label=rf"Esclusi dal fit ($N = {len(x_excl)}$)",
+        zorder=3,
+    )
+
+  ax_res.errorbar(
+      x_fit,
+      res_lin.residui,
+      yerr=res_lin.sigma_tot,
+      fmt="o",
+      markersize=6,
+      color="black",
+      ecolor="black",
+      elinewidth=1.0,
+      capsize=3,
+      capthick=1.0,
+      zorder=3,
+  )
+  ax_res.axhline(0.0, color="#1f77b4", ls="--", lw=HLINE_WIDTH, zorder=2)
+
+  style_axis(ax_main)
+  style_axis(ax_res)
+  ax_main.tick_params(axis="x", labelbottom=False)
+
+  ax_main.set_xlim(0.0, X_MAX)
+  ax_main.set_ylim(Y_MIN, Y_MAX)
+  ax_main.yaxis.set_major_locator(ticker.MultipleLocator(0.2))
+
+  max_dev = float(np.max(np.abs(res_lin.residui) + res_lin.sigma_tot))
+  ax_res.set_ylim(-1.25 * max_dev, 1.25 * max_dev)
+  ax_res.yaxis.set_major_locator(
+      ticker.MaxNLocator(nbins=3, symmetric=True, prune="both")
+  )
+
+  ax_main.set_ylabel(r"$V_{\mathrm{max,pre}}$ $[\mathrm{V}]$")
+  ax_res.set_ylabel(r"Residui $[\mathrm{V}]$")
+  ax_res.set_xlabel(r"$Q_{\mathrm{in}}$ $[\mathrm{pC}]$")
+
+  make_legend(ax_main, loc="upper left", ncol=1)
+  chi2_val = float(res_lin.chi2)
+  dof_val = int(res_lin.dof)
+  chi2_red = float(res_lin.chi2_rid)
+
+  summary_lines = [
+    rf"$\chi^2/\mathrm{{dof}} = {chi2_val:.1f}/{dof_val} = {chi2_red:.2f}$",
+    rf"$m = {fmt_val_err_1sig(m_fit, m_err).strip('$')}\,\mathrm{{V/pC}}$",
+    rf"$q = {fmt_val_err_1sig(q_fit, q_err).strip('$')}\,\mathrm{{V}}$",
+  ]
+  add_fit_summary_box(ax_main, summary_lines, loc="lower right")  
+
+  print("\n=== FIT LINEARITÀ PREAMPLIFICATORE ===")
+  print(f"m = {m_fit:.6e} +/- {m_err:.6e} V/pC")
+  print(f"q = {q_fit:.6f} +/- {q_err:.6f} V")
+  print(f"chi2/dof = {res_lin.chi2_rid:.3f}")
+
+  OUT_IMG_DIR.mkdir(parents=True, exist_ok=True)
+  out_pdf = OUT_IMG_DIR / "linearita_preamplificatore_fit_residui.pdf"
+
+  fig.tight_layout(pad=0.25)
+  fig.savefig(
+      out_pdf,
+      format="pdf",
+      bbox_inches="tight",
+      pad_inches=0.02,
+      dpi=300,
+  )
+  plt.show()
+
+
+if __name__ == "__main__":
+  main()
