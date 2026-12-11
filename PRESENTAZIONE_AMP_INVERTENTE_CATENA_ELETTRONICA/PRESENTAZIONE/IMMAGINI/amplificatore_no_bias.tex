@@ -1,0 +1,49 @@
+\documentclass[border=8pt]{standalone}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usepackage[european]{circuitikz}
+
+\begin{document}
+\begin{tikzpicture}
+    % --- Riquadro tratteggiato dello stadio finale ---
+    \draw[dashed, rounded corners=4pt, fill=red!6, draw=red!65!black, thick]
+        (-2.8, -2.1) rectangle (3.3, 2.7);
+    \node[above, font=\bfseries\sffamily, color=red!65!black] at (0.25, 2.75)
+        {Amplificatore lineare};
+
+    % --- Operazionale Amp3 ---
+    \node[op amp] (Amp3) at (1.2, 0.2) {};
+    \node[font=\bfseries] at (Amp3.center) {$\mathrm{Amp}_3$};
+
+    % --- Ingresso non invertente (+) ---
+    \draw (-2.4, -0.5) node[left] {$V_{\mathrm{in,fin}}$} -| (Amp3.+);
+
+    % --- Ramo invertente (-): resistenza R1 a massa e retroazione RF ---
+    \coordinate (inv_node) at (-0.6, 0.7);
+    \draw (Amp3.-) -- (inv_node);
+    \draw (inv_node) to[R, l_=$R_1$] (-0.6, -1.75) node[ground] {};
+
+    % --- Retroazione RF e uscita ---
+    \coordinate (out_node) at (2.8, 0.2);
+    \draw (inv_node) -- (-0.6, 1.85) to[R, l=$R_F$] (2.8, 1.85) -- (out_node);
+    \draw (Amp3.out) -- (out_node);
+
+    % --- Sonda / carico d'uscita CH2 ---
+    \draw[dashed, rounded corners=4pt, fill=blue!6, draw=blue!65!black, thick]
+        (3.8, -1.5) rectangle (6.6, 1.9);
+    \node[above, font=\bfseries\sffamily, color=blue!65!black] at (5.2, 1.95)
+        {$\mathrm{CH2\ (OUT)}$};
+
+    \draw[->, very thick, blue!70!black] (out_node) -- (4.3, 0.2)
+        node[midway, above, font=\bfseries\sffamily] {$\mathrm{CH2}$};
+    \draw (4.3, 0.2) -- (4.3, 1.35) to[C, l=$C_{\mathrm{sonda2}}$] (6.1, 1.35) -- (6.1, 0.2);
+    \draw (4.3, 0.2) -- (4.3, -0.75) to[R, l_=$R_{\mathrm{sonda2}}$] (6.1, -0.75) -- (6.1, 0.2);
+    \draw (6.1, 0.2) -- (6.1, -1.15) node[ground] {};
+
+    % --- Alimentazione duale V+ / V- ---
+    \draw (Amp3.up) -- ++(0, 0.55) node[above] {$V^+$};
+    \draw (Amp3.down) -- ++(0, -0.55) node[below] {$V^-$};
+\end{tikzpicture}
+\end{document}

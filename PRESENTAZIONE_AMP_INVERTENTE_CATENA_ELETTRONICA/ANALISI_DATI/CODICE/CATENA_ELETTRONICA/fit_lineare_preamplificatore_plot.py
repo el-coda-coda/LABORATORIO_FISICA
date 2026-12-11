@@ -21,6 +21,7 @@ try:
   from impostazioni_colori import (
       COLOR_FIT_1,
       COLOR_VIN_EXP,
+      COLOR_VIN_SIM,
       COLOR_VOUT_EXP,
       COLOR_VOUT_SIM,
   )
@@ -28,6 +29,7 @@ except ImportError:
   COLOR_VOUT_EXP = "tab:blue"
   COLOR_VOUT_SIM = "#2ca02c"
   COLOR_VIN_EXP = "tab:red"
+  COLOR_VIN_SIM = "#2b2b2e"
   COLOR_FIT_1 = "#ff7f0e"
 
 # ================= CONFIGURAZIONE PREAMPLIFICATORE =================
@@ -36,11 +38,13 @@ SIM_ROOT = DEFAULT_BASE_DIR / "ANALISI_DATI/SIMULAZIONI"
 OUT_IMG_DIR = DEFAULT_BASE_DIR / "PRESENTAZIONE/IMMAGINI"
 
 RUN_LTSIM = True
-T_MAX_FIT_US = 11.5  # Soglia temporale per includere/escludere punti (se presente T_us)
-M_P0 = 5.23e-3       # [V/pC] stima iniziale pendenza
-X_MAX = 185.0        # [pC]
-Y_MIN = -0.05        # [V]
-Y_MAX = 1.05         # [V]
+V_PULSE_AMP_SIM = -1.02       # [V] ampiezza impulso VG nella simulazione
+SUBTRACT_SIM_BASELINE = True  # sottrae la baseline pre-impulso anche su CH2 simulato
+T_MAX_FIT_US = 11.5           # Soglia temporale per includere/escludere punti (se presente T_us)
+M_P0 = 5.23e-3                # [V/pC] stima iniziale pendenza
+X_MAX = 185.0                 # [pC]
+Y_MIN = -0.05                 # [V]
+Y_MAX = 1.05                  # [V]
 # ===================================================================
 
 # Tabella "Linearità" dal logbook (foglio: preamplificatore)
@@ -127,20 +131,17 @@ def simula_picchi_preamp_ltspice(
     df_lin: pd.DataFrame,
     sim_root: Path,
     script_dir: Path,
+    v_pulse_amp: float = V_PULSE_AMP_SIM,
+    subtract_baseline: bool = SUBTRACT_SIM_BASELINE,
 ) -> np.ndarray:
   """Esegue preamplificatore.asc per ciascun punto della tabella di linearità."""
-  v_pulse_amp = -1.02
   t_delay = 20.0e-6
   t_rise = 5.0e-9
   t_period = 5.0e-3
   t_stop = 800.0e-6
   dt_max = 50.0e-9
 
-  sources = {
-      "VG": (
-          f"PULSE(0 {v_pulse_amp:g} {t_delay:g} {t_rise:g} {t_rise:g} "
-          f"{{t_pulse_val}} {t_period:g})"
-      ),
+  sources_base = {
       "V+": 14.999,
       "V-": -15.005,
   }
@@ -161,8 +162,7 @@ def simula_picchi_preamp_ltspice(
             f"PULSE(0 {v_pulse_amp:g} {t_delay:g} {t_rise:g} {t_rise:g} "
             f"{t_pulse:g} {t_period:g})"
         ),
-        "V+": sources["V+"],
-        "V-": sources["V-"],
+        **sources_base,
     }
     directives = (
         f"\nTEXT -336 220 Left 2 !.options plotwinsize=0\n"
@@ -188,6 +188,10 @@ def simula_picchi_preamp_ltspice(
     )
     if wave_csv.exists():
       df_w = pd.read_csv(wave_csv)
+      time_col = next(
+          (c for c in df_w.columns if c.lower() in ("time_s", "time", "t")),
+          None,
+      )
       ch2_col = next(
           (
               c
@@ -197,7 +201,14 @@ def simula_picchi_preamp_ltspice(
           None,
       )
       if ch2_col is not None:
-        v_sim_peaks[idx] = float(np.max(df_w[ch2_col].to_numpy(dtype=float)))
+        v_ch2 = df_w[ch2_col].to_numpy(dtype=float)
+        v_peak = float(np.max(v_ch2))
+        if subtract_baseline and time_col is not None:
+          t_w = df_w[time_col].to_numpy(dtype=float)
+          pre_mask = (t_w >= 0.0) & (t_w <= 0.8 * t_delay)
+          if np.any(pre_mask):
+            v_peak -= float(np.mean(v_ch2[pre_mask]))
+        v_sim_peaks[idx] = v_peak
 
   return v_sim_peaks
 
@@ -371,10 +382,12 @@ def main() -> None:
 
   if has_valid_sim:
     res_sim_fit = y_fit - v_sim_all[mask_fit]
+    err_sim_fit = np.zeros_like(res_sim_fit)
+    err_res_sim = np.hypot(ey_fit, err_sim_fit)
     ax_res.errorbar(
         x_fit,
         res_sim_fit,
-        yerr=ey_fit,
+        yerr=err_res_sim,
         fmt="o",
         markersize=6,
         color=COLOR_VOUT_SIM,
@@ -385,10 +398,10 @@ def main() -> None:
         label=r"Exp $-$ Sim",
         zorder=3,
     )
-    max_dev_sim = float(np.max(np.abs(res_sim_fit) + ey_fit))
+    max_dev_sim = float(np.max(np.abs(res_sim_fit) + err_res_sim))
     max_dev = max(max_dev, max_dev_sim)
 
-  ax_res.axhline(0.0, color=COLOR_FIT_1, ls="--", lw=HLINE_WIDTH, zorder=2)
+  ax_res.axhline(0.0, color=COLOR_VIN_SIM, ls="--", lw=HLINE_WIDTH, zorder=2)
 
   style_axis(ax_main)
   style_axis(ax_res)

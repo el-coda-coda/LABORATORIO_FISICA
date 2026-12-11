@@ -639,7 +639,7 @@ def main() -> None:
   win_start_s = 7.0e-6
   win_stop_s = 120.0e-6
   peak_model = "cubic"
-  peak_fit_frac = 0.975
+  peak_fit_frac = 0.9
   use_external_ch2_noise = True
   include_lsb_in_fit = True
   n_avg_exp = 16
