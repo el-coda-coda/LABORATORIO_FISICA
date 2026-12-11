@@ -43,6 +43,36 @@ except ImportError:
 
 DEFAULT_LEGEND_MARKERSIZE: float = 5.0
 
+def _estimate_lsb_from_trace(
+    v: np.ndarray,
+    fallback_lsb: float | None = None,
+    min_step_tol: float = 1e-6,
+    quantile: float | None = None,
+) -> float:
+  """Stima l'LSB empirico come minima variazione verticale non nulla sull'intera traccia.
+
+  Se `quantile` è impostato (es. 0.01), usa quel quantile sulle differenze
+  maggiori di `min_step_tol` per ridurre l'effetto di eventuali micro-fluttuazioni;
+  se `quantile` è None, usa il minimo strettamente maggiore di `min_step_tol`.
+  """
+  v_arr = np.asarray(v, dtype=float)
+  v_arr = v_arr[np.isfinite(v_arr)]
+  if v_arr.size < 2:
+    return float(fallback_lsb) if fallback_lsb is not None else float("nan")
+
+  diffs = np.abs(np.diff(v_arr))
+  pos_diffs = diffs[diffs > min_step_tol]
+  if pos_diffs.size == 0:
+    return float(fallback_lsb) if fallback_lsb is not None else float("nan")
+
+  if quantile is not None and 0.0 < quantile < 1.0:
+    lsb_est = float(np.quantile(pos_diffs, quantile))
+  else:
+    lsb_est = float(np.min(pos_diffs))
+
+  if not np.isfinite(lsb_est) or lsb_est <= 0.0:
+    return float(fallback_lsb) if fallback_lsb is not None else float("nan")
+  return lsb_est
 
 def _fmt_val_err_1sig(val: float, err: float, unit: str = "") -> str:
   """Formatta (val ± err) arrotondando l'errore a 1 cifra significativa."""

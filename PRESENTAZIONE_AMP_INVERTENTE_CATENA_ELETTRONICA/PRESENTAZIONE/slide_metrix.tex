@@ -6,9 +6,43 @@
 \input{preamble.tex}
 
 \begin{document}
-
-
-
-
+\begin{frame}{Shaper: risposta in frequenza e compensazione}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Bode modulo ($0.2\text{--}500\,\mathrm{kHz}$)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/shaper_comp_fit_chi2_cubic.png}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Sintesi shaper e shaper compensato}
+        {\footnotesize
+            \begin{tabular}{l c}
+            \hline  
+            \multicolumn{2}{c}{\textbf{Formatore (Bode 2 poli, $N=10$)}} \\
+            \hline
+            $\chi^2/\mathrm{dof}$ & $3.00 / 7 = 0.43$ \\
+            \rowcolor{tabred!20} $G_{\mathrm{max}}$ & $0.468 \pm 0.005_{\mathrm{cas}} \pm 0.011_{\mathrm{sis}}$\\
+            $f_{p1}$ & $(9.8 \pm 0.7_{\mathrm{cas}} \pm 1.3_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            $f_{p2}$ & $(15.4 \pm 1.0_{\mathrm{cas}} \pm 1.8_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            \rowcolor{myblue!20} $f_0 = \sqrt{f_1 f_2}$ & $(12.28 \pm 0.09_{\mathrm{cas}} \pm 0.08_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            $r = f_2/f_1$ & $1.6 \pm 0.2_{\mathrm{cas}} \pm 0.4_{\mathrm{sis}}$ \\
+            $f_{-3\,\mathrm{dB}}$ & $(7.7 \pm 0.4_{\mathrm{cas}} \pm 0.7_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            \hline
+            \multicolumn{2}{c}{\textbf{Formatore compensato ($R_{\mathrm{pz}} = 968.5\,\mathrm{k\Omega}$)}} \\
+            \hline
+            $\chi^2/\mathrm{dof}$ (picco) & $207.0 / 574 = 0.36$ \\
+            $V_{\mathrm{peak}}$ & $(143.12 \pm 0.05_{\mathrm{cas}})\,\mathrm{mV}$ \\
+            \rowcolor{tabred!20} $\Delta V_{\mathrm{out}}$ & $(132.5 \pm 0.1_{\mathrm{cas}} \pm 2.4_{\mathrm{sis}})\,\mathrm{mV}$ \\
+            $\Delta t_{\mathrm{picco}}$ & $(15.30 \pm 0.04_{\mathrm{cas}})\,\mu\mathrm{s}$ \\
+            \hline
+        \end{tabular}\par}
+    \end{column}
+\end{columns}
+\end{frame}
 
 \end{document}

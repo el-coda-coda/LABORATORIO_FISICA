@@ -975,66 +975,48 @@
     \end{column}
 \end{columns}
 \end{frame}
-
 % ---------------------------------------------------------
 % Slide 5: Formatore CR-RC - Compensazione Pole-Zero
 % ---------------------------------------------------------
-\begin{frame}{Formatore CR-RC: compensazione pole-zero ($R_{\mathrm{pz}}$)}
+\begin{frame}{Shaper: risposta in frequenza e compensazione}
 \begin{columns}[T, onlytextwidth]
-    \begin{column}{0.45\textwidth}
-        \titolografico{Fit a 2 poli (MC $N = 3000$, $\pm 3.2\%$)}
-        {\centering
-        \scriptsize
-        \setlength{\tabcolsep}{4pt}
-        \renewcommand{\arraystretch}{1.15}
-        \begin{tabular}{l c}
-            \hline
-            \textbf{Parametro} & \textbf{Stima (cas $\oplus$ sis)} \\
+    \begin{column}{0.48\textwidth}
+        \titolografico{Bode modulo ($0.2\text{--}500\,\mathrm{kHz}$)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/shaper_comp_fit_chi2_cubic.png}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Sintesi shaper e shaper compensato}
+        {\footnotesize
+            \begin{tabular}{l c}
+            \hline  
+            \multicolumn{2}{c}{\textbf{Formatore (Bode 2 poli, $N=10$)}} \\
             \hline
             $\chi^2/\mathrm{dof}$ & $3.00 / 7 = 0.43$ \\
-            \rowcolor{tabred!20} $G_{\mathrm{max}}$ & $0.4675 \pm 0.0047_{\mathrm{cas}} \pm 0.0111_{\mathrm{sis}}$ ($-6.60\,\mathrm{dB}$) \\
-            $f_1$ & $(9.79 \pm 0.69_{\mathrm{cas}} \pm 1.26_{\mathrm{sis}})\,\mathrm{kHz}$ \\
-            $f_2$ & $(15.40 \pm 1.04_{\mathrm{cas}} \pm 1.77_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            \rowcolor{tabred!20} $G_{\mathrm{max}}$ & $0.468 \pm 0.005_{\mathrm{cas}} \pm 0.011_{\mathrm{sis}}$\\
+            $f_{p1}$ & $(9.8 \pm 0.7_{\mathrm{cas}} \pm 1.3_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            $f_{p2}$ & $(15.4 \pm 1.0_{\mathrm{cas}} \pm 1.8_{\mathrm{sis}})\,\mathrm{kHz}$ \\
             \rowcolor{myblue!20} $f_0 = \sqrt{f_1 f_2}$ & $(12.28 \pm 0.09_{\mathrm{cas}} \pm 0.08_{\mathrm{sis}})\,\mathrm{kHz}$ \\
-            $r = f_2/f_1$ & $1.57 \pm 0.22_{\mathrm{cas}} \pm 0.35_{\mathrm{sis}}$ \\
-            $f_{-3\,\mathrm{dB}}$ & $(7.67 \pm 0.40_{\mathrm{cas}} \pm 0.73_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            $r = f_2/f_1$ & $1.6 \pm 0.2_{\mathrm{cas}} \pm 0.4_{\mathrm{sis}}$ \\
+            $f_{-3\,\mathrm{dB}}$ & $(7.7 \pm 0.4_{\mathrm{cas}} \pm 0.7_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            \hline
+            \multicolumn{2}{c}{\textbf{Formatore compensato ($R_{\mathrm{pz}} = 968.5\,\mathrm{k\Omega}$)}} \\
+            \hline
+            $\chi^2/\mathrm{dof}$ (picco) & $207.0 / 574 = 0.36$ \\
+            $V_{\mathrm{peak}}$ & $(143.12 \pm 0.05_{\mathrm{cas}})\,\mathrm{mV}$ \\
+            \rowcolor{tabred!20} $\Delta V_{\mathrm{out}}$ & $(132.5 \pm 0.1_{\mathrm{cas}} \pm 2.4_{\mathrm{sis}})\,\mathrm{mV}$ \\
+            $\Delta t_{\mathrm{picco}}$ & $(15.30 \pm 0.04_{\mathrm{cas}})\,\mu\mathrm{s}$ \\
             \hline
         \end{tabular}\par}
-        \vspace{0.25cm}
-        {\raggedright \footnotesize
-            La riparametrizzazione $(f_0, r)$ riduce fortemente la correlazione tra i parametri di taglio ($\rho(f_0, r) = -0.171$ contro $\rho(f_1, f_2) = -0.976$).
-        \par}
-    \end{column}
-    \hspace{0.02\textwidth}
-    \begin{column}{0.53\textwidth}
-        \titolografico{Confronto Exp vs LTspice ($T=5\,\mu\mathrm{s}$)}
-        {\centering
-        \scriptsize
-        \setlength{\tabcolsep}{3pt}
-        \renewcommand{\arraystretch}{1.15}
-        \begin{tabular}{l c c}
-            \hline
-            \textbf{Grandezza} & \textbf{Sperimentale} & \textbf{LTspice} \\
-            \hline
-            $b_0\ [\mathrm{mV}]$ & $+10.49 \pm 0.02$ & $+6.025 \pm 0.003$ \\
-            \rowcolor{tabred!20} $\Delta V_{\mathrm{out}}\ [\mathrm{mV}]$ & $132.5 \pm 0.1_{\mathrm{cas}} \pm 2.4_{\mathrm{sis}}$ & $138.48 \pm 0.02$ \\
-            $t_{50\%,\mathrm{CH1}}\ [\mu\mathrm{s}]$ & $25.65 \pm 0.03$ & $25.649 \pm 0.003$ \\
-            $\Delta t_{\mathrm{picco}}\ [\mu\mathrm{s}]$ & $15.30 \pm 0.04$ & $15.566 \pm 0.005$ \\
-            \rowcolor{myblue!20} $|dV_{\mathrm{out}}/dV_{\mathrm{in}}|$ & $0.1303 \pm 0.0002_{\mathrm{cas}} \pm 0.0034_{\mathrm{sis}}$ & $0.1361 \pm 0.0001$ \\
-            \hline
-        \end{tabular}\par}
-        \vspace{0.2cm}
-        \setbeamercolor{eqbox}{fg=black, bg=tabred!20}
-        \begin{beamercolorbox}[sep=2pt, center, rounded=true]{eqbox}
-            \scriptsize $R_{\mathrm{pz}} C_{\mathrm{sh}1} \approx \tau_f \quad \Longrightarrow \quad \text{coda pulita senza undershoot}$
-        \end{beamercolorbox}
-        \vspace{0.2cm}
-        {\raggedright \footnotesize
-            Senza $R_{\mathrm{pz}}$ compare un undershoot negativo prolungato; con $R_{\mathrm{pz}} = 968.5\,\mathrm{k}\Omega$ lo zero compensa il polo del preamplificatore ($\tau_f \approx 148.2\,\mu\mathrm{s}$).
-        \par}
     \end{column}
 \end{columns}
 \end{frame}
+
 
 % ---------------------------------------------------------
 % Slide 6: Stadio Finale (No Bias) - Risposta impulsiva
