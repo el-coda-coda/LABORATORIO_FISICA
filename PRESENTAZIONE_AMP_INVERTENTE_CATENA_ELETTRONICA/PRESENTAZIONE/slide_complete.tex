@@ -1065,7 +1065,7 @@
     \end{column}
     \hspace{0.04\textwidth}
     \begin{column}{0.48\textwidth}
-        \titolografico{Misure ($\sigma_{\mathrm{cas}}(V_{\mathrm{out}}) = 0.1\,\mathrm{V/div}/\sqrt{3}$)}
+        \titolografico{Misure di linearità}
         {\centering
         \scriptsize
         \setlength{\tabcolsep}{5pt}
@@ -1089,27 +1089,55 @@
             \hline
         \end{tabular}\par}
         \vspace{0.15cm}
-        {\raggedright \scriptsize
-            In rosso il punto escluso dal fit. Fit: $m = (1.899 \pm 0.006_{\mathrm{cas}} \pm 0.035_{\mathrm{sis}})\cdot 10^{-2}\,\mathrm{V/pC}$, $q = (11.1 \pm 1.3_{\mathrm{cas}} \pm 0.2_{\mathrm{sis}})\,\mathrm{mV}$, $\chi^2/\mathrm{dof} = 1.64$ (dof $=10$, $p = 8.9\%$).
-        \par}
     \end{column}
 \end{columns}
 \end{frame}
-
-\begin{frame}{Stadio finale (No Bias): BODE}
+\begin{frame}{Stadio finale (No Bias): linearità}
 \begin{columns}[T, onlytextwidth]
     \begin{column}{0.48\textwidth}
-        \titolografico{BODE}
+        \titolografico{Linearità ($N = 12/13$)}
         \centering
         \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
             \node[anchor=south west, inner sep=0] (img) at (0,0) {
-                \graficoslide{6.9}{5.8}{IMMAGINI/catena_bode_modulo_2poli_ortogonale_no_bias_residui.png}
+                \graficoslide{6.9}{5.8}{IMMAGINI/linearita_catena_no_bias_fit_residui.png}
             };
         \end{tikzpicture}
     \end{column}
     \hspace{0.04\textwidth}
     \begin{column}{0.48\textwidth}
-        \titolografico{Grafico di Bode (fit 2 poli)}
+        \titolografico{Fit lineare}
+        $$V_{pp,\, \mathrm{out}} = mV_{pp,\, \mathrm{in}} + q$$
+        {\centering
+        \scriptsize
+        \setlength{\tabcolsep}{5pt}
+        \begin{tabular}{lc}
+            \hline
+            \multicolumn{2}{c}{\textbf{Risultati del fit}} \\
+            \hline
+            $\chi^2/\mathrm{ndf}$ & $16.4/10 = 1.64\ (p = 8.9\%)$ \\
+            $m$ & $(18.99 \pm 0.06_{\mathrm{cas}} \pm 0.35_{\mathrm{sis}})\,\mathrm{mV/pC}$ \\
+            $q$ & $(11.1 \pm 1.3_{\mathrm{cas}} \pm 0.2_{\mathrm{sis}})\,\mathrm{mV}$ \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.15cm}
+    \end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Stadio finale (No Bias): grafico di Bode}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Grafico di Bode}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/catena_bode_modulo_2poli_ortogonale_no_bias_residui.png}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Misure risposta in frequenza}
         {\centering
             \scriptsize
             \setlength{\tabcolsep}{4pt}
@@ -1136,9 +1164,47 @@
             \end{tabular}
             \par}
         \vspace{0.15cm}
-        {\raggedright \scriptsize
-            $\sigma_{\mathrm{cas}}(V_{\mathrm{pp,in}}) = 0.012\,\mathrm{V}$. Fit: $A_0 = 10.24 \pm 0.27$ ($20.20\,\mathrm{dB}$), $f_0 = 12.11 \pm 0.16\,\mathrm{kHz}$, $r = 1.34 \pm 0.39$, $f_{-3\,\mathrm{dB}} = 7.68 \pm 0.26\,\mathrm{kHz}$, $\chi^2/\mathrm{dof} = 2.63$.
-        \par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Stadio finale (No Bias): grafico di Bode}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Fit non lineare (3 parametri)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/catena_bode_modulo_2poli_ortogonale_no_bias_residui.png}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Modello a 2 poli}
+        {\centering
+
+            $|H(f)| = \frac{A_0}{\sqrt{\left(1 + (f/f_1)^2\right)\left(1 + (f/f_2)^2\right)}} \\
+                = \frac{A_0}{\sqrt{1 + \left(r + \frac{1}{r}\right)\left(\frac{f}{f_0}\right)^2 + \left(\frac{f}{f_0}\right)^4}$
+
+        \begin{tabular}{lc}
+            \hline
+            \multicolumn{2}{c}{\textbf{Fit 2 poli [D] ($A_0, f_0, r$)}} \\
+            \hline
+            $\chi^2/\mathrm{dof}$ & $2.625$ \\
+            $A_0$ & $10.24 \pm 0.07_{\mathrm{cas}} \pm 0.26_{\mathrm{sis}}\ (20.20\,\mathrm{dB})$ \\
+            $f_0\ [\mathrm{kHz}]$ & $12.11 \pm 0.08_{\mathrm{cas}} \pm 0.14_{\mathrm{sis}}$ \\
+            $r$ & $1.3 \pm 0.2_{\mathrm{cas}} \pm 0.3_{\mathrm{sis}}$ \\
+            \rowcolor{red!15}
+            $f_1\ [\mathrm{kHz}]$ & $10.5 \pm 0.8_{\mathrm{cas}} \pm 1.3_{\mathrm{sis}}$ \\
+            \rowcolor{red!15}
+            $f_2\ [\mathrm{kHz}]$ & $14.0 \pm 1.1_{\mathrm{cas}} \pm 1.7_{\mathrm{sis}}$ \\
+            \hline
+            $f_{-3\,\mathrm{dB}}\ [\mathrm{kHz}]$ & $7.68 \pm 0.12_{\mathrm{cas}} \pm 0.23_{\mathrm{sis}}$ \\
+            $\rho(f_0, r)$ & $+0.195$ \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.15cm}
     \end{column}
 \end{columns}
 \end{frame}
@@ -1178,9 +1244,6 @@
             \hline
         \end{tabular}\par}
         \vspace{0.2cm}
-        {\raggedright \footnotesize
-            La polarizzazione sposta la baseline a $\approx -852\,\mathrm{mV}$ e riduce il guadagno impulsivo ($0.924$ vs $2.820$ senza bias), ampliando la soglia di carica gestibile senza saturazione.
-        \par}
     \end{column}
 \end{columns}
 \end{frame}
