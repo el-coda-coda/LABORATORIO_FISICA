@@ -232,8 +232,7 @@ def main() -> None:
   )
   err_y_all = (20.0 / np.log(10.0)) * (err_H_all / H_all)
 
-  mask_valid = np.ones(len(freq_all), dtype=bool)
-  mask_valid = (freq_all >=1e2) & (freq_all <=900e3)
+  mask_valid = (freq_all >= 1e2) & (freq_all <= 900e3)
   mask_excl = ~mask_valid
 
   x_fit, y_fit, ey_fit = (
@@ -264,6 +263,7 @@ def main() -> None:
       y_dense_curve,
       g_peak_db: float,
       f_peak_hz: float,
+      f0_label: str,
       res_obj,
       fit_label: str,
       summary_lines: list[str],
@@ -323,7 +323,7 @@ def main() -> None:
         ls="--",
         lw=LINE_WIDTH,
         alpha=0.8,
-        label=rf"$f_0$",
+        label=f0_label,
         zorder=1,
     )
 
@@ -445,58 +445,7 @@ def main() -> None:
     )
 
   # ==========================================================================
-  # MODELLO 1: 2 POLI (PASSA-ALTO f_1, PASSA-BASSO f_2) -> (G_max, f_1, f_2)
-  # ==========================================================================
-  def modello_shaper_2poli_f1_f2(
-      f: np.ndarray, g_max: float, f_1: float, f_2: float
-  ) -> np.ndarray:
-    f1_safe = np.maximum(np.asarray(f_1, dtype=float), 1e-3)
-    f2_safe = np.maximum(np.asarray(f_2, dtype=float), 1e-3)
-    gmax_safe = np.maximum(np.asarray(g_max, dtype=float), 1e-300)
-    r_safe = np.maximum(f2_safe / f1_safe, 1e-6)
-    ratio_safe = np.maximum((1.0 + r_safe) / r_safe, 1e-300)
-
-    norm_db = 20.0 * np.log10(ratio_safe)
-    hp_db = 10.0 * np.log10(((f / f1_safe) ** 2) / (1.0 + (f / f1_safe) ** 2))
-    lp_db = -10.0 * np.log10(1.0 + (f / f2_safe) ** 2)
-    return 20.0 * np.log10(gmax_safe) + norm_db + hp_db + lp_db
-
-  pip_f1f2 = FitPipeline(
-      model=modello_shaper_2poli_f1_f2,
-      param_names=["G_max", "f_1", "f_2"],
-      p0=[GMAX_P0, 12.9e3, 12.9e3],
-      limits={"G_max": GMAX_LIM, "f_1": (500.0, 200e3), "f_2": (500.0, 500e3)},
-      run_minos=True,
-      verbose=True,
-  )
-  res_f1f2 = pip_f1f2.fit(x_fit, y_fit, err_y=ey_fit)
-
-  gmax_1 = float(res_f1f2["G_max"].valore)
-  gmax_1_err = float(res_f1f2["G_max"].err_hesse)
-  f1_1 = float(res_f1f2["f_1"].valore)
-  f1_1_err = float(res_f1f2["f_1"].err_hesse)
-  f2_1 = float(res_f1f2["f_2"].valore)
-  f2_1_err = float(res_f1f2["f_2"].err_hesse)
-  f0_1 = float(np.sqrt(f1_1 * f2_1))
-  g_peak_1_db = float(20.0 * np.log10(gmax_1))
-
-  crea_grafico_bode_shaper_2poli(
-      y_dense_curve=lambda x: modello_shaper_2poli_f1_f2(x, gmax_1, f1_1, f2_1),
-      g_peak_db=g_peak_1_db,
-      f_peak_hz=f0_1,
-      res_obj=res_f1f2,
-      fit_label=r"Fit 2 poli ($f_1, f_2$)",
-      summary_lines=[
-          rf"$\chi^2/\mathrm{{dof}} = {float(res_f1f2.chi2):.1f}/{int(res_f1f2.dof)} = {float(res_f1f2.chi2_rid):.2f}$",
-          rf"$G_{{\max}} = {fmt_val_err_1sig(gmax_1, gmax_1_err).strip('$')}$",
-          rf"$f_1 = \left({fmt_val_err_1sig(f1_1 / 1e3, f1_1_err / 1e3).strip('$')}\right)\,\mathrm{{kHz}}$",
-          rf"$f_2 = \left({fmt_val_err_1sig(f2_1 / 1e3, f2_1_err / 1e3).strip('$')}\right)\,\mathrm{{kHz}}$",
-      ],
-      output_path=OUT_DIR / "shaper_bode_2poli_f1_f2_residui.png",
-  )
-
-  # ==========================================================================
-  # MODELLO 2: RIPARAMETRIZZAZIONE CENTRATA SUL PICCO (G_max, f_0, r = f_2/f_1)
+  # MODELLO: RIPARAMETRIZZAZIONE CENTRATA SUL PICCO (G_max, f_0, r = f_2/f_1)
   # ==========================================================================
   def modello_shaper_2poli_picco(
       f: np.ndarray, g_max: float, f_0: float, r: float
@@ -531,17 +480,33 @@ def main() -> None:
   r_2 = float(res_picco["r"].valore)
   r_2_err = float(res_picco["r"].err_hesse)
   g_peak_2_db = float(20.0 * np.log10(gmax_2))
+  p_val_pct = float(res_picco.p_value) * 100.0
+
+  f0_leg_str = (
+      rf"$f_0 = \left({fmt_val_err_1sig(f0_2 / 1e3, f0_2_err / 1e3).strip('$')}\right)\,\mathrm{{kHz}}$"
+  )
+
+  print("\n=== FIT BODE SHAPER (G_max, f_0, r) ===")
+  print(f"G_max = {gmax_2:.6f} +/- {gmax_2_err:.6f} ({g_peak_2_db:.2f} dB)")
+  print(f"f_0   = {f0_2/1e3:.4f} +/- {f0_2_err/1e3:.4f} kHz")
+  print(f"r     = {r_2:.4f} +/- {r_2_err:.4f}")
+  print(
+      f"chi2/dof = {float(res_picco.chi2):.2f}/{int(res_picco.dof)} "
+      f"= {float(res_picco.chi2_rid):.3f} (p = {p_val_pct:.1f}%)"
+  )
 
   crea_grafico_bode_shaper_2poli(
       y_dense_curve=lambda x: modello_shaper_2poli_picco(x, gmax_2, f0_2, r_2),
       g_peak_db=g_peak_2_db,
       f_peak_hz=f0_2,
+      f0_label=f0_leg_str,
       res_obj=res_picco,
-      fit_label=r"Fit 2 poli ($f_0, r$)",
+      fit_label=r"Fit 2 poli ($G_{\max}, f_0, r$)",
       summary_lines=[
           rf"$\chi^2/\mathrm{{dof}} = {float(res_picco.chi2):.1f}/{int(res_picco.dof)} = {float(res_picco.chi2_rid):.2f}$",
+          rf"$p\text{{-value}} = {p_val_pct:.1f}\%$",
           rf"$G_{{\max}} = {fmt_val_err_1sig(gmax_2, gmax_2_err).strip('$')}$",
-          rf"$f_0 = \left({fmt_val_err_1sig(f0_2 / 1e3, f0_2_err / 1e3).strip('$')}\right)\,\mathrm{{kHz}}$",
+          f0_leg_str,
           rf"$r = {fmt_val_err_1sig(r_2, r_2_err).strip('$')}$",
       ],
       output_path=OUT_DIR / "shaper_bode_2poli_picco_residui.png",

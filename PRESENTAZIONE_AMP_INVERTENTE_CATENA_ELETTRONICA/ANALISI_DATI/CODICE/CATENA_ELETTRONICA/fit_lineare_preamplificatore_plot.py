@@ -280,6 +280,9 @@ def main() -> None:
   q_fit = float(res_lin["q"].valore)
   q_err = float(res_lin["q"].err_hesse)
 
+  c_eff_pf = 1.0 / m_fit
+  c_eff_err_pf = m_err / (m_fit**2)
+
   v_sim_all = None
   if RUN_LTSIM:
     try:
@@ -424,12 +427,14 @@ def main() -> None:
       rf"$\chi^2/\mathrm{{dof}} = {chi2_val:.1f}/{dof_val} = {chi2_red:.2f}$",
       rf"$m = \left({fmt_val_err_1sig(m_fit, m_err).strip('$')}\right)\,\mathrm{{V/pC}}$",
       rf"$q = \left({fmt_val_err_1sig(q_fit, q_err).strip('$')}\right)\,\mathrm{{V}}$",
+      rf"$C_{{\mathrm{{eff}}}} = \left({fmt_val_err_1sig(c_eff_pf, c_eff_err_pf).strip('$')}\right)\,\mathrm{{pF}}$",
   ]
   add_fit_summary_box(ax_main, summary_lines, loc="lower right")
 
   print("\n=== FIT LINEARITÀ PREAMPLIFICATORE ===")
-  print(f"m = {m_fit:.6e} +/- {m_err:.6e} V/pC")
-  print(f"q = {q_fit:.6f} +/- {q_err:.6f} V")
+  print(f"m     = {m_fit:.6e} +/- {m_err:.6e} V/pC")
+  print(f"q     = {q_fit:.6f} +/- {q_err:.6f} V")
+  print(f"C_eff = {c_eff_pf:.2f} +/- {c_eff_err_pf:.2f} pF")
   print(f"chi2/dof = {res_lin.chi2_rid:.3f}")
 
   OUT_IMG_DIR.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,1360 @@
+% !TeX program = lualatex
+\documentclass[aspectratio=169, 11pt, c]{beamer}
+\usetheme{default}
+
+\usepackage[italian]{babel}
+\input{preamble.tex}
+
+\begin{document}
+
+% ---------------------------------------------------------
+% Frontespizio (escluso dal conteggio delle slide)
+% ---------------------------------------------------------
+\begin{frame}[plain]
+\begin{center}
+    \vspace*{0.6cm}
+    {\footnotesize Università degli Studi di Padova \par}
+    {\footnotesize Dipartimento di Fisica e Astronomia ``Galileo Galilei'' \par}
+    {\footnotesize Corso di Laurea in Fisica \par}
+    
+    \vspace{0.7cm}
+    {\Huge \bfseries \color{tabred} Amplificatore Invertente e Stadio Finale della Catena Elettronica \par}
+    
+    \vspace{0.4cm}
+    {\color{gray}\rule{0.65\paperwidth}{0.4pt} \par}
+    \vfill
+    
+    \begin{columns}[T, onlytextwidth]
+        \begin{column}{0.32\textwidth}
+            \centering
+            {\small \textit{Gruppo:} \par}
+            {\normalsize \textbf{42} \par}
+        \end{column}
+        \begin{column}{0.64\textwidth}
+            \centering
+            {\small \textit{Studenti:} \par}
+            {\normalsize \textbf{Mario Cacopardo}\par}
+            {\normalsize \textbf{Andrea Codarin} \par}
+            {\normalsize \textbf{Tommaso Gabriel Frediani} \par}
+        \end{column}
+    \end{columns}
+    
+    \vfill
+\end{center}
+\end{frame}
+\addtocounter{framenumber}{-1}
+
+\begin{frame}{Stima e propagazione delle incertezze strumentali}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Multimetro METRIX MTX 3292}
+        \vspace{0.1cm}
+        {\centering
+        \scriptsize
+        \setlength{\tabcolsep}{3.5pt}
+        \renewcommand{\arraystretch}{1.3}
+        \begin{tabular}{l l}
+            \hline
+            \textbf{Grandezze misurate} & $V_\mathrm{DC}$, $R$, $C$ \\
+            \textbf{Errore scala} & ${\Delta_{\mathrm{sc}}}/{\sqrt{3}}$, $\Delta_{\mathrm{sc}} = p\% \cdot |X|$ \\
+            \textbf{Errore digit} & ${\Delta_{\mathrm{dig}}}/{\sqrt{3}}$, $\Delta_{\mathrm{dig}} = n_D \cdot \mathrm{LSB}$ \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.25cm}
+        {\footnotesize
+            Per ogni lettura viene selezionata il fondoscala minimo; i contributi di scala ($\Delta_{\mathrm{sc}}$) e digit ($\Delta_{\mathrm{dig}}$) sono trattati come distribuzioni uniformi indipendenti ($\sigma = \Delta/\sqrt{3}$) e sommati in quadratura come incertezza sistematica.\par
+        }
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Oscilloscopio e sonde}
+        \vspace{0.1cm}
+        {\centering
+        \scriptsize
+        \setlength{\tabcolsep}{3.5pt}
+        \renewcommand{\arraystretch}{1.18}
+        \begin{tabular}{l l}
+            \hline
+            \textbf{Contributo} & \textbf{Modello adottato} \\
+            \hline
+            \textbf{Casuale} (cursori) & $\Delta V$ o $\Delta t$ \\
+            $\sigma_{\mathrm{cas}}$ & $\mathrm{div} / \sqrt{3}$ (uniforme) \\
+            \hline
+            \textbf{Sistematico} (scala) & Guadagno verticale + sonda \\
+            $\sigma_{\mathrm{sis}}$ & $\Delta_{\mathrm{scala}} / \sqrt{3}$ (uniforme) \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.25cm}
+        {\footnotesize
+        \textbf{Errori associati ai fit:} gli errori inseriti nei fit usano solo $\sigma_{\mathrm{cas}}$; gli errori sistematici di guadagno (oscilloscopio/sonde) e dei componenti passivi vengono propagati separatamente sui parametri estratti ($\sigma_{\mathrm{tot}} = \sqrt{\sigma_{\mathrm{cas}}^2 + \sigma_{\mathrm{sis}}^2}$).\par
+        }
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 1
+% ---------------------------------------------------------
+\begin{frame}{Amplificatore invertente}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Schema circuitale}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/circuito_amplificatore_invertente.pdf}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Componenti e stima a priori}
+        {\centering
+        \vspace{0.25cm}
+        \footnotesize
+        \begin{tabular}{l c}
+            \hline
+            \textbf{Componente} & \textbf{Valore} \\
+            \hline
+            $R_1$ & $\left(14.997\pm 0.007\right)\,\mathrm{k}\Omega$ \\
+            $R_F$ & $\left(67.19\pm 0.03\right)\,\mathrm{k}\Omega$ \\
+            $V^-$ & $\left(14.940\pm 0.005\right)\,\mathrm{V}$ \\
+            $V^+$ & $\left(14.938\pm 0.005\right)\,\mathrm{V}$ \\
+            $R_G$ & $\approx 50\,\Omega$ \\
+            $C_{cavo}$ & $\approx 100\, \mathrm{pF}$ \\
+            $C_{s\, 1/2}$ & $\approx 0.1\, \mu\mathrm{F}$ \\
+            $C_{sonda\, 1/2}$ & $\approx 12\, \mathrm{pF}$ \\
+            $R_{sonda\, 1/2}$ & $\approx 1\, \mathrm{M}\Omega$ \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.35cm}
+        \setbeamercolor{eqbox}{fg=black, bg=tabred!20}
+        \begin{beamercolorbox}[sep=1pt, center, rounded=true]{eqbox}
+            $A_{\mathrm{teo}} = - \dfrac{R_F}{R_1} = \left(-4.480 \pm 0.001\right)$
+        \end{beamercolorbox}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 2
+% ---------------------------------------------------------
+\begin{frame}{Amplificatore invertente: regime di linearità}
+\begin{columns}[c, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Amplificazione lineare}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/waveforms_synced_amplificazione_normale.pdf}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        {\centering
+        \footnotesize
+        \begin{tabular}{l c}
+            \hline
+            \multicolumn{2}{c}{\textbf{Misure}} \\
+            \hline
+            $V_{\mathrm{pp,in}}$ & $(1.010 \pm 0.008_{\mathrm{cas}} \pm 0.019_{\mathrm{sis}})\,\mathrm{V}$ \\
+            $V_{\mathrm{pp,out}}$ & $(4.54 \pm 0.04_{\mathrm{cas}} \pm 0.08_{\mathrm{sis}})\,\mathrm{V}$ \\
+            $A_{\mathrm{exp}}$ & $-4.50 \pm 0.05_{\mathrm{cas}} \pm 0.12_{\mathrm{sis}}$ \\
+            $t_{\mathrm{exp}}$ & $0.12$ \\
+            \hline
+        \end{tabular}\par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 3
+% ---------------------------------------------------------
+\begin{frame}{Amplificatore invertente: regime di linearità}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \centering
+        \titolografico{Amplificazione lineare}
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/waveforms_synced_amplificazione_normale.pdf}
+            };
+            \spy [tabred, thick] on (4.25, 5.25) in node at (5.5, 3.1);
+            \spy [myblue, thick] on (3.10, 1.10) in node at (2.5, 3.1);
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Residui rispetto alla simulazione}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/waveforms_synced_residual_plot_in_out_amplificazione_normale.pdf}
+            };
+        \end{tikzpicture}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 4
+% ---------------------------------------------------------
+\begin{frame}{Amplificatore invertente: regime di saturazione}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \centering
+        \titolografico{Amplificazione in saturazione}
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/waveforms_synced_clipping_29V_1000Hz.pdf}
+            };
+            \only<2>{
+                \spy [tabred, thick] on (4.25, 5.25) in node at (5.5, 3.1);
+                \spy [myblue, thick] on (3.10, 1.10) in node at (2.5, 3.1);
+            }
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Residui rispetto alla simulazione}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/waveforms_synced_residual_plot_in_out_clipping_29V_1000Hz.pdf}
+            };
+            \only<2>{
+                \node[draw=tabred, thick, minimum width=0.9cm, minimum height=1.4cm] at (4.35, 2.7) {};
+                \node[draw=myblue, thick, minimum width=0.9cm, minimum height=2cm] at (3.2, 4.80) {};
+            }
+        \end{tikzpicture}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 5
+% ---------------------------------------------------------
+\begin{frame}{Amplificatore invertente: curva VTC}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Fit lineare sulla zona lineare}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, height = 1cm, width=4.6cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/curva_vtc_fit_residui.pdf}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Misure $V_\mathrm{in}$ e $V_\mathrm{out}$}
+        {\centering
+        \footnotesize
+        \begin{tabular}{c c c c}
+            \hline
+            $V_{\mathrm{in}}\ [\mathrm{V}]$ & $\sigma_\mathrm{cas}(V_{\mathrm{in}})\ [\mathrm{V}]$ & $V_{\mathrm{out}}\ [\mathrm{V}]$ & $\sigma_\mathrm{cas}(V_{\mathrm{out}}) [\mathrm{V}]$ \\
+            \hline
+            0.212 & 0.003 & 0.93 & 0.01 \\
+            0.99  & 0.01  & 4.40 & 0.06 \\
+            1.76  & 0.03  & 7.68 & 0.06 \\
+            2.54  & 0.03  & 11.4 & 0.1  \\
+            3.26  & 0.03  & 14.4 & 0.1  \\
+            3.92  & 0.06  & 17.8 & 0.3  \\
+            4.24  & 0.06  & 19.0 & 0.3  \\
+            4.84  & 0.06  & 21.8 & 0.3  \\
+            5.52  & 0.06  & 24.8 & 0.3  \\
+            5.85  & 0.06  & 26.4 & 0.3  \\
+            \color{tabred} 6.48 & \color{tabred} 0.06 & \color{tabred} 29.2 & \color{tabred} 0.3 \\
+            \color{tabred} 7.32 & \color{tabred} 0.06 & \color{tabred} 29.4 & \color{tabred} 0.3 \\
+            \color{tabred} 7.84 & \color{tabred} 0.06 & \color{tabred} 29.4 & \color{tabred} 0.3 \\
+            \color{tabred} 10.2 & \color{tabred} 0.1  & \color{tabred} 28.8 & \color{tabred} 0.3 \\
+            \hline
+        \end{tabular}\par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 6
+% ---------------------------------------------------------
+\begin{frame}{Amplificatore invertente: curva VTC}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Fit lineare sulla zona lineare}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, height = 1cm, width=5.6cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/curva_vtc_fit_residui.pdf}
+            };
+            \only<2>{
+                \spy [tabred, thick] on (5.5, 5.35) in node at (3.5, 3.3);
+            }
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Risultati del fit e compatibilità}
+        \vspace{0.35cm}
+        {\centering
+            $V_{pp, \mathrm{out}} = mV_{pp, \mathrm{in}} + q$
+        \par}
+        \vspace{0.35cm}
+        {\centering
+        \footnotesize
+        \begin{tabular}{l c}
+            \hline
+            \multicolumn{2}{c}{\textbf{Risultati del fit}} \\
+            \hline
+            $\chi^2 / \mathrm{ndf}$ & $3.79 / 8 = 0.47$ ($p = 87.6\%$) \\
+            $m$ & $4.47 \pm 0.03_{\mathrm{cas}} \pm 0.08_{\mathrm{sis}}$ \\
+            $q$ & $(-0.02 \pm 0.02_{\mathrm{cas}} \pm 0.03_{\mathrm{sis}})\,\mathrm{V}$ \\
+            $V_\mathrm{sat}$ & $\left(29.2\pm0.3_\mathrm{cas}\pm0.5_\mathrm{sis}\right)\,\mathrm{V}$ \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.35cm}
+        \setbeamercolor{eqbox}{fg=black, bg=tabred!20}
+        \begin{beamercolorbox}[sep=1pt, center, rounded=true]{eqbox}
+            $A_{\mathrm{teo}} = - m = \left(-4.47 \pm 0.03_{\mathrm{cas}} \pm 0.08_{\mathrm{sis}}\right)$
+        \end{beamercolorbox}
+        \vspace{0.35cm}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 6
+% ---------------------------------------------------------
+\begin{frame}{Amplificatore invertente: curva VTC}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Fit lineare sulla zona lineare}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, height = 1cm, width=5.6cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/curva_vtc_fit_residui.pdf}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Risultati del fit e compatibilità}
+        \vspace{0.2cm}
+        \setbeamercolor{eqbox}{fg=black, bg=tabred!20}
+        \begin{beamercolorbox}[sep=1pt, center, rounded=true]{eqbox}
+            $A_{\mathrm{teo}} = - m = \left(-4.47 \pm 0.03_{\mathrm{cas}} \pm 0.08_{\mathrm{sis}}\right)$
+        \end{beamercolorbox}
+        \vspace{1cm}
+        {\centering
+        \footnotesize
+        \begin{tabular}{l c}
+            \hline
+            \multicolumn{2}{c}{\textbf{Compatibilità}} \\
+            \hline
+            $t_{\mathrm{fit},\mathrm{teo}}$ (vs teoria) & $0.07$ \\
+            $t'_{\mathrm{fit},\mathrm{exp}}$ (vs misura puntuale) & $0.14$ \\
+            $t_q$ (vs $q = 0$) & $0.61$ \\
+            \hline
+        \end{tabular}\par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 7
+% ---------------------------------------------------------
+\begin{frame}{Amplificatore invertente: curva VTC}
+\titolografico{Confronto con la simulazione}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, height = 1cm, width=5.6cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/curva_vtc_confronto_sim.pdf}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \vspace{0.1cm}
+        {\centering
+        \scriptsize
+        \begin{tabular}{c c c c}
+            \hline
+            $V_{\mathrm{in}}\ [\mathrm{V}]$* & $V_{\mathrm{in}}\ \mathrm{sim.}\ [\mathrm{V}]$ & $V_{\mathrm{out}}\ [\mathrm{V}]$* & $V_{\mathrm{out}}\ \mathrm{sim.}\ [\mathrm{V}]$ \\
+            \hline
+            0.212 & 0.211 & 0.93 & 0.95 \\
+            0.99  & 0.99  & 4.40 & 4.43 \\
+            1.76  & 1.75  & 7.68 & 7.86 \\
+            2.54  & 2.53  & 11.4 & 11.3 \\
+            3.26  & 3.25  & 14.4 & 14.6 \\
+            3.92  & 3.91  & 17.8 & 17.5 \\
+            4.24  & 4.23  & 19.0 & 18.9 \\
+            4.84  & 4.82  & 21.8 & 21.6 \\
+            5.52  & 5.50  & 24.8 & 24.6 \\
+            5.85  & 5.83  & 26.4 & 26.1 \\
+            \color{tabred} 6.48 & \color{tabred} 6.46 & \color{tabred} 29.2 & \color{tabred} 28.9 \\
+            \color{tabred} 7.32 & \color{tabred} 7.30 & \color{tabred} 29.4 & \color{tabred} 28.9 \\
+            \color{tabred} 7.84 & \color{tabred} 7.82 & \color{tabred} 29.4 & \color{tabred} 28.9 \\
+            \color{tabred} 10.2 & \color{tabred} 10.2 & \color{tabred} 29.8 & \color{tabred} 28.9 \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.2cm}
+        {\centering
+            \footnotesize
+            $\chi^2/\mathrm{ndf} = 0.67\, \left(\mathrm{ndf}=14, \,p=80.5\%\right)$
+        \par}
+    \end{column}
+\end{columns}
+{\tiny
+    \raggedleft
+    *Gli errori sono gli stessi della tabella slide 5
+\par}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 8
+% ---------------------------------------------------------
+\begin{frame}{Amplificatore invertente: risposta in frequenza}
+\begin{columns}[c, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Misure}
+        {\centering
+        \scriptsize
+        \begin{tabular}{c c c c c}
+            \hline
+            $f$ & $V_{\mathrm{out}}$ & $\sigma_{\mathrm{cas}}(V_{\mathrm{out}})$ & $|A|$ & $\sigma_{\mathrm{cas}}(|A|)$ \\
+    $[\mathrm{kHz}]$ & $[\mathrm{V}]$ & $[\mathrm{V}]$ & $[\mathrm{dB}]$ & $[\mathrm{dB}]$ \\\hline
+            0.1    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            0.2    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            0.4    & 4.56 & 0.06 & 13.0 & 0.1 \\
+            0.7    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            1.4    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            2.7    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            5.2    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            10.0   & 4.60 & 0.06 & 13.1 & 0.1 \\
+            19.3   & 4.60 & 0.06 & 13.1 & 0.1 \\
+            37.3   & 4.60 & 0.06 & 13.1 & 0.1 \\
+            72.0   & 4.56 & 0.06 & 13.0 & 0.1 \\
+            138.9  & 4.48 & 0.06 & 12.9 & 0.1 \\
+            268.3  & 4.12 & 0.06 & 12.1 & 0.2 \\
+            \color{tabred}478.0  & \color{tabred}3.24 & \color{tabred}0.03 & \color{tabred}10.0 & \color{tabred}0.1 \\
+            517.9  & 3.16 & 0.06 & 9.8  & 0.2 \\
+            1000.0 & 1.68 & 0.06 & 4.3  & 0.3 \\
+            \hline
+        \end{tabular}\par}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        {\centering
+        \begin{tabular}{l c}
+            \hline
+            \multicolumn{2}{c}{\textbf{Stima diretta al taglio ($-3\,\mathrm{dB}$)}} \\
+            \hline
+            $V_\mathrm{in}$ & $\left(1.02 \pm 0.01_\mathrm{cas} \pm 0.02_\mathrm{sis}\right)\,\mathrm{V}$ \\
+            \color{tabred} $V_\mathrm{out}$ & \color{tabred} $\left(3.24 \pm 0.03_\mathrm{cas} \pm 0.06_\mathrm{sis}\right)\,\mathrm{V}$ \\
+            $V_\mathrm{max}/\sqrt{2}$ & $\approx 3.25\,\mathrm{V}$ \\
+            $f_{H, \,\mathrm{p}}$ & $\left(480 \pm 10_\mathrm{cas} \pm 30_\mathrm{sis}\right)\,\mathrm{kHz}$ \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.35cm}
+        {
+            Per una stima piu' precisa utilizziamo un fit non lineare:
+            $$\left| H(f) \right| = \frac{A_0}{\sqrt{1+\left( f/f_H \right)^2}} $$        
+        \par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+
+% ---------------------------------------------------------
+% Slide 9
+% ---------------------------------------------------------
+\begin{frame}{Amplificatore invertente: grafico di Bode}
+\begin{columns}[c, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Fit non lineare}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.3, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/bode_modulo_fit_libero_residui.pdf}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        {\centering
+        \scriptsize
+        \begin{tabular}{c c c c c}
+            \hline
+            $f$ & $V_{\mathrm{out}}$ & $\sigma_{\mathrm{cas}}(V_{\mathrm{out}})$ & $|A|$ & $\sigma_{\mathrm{cas}}(|A|)$ \\
+            $[\mathrm{kHz}]$ & $[\mathrm{V}]$ & $[\mathrm{V}]$ & $[\mathrm{dB}]$ & $[\mathrm{dB}]$ \\\hline
+            0.1    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            0.2    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            0.4    & 4.56 & 0.06 & 13.0 & 0.1 \\
+            0.7    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            1.4    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            2.7    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            5.2    & 4.60 & 0.06 & 13.1 & 0.1 \\
+            10.0   & 4.60 & 0.06 & 13.1 & 0.1 \\
+            19.3   & 4.60 & 0.06 & 13.1 & 0.1 \\
+            37.3   & 4.60 & 0.06 & 13.1 & 0.1 \\
+            72.0   & 4.56 & 0.06 & 13.0 & 0.1 \\
+            138.9  & 4.48 & 0.06 & 12.9 & 0.1 \\
+            268.3  & 4.12 & 0.06 & 12.1 & 0.2 \\
+            478.0  & 3.24 & 0.03 & 10.0 & 0.1 \\
+            517.9  & 3.16 & 0.06 & 9.8  & 0.2 \\
+            1000.0 & 1.68 & 0.06 & 4.3  & 0.3 \\
+            \hline
+        \end{tabular}\par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 10
+% ---------------------------------------------------------
+\begin{frame}{Amplificatore invertente: grafico di Bode}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Fit 2 parametri liberi}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=1.4, width = 2.6cm, height=5cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/bode_modulo_fit_libero_residui.pdf}
+            };
+            \only<2>{
+                \spy [tabred, thick] on (6.1, 3.7) in node at (3.2, 3.2);
+            }
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Fit vincolato ($A_0 = 4.47$ da VTC)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=1.4, width = 2.6cm, height=5cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/bode_modulo_fit_vincolato_residui.pdf}
+            };
+            \only<2>{
+                \spy [myblue, thick] on (6.15, 3.7) in node at (3.2, 3.2);
+            }
+        \end{tikzpicture}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 11
+% ---------------------------------------------------------
+\begin{frame}{Amplificatore invertente: confronto fit}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Fit 2 parametri liberi}
+        {\centering
+        \begin{tabular}{l c}
+        \hline
+        \multicolumn{2}{c}{Risultati} \\
+        \hline
+        $\chi^2 / \mathrm{dof}$ & $22.04 / 14 = 1.58$ \\
+        $p$-value & $7.77\%$ \\
+        $A_0$ & $4.53 \pm 0.02_{\mathrm{cas}} \pm 0.12_{\mathrm{sis}}$ \\
+        \rowcolor{tabred!20} $f_H\, [\mathrm{kHz}]$ & $460 \pm 10_{\mathrm{cas}} \pm 10_{\mathrm{sis}}$ \\
+        $t\, \left(\mathrm{fit}\, vs \, f_{H, \, \mathrm{p}}\right)$ & $0.45\, \left( 0.94\, \text{ solo cas.} \right)$ \\
+        \hline
+        \end{tabular}\par}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Fit vincolato ($A_0 = 4.47$ da VTC)}
+        {\centering
+        \begin{tabular}{l c}
+        \hline
+        \multicolumn{2}{c}{Risultati} \\
+        \hline
+        $\chi^2 / \mathrm{dof}$ & $27.68 / 15 = 1.85$ \\
+        $p$-value & $2.36\%$ \\
+        $A_0$ & $4.47$ (da VTC) \\
+        \rowcolor{myblue!20} $f_H\, [\mathrm{kHz}]$ & $472 \pm 9_{\mathrm{cas}} \pm 29_{\mathrm{sis}}$ \\
+        $t\, \left(\mathrm{fit}\, vs\, f_{H, \, \mathrm{p}}\right)$ & $0.13\, \left( 0.34\, \text{ solo cas.} \right)$ \\
+        \hline
+        \end{tabular}\par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 12
+% ---------------------------------------------------------
+\begin{frame}{Amplificatore invertente: confronto con la simulazione}
+\begin{columns}[c, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Grafico di Bode}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2, width=3cm, height=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/bode_modulo_confronto_sim_0pF.pdf}
+            };
+            \only<2>{
+                \spy [tabred, thick] on (6.1, 1.05) in node at (3.2, 3.2);
+            }
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        {\centering
+        \footnotesize
+        \begin{tabular}{l c}
+            \hline
+            \multicolumn{2}{c}{\textbf{Confronto LTspice vs Exp}} \\
+            \hline
+            $A_{0,\mathrm{sim}}$ & $4.48$ ($13.03\,\mathrm{dB}$) \\
+            $A_{0,\mathrm{VTC}}$ & $4.47 \pm 0.03_{\mathrm{cas}} \pm 0.08_{\mathrm{sis}}$ \\
+            \hline
+            $f_{H,\mathrm{sim}}$ & $452.3\,\mathrm{kHz}$ \\
+            $f_{H,\mathrm{exp}}$ & $(480 \pm 10_{\mathrm{cas}} \pm 30_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            \hline
+            $\chi^2 / \mathrm{ndof}$ & $24.97 / 16 = 1.56$ \\
+            $p$-value & $7.04\%$ \\
+            \hline
+        \end{tabular}\par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 13
+% ---------------------------------------------------------
+\begin{frame}{Amplificatore invertente: confronto con la simulazione}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Differenza di fase ($478\,\mathrm{kHz}$)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/waveforms_synced_freq_taglio.pdf}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Confronto stime di taglio e fase}
+        {\centering
+        \footnotesize
+        \begin{tabular}{l c}
+            \hline
+            \multicolumn{2}{c}{\textbf{Sintesi a $478\,\mathrm{kHz}$ (Exp vs 1 polo)}} \\
+            \hline
+            $f_{H,\mathrm{dir}}$ ($-3\,\mathrm{dB}$) & $(478 \pm 9)\,\mathrm{kHz}$ \\
+            $f_H$ (fit vinc.) & $(471 \pm 9_{\mathrm{cas}} \pm 28_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            \hline
+            $V_{\mathrm{pp,in}}$ (Exp / Sim) & $1.05\,\mathrm{V}$ / $1.02\,\mathrm{V}$ \\
+            $V_{\mathrm{pp,out}}$ (Exp / Sim) & $3.23\,\mathrm{V}$ / $3.15\,\mathrm{V}$ \\
+            \hline
+            $\Delta\phi_{\mathrm{exp}}$ & $\approx 110.05^\circ$ ($\Delta t \approx 640\,\mathrm{ns}$) \\
+            $\Delta\phi_{\mathrm{1\,polo}}$ & $\approx 134^\circ$ ($\Delta t \approx 778\,\mathrm{ns}$) \\
+            $\Delta\phi_{\mathrm{extra}}$ & $\approx -23.85^\circ$ \\
+            $f_{p2}$ stimato & $\approx 1.08\,\mathrm{MHz}$ \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.35cm}
+        {\raggedright
+            \footnotesize
+            Il secondo polo potrebbe essere introdotto da una capacita' parassita tra i capi dei pin invertente e non dell'amplificatore, con $C_p\approx 12\,\mathrm{pF}$.
+        \par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 14
+% ---------------------------------------------------------
+\begin{frame}{Risposta in frequenza: modello da 2 poli}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Fit non lineare (3 parametri)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/bode_modulo_fit_2poli_ortogonale_residui.pdf}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Modello a 2 poli}
+        \footnotesize
+        $\left| H(f) \right| = \frac{A_0}{\sqrt{\left({1+\left( f/f_{p1} \right)^2}\right)\left({1+\left( f/f_{p2} \right)^2}\right)}} $
+        \vspace{0.35cm}
+        $= \frac{A_0}{\sqrt{1 + \left(r + \frac{1}{r}\right)\left(\frac{f}{f_0}\right)^2 + \left(\frac{f}{f_0}\right)^4}}$
+        \vspace{0.2cm}
+        {\centering
+        \footnotesize
+        \begin{tabular}{l c}
+            \hline
+            \multicolumn{2}{c}{\textbf{Fit 2 poli ($A_0, f_0, r$)}} \\
+            \hline
+            $\chi^2 / \mathrm{dof}$ & $1.73 / 13 = 0.13$ \\
+            $A_0$ & $4.51 \pm 0.02_{\mathrm{cas}} \pm 0.12_{\mathrm{sis}}$ \\
+            $f_0\ [\mathrm{kHz}]$ & $762 \pm 47_{\mathrm{cas}} \pm 14_{\mathrm{sis}}$ \\
+            $r$ & $1.3 \pm 0.9_{\mathrm{cas}} \pm 0.4_{\mathrm{sis}}$ \\
+            \rowcolor{tabred!20}$f_{p1}\ [\mathrm{kHz}]$ & $658 \pm 230_{\mathrm{cas}} \pm 89_{\mathrm{sis}}$ \\
+            \rowcolor{tabred!20}$f_{p2}\ [\mathrm{kHz}]$ & $883 \pm 309_{\mathrm{cas}} \pm 154_{\mathrm{sis}}$ \\
+            \hline
+            $f_{-3\,\mathrm{dB}}\ [\mathrm{kHz}]$ & $483 \pm 12_{\mathrm{sis}}$ ($478$ atteso) \\
+            $\Delta\phi_{\mathrm{prev}}$ ($478\,\mathrm{kHz}$) & $115.6^\circ$ (exp: $110.1^\circ$) \\
+            \hline
+        \end{tabular}\par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 15
+% ---------------------------------------------------------
+\begin{frame}{Amplificatore invertente: capacita' parassita}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Sweep $C_p$ a $478\,\mathrm{kHz}$ ($0\mathrm{-}30\,\mathrm{pF}$)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/sweep_cp_amplificazione_478kHz.pdf}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Modello a 2 poli}
+        {\centering
+        \begin{tikzpicture}
+            \clip (2.55, 1) rectangle (4.5, 2.85);
+            \node[anchor=south west, inner sep=0] at (0,0) {
+                \includegraphics[width=7cm]{IMMAGINI/circuito_amplificatore_invertente.pdf}
+            };
+        \end{tikzpicture}\par}
+        \vspace{0.35cm}
+        {\raggedright
+            \footnotesize
+            La capacita' parassita introduce anche un aumento dell'amplificazione in corrispondenza della frequenza di taglio, che non corrisponde alle misure.
+        \par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 16
+% ---------------------------------------------------------
+\begin{frame}{Amplificatore invertente: conclusioni}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.54\textwidth}
+        \titolografico{Riepilogo stime}
+        {\centering
+        \footnotesize
+        \renewcommand{\arraystretch}{1.12}
+        \setlength{\tabcolsep}{3pt}
+        \begin{tabular}{l c}
+            \hline
+            \textbf{Grandezza / Metodo} & \textbf{Stima} \\
+            \hline
+            $A_0$ teorico ($-R_F/R_1$) & $-4.480 \pm 0.001$ \\
+            $A_0$ puntuale ($1\,\mathrm{kHz}$) & $-4.50 \pm 0.05_{\mathrm{cas}} \pm 0.12_{\mathrm{sis}}$ \\
+            \rowcolor{tabred!20} $\mathbf{A_0}$ \textbf{fit VTC ($\star$)} & $\mathbf{-4.47 \pm 0.03_{\mathrm{cas}} \pm 0.08_{\mathrm{sis}}}$ \\
+            $A_0$ fit Bode libero & $-4.53 \pm 0.02_{\mathrm{cas}} \pm 0.12_{\mathrm{sis}}$ \\
+            \hline
+            \rowcolor{tabred!20} $\mathbf{V_{\mathrm{sat}}}$ \textbf{curva VTC ($\star$)} & $\mathbf{(29.2 \pm 0.3_{\mathrm{cas}} \pm 0.5_{\mathrm{sis}})\,\mathrm{V}}$ \\
+            \hline
+            $f_H$ soglia diretta ($-3\,\mathrm{dB}$) & $(480 \pm 10_{\mathrm{cas}} \pm 30_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            $f_H$ fit Bode libero & $(460 \pm 10_{\mathrm{cas}} \pm 10_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            \rowcolor{myblue!20} $\mathbf{f_H}$ \textbf{fit vinc. ($A_0$ VTC) ($\star$)} & $\mathbf{(472 \pm 9_{\mathrm{cas}} \pm 29_{\mathrm{sis}})\,\mathrm{kHz}}$ \\
+            $f_H$ sim. LTspice ($C_p=0$) & $452.3\,\mathrm{kHz}$ \\
+            \hline
+        \end{tabular}\par}
+        {\raggedright
+            \tiny $\star$ = riferimento adottato
+        }
+    \end{column}
+    \hspace{0.02\textwidth}
+    \begin{column}{0.44\textwidth}
+        \titolografico{Sintesi fisica del comportamento}
+        \vspace{0.2cm}
+        {\footnotesize
+        \textbf{1. Guadagno e saturazione}\par
+        Fit lineare su VTC migliore ($\chi^2/\mathrm{ndf}=0.47$, $p=87.6\%$), in accordo con la teoria ($t=0.07$) fino a $V_{\mathrm{sat}} \approx 29.2\,\mathrm{V}_{\mathrm{pp}}$.\par
+        \vspace{0.25cm}
+        \textbf{2. Banda passante (1 polo)}\par
+        Fit vincolato ad $A_0$ da VTC evita l'overfitting dei 2 poli ($\chi^2/\mathrm{dof}=0.33$); $f_H = 472\,\mathrm{kHz}$ coerente con soglia diretta ($t=0.13$).\par
+        \vspace{0.25cm}
+        \textbf{3. Fase a $478\,\mathrm{kHz}$}\par
+        $\Delta\phi_{\mathrm{extra}} \approx -23.9^\circ$ non spiegabile da un singolo $C_p$ (che altera il modulo): indica possibili poli interni e/o parassiti distribuiti.\par
+        }
+    \end{column}
+\end{columns}
+\end{frame}
+
+
+
+
+
+
+
+
+
+
+
+\begin{frame}{Catena elettronica}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Schema circuitale}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{7}{6}{IMMAGINI/circuito_amplificatore_invertente.pdf}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Componenti e stima a priori}
+        {\centering
+        \vspace{0.25cm}
+        \footnotesize
+        \begin{tabular}{l c}
+            \hline
+            \textbf{Componente} & \textbf{Valore} \\
+            \hline
+            $R_1$ & $\left(14.997\pm 0.007\right)\,\mathrm{k}\Omega$ \\
+            $R_F$ & $\left(67.19\pm 0.03\right)\,\mathrm{k}\Omega$ \\
+            $V^-$ & $\left(14.940\pm 0.005\right)\,\mathrm{V}$ \\
+            $V^+$ & $\left(14.938\pm 0.005\right)\,\mathrm{V}$ \\
+            $R_G$ & $\approx 50\,\Omega$ \\
+            $C_{cavo}$ & $\approx 100\, \mathrm{pF}$ \\
+            $C_{s\, 1/2}$ & $\approx 0.1\, \mu\mathrm{F}$ \\
+            $C_{sonda\, 1/2}$ & $\approx 12\, \mathrm{pF}$ \\
+            $R_{sonda\, 1/2}$ & $\approx 1\, \mathrm{M}\Omega$ \\
+            \hline
+        \end{tabular}\par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 1: Preamplificatore di carica - Scarica e LTspice
+% ---------------------------------------------------------
+\begin{frame}{Preamplificatore di carica: risposta all'impulso}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Confronto con LTspice e fit coda}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{6.7}{5.7}{IMMAGINI/preamp_fit_tau_polo.png}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Caratteristiche principali}
+        {\centering
+        \scriptsize
+        \setlength{\tabcolsep}{3.5pt}
+        \renewcommand{\arraystretch}{1.15}
+        \begin{tabular}{l c c}
+            \hline
+            \textbf{Grandezza} & \textbf{Sperimentale} & \textbf{LTspice} \\
+            \hline
+            $m\ [\mathrm{mV/pC}]$ & $5.23 \pm 0.03_{\mathrm{cas}} \pm 0.06_{\mathrm{sis}}$ ($\pm 0.07_{\mathrm{tot}}$) & $5.32 \pm 0.03$ \\
+            $q\ [\mathrm{mV}]$ & $7.5 \pm 1.8_{\mathrm{cas}} \pm 3.9_{\mathrm{sis}}$ ($\pm 4.3_{\mathrm{tot}}$) & $45.9 \pm 1.8$ \\
+            $C_f\ [\mathrm{pF}]$ & $191.2 \pm 1.0_{\mathrm{cas}} \pm 2.2_{\mathrm{sis}}$ ($\pm 2.4_{\mathrm{tot}}$) & $187.9$ \\
+            $\chi^2/\mathrm{dof}$ & $3.08/8 = 0.39$ ($p = 92.9\%$) & --- \\
+            $\mathrm{RMS}(\mathrm{Exp}-\mathrm{Sim})\ [\mathrm{mV}]$ & $47.4$ ($\max = 52.7$) & --- \\
+            \hline
+        \end{tabular}
+        \vspace{0.3cm}
+        \setbeamercolor{eqbox}{fg=black, bg=tabred!20}
+        \begin{beamercolorbox}[sep=2pt, center, rounded=true]{eqbox}
+            \scriptsize $\tau_{\mathrm{nom}} = R_f C_{\mathrm{pre}} = 148.53\,\mu\mathrm{s} \quad (f_{p,\mathrm{nom}} = 1.072\,\mathrm{kHz})$
+        \end{beamercolorbox}
+        \vspace{0.25cm}
+        {\raggedright \footnotesize
+            Ottimo accordo tra costante di scarica sperimentale e valore nominale ($t = 1.9$); residuo medio $\Delta V_{\mathrm{out}} \approx +6.8\,\mathrm{mV}$ dovuto all'offset di baseline.
+        \par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 2: Preamplificatore di carica - Linearità e Bode
+% ---------------------------------------------------------
+\begin{frame}{Preamplificatore di carica: linearità e Bode}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Linearità ($V_{\mathrm{max,pre}}$ vs $Q_{\mathrm{in}}$)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{6.9}{5.8}{IMMAGINI/linearita_preamplificatore_fit_residui.png}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Risposta in frequenza (1 polo)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{6.9}{5.8}{IMMAGINI/preamplificatore_bode_1polo_residui.png}
+            };
+        \end{tikzpicture}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 3: Preamplificatore - Tabella sintesi
+% ---------------------------------------------------------
+\begin{frame}{Preamplificatore di carica: sintesi quantitativa}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.53\textwidth}
+        \titolografico{Risultati fit lineare e Bode}
+        {\centering
+        \scriptsize
+        \setlength{\tabcolsep}{4pt}
+        \renewcommand{\arraystretch}{1.15}
+        \begin{tabular}{l c}
+            \hline
+            \multicolumn{2}{c}{\textbf{Linearità ($N = 10$, $Q_{\mathrm{in}} \in [30, 167]\,\mathrm{pC}$)}} \\
+            \hline
+            $\chi^2/\mathrm{dof}$ & $3.08 / 8 = 0.39$ ($p = 92.9\%$) \\
+            $m$ & $(5.23 \pm 0.03_{\mathrm{cas}} \pm 0.06_{\mathrm{sis}})\,\mathrm{mV/pC}$ \\
+            $q$ & $(7 \pm 2_{\mathrm{cas}} \pm 4_{\mathrm{sis}})\,\mathrm{mV}$ \\
+            $C_f = 1/m$ & $(191 \pm 1_{\mathrm{cas}} \pm 2_{\mathrm{sis}})\,\mathrm{pF}$ \\
+            \hline
+            \multicolumn{2}{c}{\textbf{Bode 1 polo ($N = 14$, $10\,\mathrm{Hz}\text{--}1\,\mathrm{MHz}$)}} \\
+            \hline
+            $\chi^2/\mathrm{dof}$ & $6.82 / 12 = 0.57$ \\
+            $A_0$ & $12.14 \pm 0.08_{\mathrm{cas}} \pm 0.33_{\mathrm{sis}}$ ($21.69\,\mathrm{dB}$) \\
+            \rowcolor{myblue!20} $f_t$ & $(1.075 \pm 0.011_{\mathrm{cas}} \pm 0.024_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            $C_f = \tau_f / R_f$ & $(179 \pm 2_{\mathrm{cas}} \pm 4_{\mathrm{sis}})\,\mathrm{pF}$ \\
+            \hline
+        \end{tabular}\par}
+    \end{column}
+    \hspace{0.03\textwidth}
+    \begin{column}{0.44\textwidth}
+        \titolografico{Osservazioni fisiche}
+        \vspace{0.15cm}
+        {\footnotesize
+        \textbf{1. Capacità di reazione $C_f$}\par
+        Dal taglio in frequenza si ricava $C_f = 179.4\,\mathrm{pF}$, in pieno accordo con il valore nominale ($180\,\mathrm{pF}$); la pendenza impulso sottostima leggermente il guadagno per l'effetto della salita finita ($t_r \approx 4\,\mu\mathrm{s}$).\par
+        \vspace{0.25cm}
+        \textbf{2. Validità del modello a 1 polo}\par
+        Il comportamento resta a singolo polo su 5 decadi fino a $300\,\mathrm{kHz}$; solo a $1\,\mathrm{MHz}$ compare un lieve scostamento ($+1.4\,\mathrm{dB}$) dovuto al prodotto guadagno-banda dell'op-amp.\par
+        }
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 4: Formatore CR-RC - Risposta in frequenza e 2 poli
+% ---------------------------------------------------------
+\begin{frame}{Formatore CR-RC: risposta in frequenza}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.46\textwidth}
+        \titolografico{Bode modulo ($0.2\text{--}500\,\mathrm{kHz}$)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{6.7}{5.7}{IMMAGINI/shaper_bode_2poli_f1_f2_residui.png}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.02\textwidth}
+    \begin{column}{0.52\textwidth}
+        \titolografico{Fit a 2 poli (MC $N = 3000$, $\pm 3.2\%$)}
+        {\centering
+        \scriptsize
+        \setlength{\tabcolsep}{4pt}
+        \renewcommand{\arraystretch}{1.15}
+        \begin{tabular}{l c}
+            \hline
+            \textbf{Parametro} & \textbf{Stima (cas $\oplus$ sis)} \\
+            \hline
+            $\chi^2/\mathrm{dof}$ & $3.00 / 7 = 0.43$ \\
+            \rowcolor{tabred!20} $G_{\mathrm{max}}$ & $0.4675 \pm 0.0047_{\mathrm{cas}} \pm 0.0111_{\mathrm{sis}}$ ($-6.60\,\mathrm{dB}$) \\
+            $f_1$ & $(9.79 \pm 0.69_{\mathrm{cas}} \pm 1.26_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            $f_2$ & $(15.40 \pm 1.04_{\mathrm{cas}} \pm 1.77_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            \rowcolor{myblue!20} $f_0 = \sqrt{f_1 f_2}$ & $(12.28 \pm 0.09_{\mathrm{cas}} \pm 0.08_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            $r = f_2/f_1$ & $1.57 \pm 0.22_{\mathrm{cas}} \pm 0.35_{\mathrm{sis}}$ \\
+            $f_{-3\,\mathrm{dB}}$ & $(7.67 \pm 0.40_{\mathrm{cas}} \pm 0.73_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.25cm}
+        {\raggedright \footnotesize
+            La riparametrizzazione $(f_0, r)$ riduce fortemente la correlazione tra i parametri di taglio ($\rho(f_0, r) = -0.171$ contro $\rho(f_1, f_2) = -0.976$).
+        \par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 5: Formatore CR-RC - Compensazione Pole-Zero
+% ---------------------------------------------------------
+\begin{frame}{Formatore CR-RC: compensazione pole-zero ($R_{\mathrm{pz}}$)}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.45\textwidth}
+        \titolografico{Impulso compensato vs undershoot}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{6.5}{5.2}{IMMAGINI/shaper_comp_vs_undershoot_T5us.png}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.02\textwidth}
+    \begin{column}{0.53\textwidth}
+        \titolografico{Confronto Exp vs LTspice ($T=5\,\mu\mathrm{s}$)}
+        {\centering
+        \scriptsize
+        \setlength{\tabcolsep}{3pt}
+        \renewcommand{\arraystretch}{1.15}
+        \begin{tabular}{l c c}
+            \hline
+            \textbf{Grandezza} & \textbf{Sperimentale} & \textbf{LTspice} \\
+            \hline
+            $b_0\ [\mathrm{mV}]$ & $+10.49 \pm 0.02$ & $+6.025 \pm 0.003$ \\
+            \rowcolor{tabred!20} $\Delta V_{\mathrm{out}}\ [\mathrm{mV}]$ & $132.5 \pm 0.1_{\mathrm{cas}} \pm 2.4_{\mathrm{sis}}$ & $138.48 \pm 0.02$ \\
+            $t_{50\%,\mathrm{CH1}}\ [\mu\mathrm{s}]$ & $25.65 \pm 0.03$ & $25.649 \pm 0.003$ \\
+            $\Delta t_{\mathrm{picco}}\ [\mu\mathrm{s}]$ & $15.30 \pm 0.04$ & $15.566 \pm 0.005$ \\
+            \rowcolor{myblue!20} $|dV_{\mathrm{out}}/dV_{\mathrm{in}}|$ & $0.1303 \pm 0.0002_{\mathrm{cas}} \pm 0.0034_{\mathrm{sis}}$ & $0.1361 \pm 0.0001$ \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.2cm}
+        \setbeamercolor{eqbox}{fg=black, bg=tabred!20}
+        \begin{beamercolorbox}[sep=2pt, center, rounded=true]{eqbox}
+            \scriptsize $R_{\mathrm{pz}} C_{\mathrm{sh}1} \approx \tau_f \quad \Longrightarrow \quad \text{coda pulita senza undershoot}$
+        \end{beamercolorbox}
+        \vspace{0.2cm}
+        {\raggedright \footnotesize
+            Senza $R_{\mathrm{pz}}$ compare un undershoot negativo prolungato; con $R_{\mathrm{pz}} = 968.5\,\mathrm{k}\Omega$ lo zero compensa il polo del preamplificatore ($\tau_f \approx 148.2\,\mu\mathrm{s}$).
+        \par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 6: Stadio Finale (No Bias) - Risposta impulsiva
+% ---------------------------------------------------------
+\begin{frame}{Stadio finale (No Bias): risposta impulsiva}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.45\textwidth}
+        \titolografico{Confronto Exp vs LTspice}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{6.5}{5.6}{IMMAGINI/catena_no_bias_tutto_T10us.png}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.02\textwidth}
+    \begin{column}{0.53\textwidth}
+        \titolografico{Parametri ($C_{\mathrm{sh}}=152\,\mathrm{pF}$, $R_{\mathrm{pz}}=968.5\,\mathrm{k}\Omega$)}
+        {\centering
+        \scriptsize
+        \setlength{\tabcolsep}{3pt}
+        \renewcommand{\arraystretch}{1.14}
+        \begin{tabular}{l c c}
+            \hline
+            \textbf{Grandezza} & \textbf{Sperimentale} & \textbf{LTspice} \\
+            \hline
+            $V_{\mathrm{base}}\ [\mathrm{mV}]$ & $+100.0 \pm 4.0$ & $+99.21 \pm 0.09$ \\
+            \rowcolor{tabred!20} $\Delta V_{\mathrm{out}}\ [\mathrm{mV}]$ & $2865 \pm 4_{\mathrm{cas}} \pm 53_{\mathrm{sis}}$ & $3140.6 \pm 0.1$ \\
+            $t_{\mathrm{peak}}\ [\mu\mathrm{s}]$ & $41.45 \pm 0.03$ & $40.647 \pm 0.001$ \\
+            $t_{\mathrm{salita}}\ [\mu\mathrm{s}]$ & $10.03$ & $9.83$ \\
+            $\mathrm{FWHM}\ [\mu\mathrm{s}]$ & $31.33$ & $29.41$ \\
+            Undershoot & $0.00\,\mathrm{mV}$ & $0.00\,\mathrm{mV}$ \\
+            \rowcolor{myblue!20} $|dV_{\mathrm{out}}/dV_{\mathrm{in}}|$ & $2.820 \pm 0.004_{\mathrm{cas}} \pm 0.074_{\mathrm{sis}}$ & $3.082 \pm 0.001$ \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.2cm}
+        {\raggedright \footnotesize
+            Compensazione pole-zero efficace (undershoot nullo). L'ampiezza sperimentale è inferiore dell'$8.8\%$ rispetto a LTspice per le tolleranze parassite e il carico delle sonde.
+        \par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 7: Stadio Finale (No Bias) - Linearità e Bode
+% ---------------------------------------------------------
+\begin{frame}{Stadio finale (No Bias): linearità e Bode}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Linearità ($N = 12/13$)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{6.9}{5.8}{IMMAGINI/linearita_catena_no_bias_fit_residui.png}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Grafico di Bode (fit 2 poli)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{6.9}{5.8}{IMMAGINI/catena_bode_modulo_2poli_ortogonale_no_bias_residui.png}
+            };
+        \end{tikzpicture}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 8: Stadio Finale (con Bias) - Risposta impulsiva
+% ---------------------------------------------------------
+\begin{frame}{Stadio finale con Bias: risposta impulsiva}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.45\textwidth}
+        \titolografico{Confronto Exp vs LTspice}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{6.5}{5.6}{IMMAGINI/catena_tutto_T5us.png}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.02\textwidth}
+    \begin{column}{0.53\textwidth}
+        \titolografico{Baseline e dinamica utile}
+        {\centering
+        \scriptsize
+        \setlength{\tabcolsep}{3pt}
+        \renewcommand{\arraystretch}{1.14}
+        \begin{tabular}{l c c}
+            \hline
+            \textbf{Grandezza} & \textbf{Sperimentale} & \textbf{LTspice} \\
+            \hline
+            \rowcolor{tabred!20} $V_{\mathrm{base}}\ [\mathrm{mV}]$ & $-851.5 \pm 2.8$ & $-836.9 \pm 0.2$ \\
+            $V_{\mathrm{peak,ass}}\ [\mathrm{mV}]$ & $+82.98 \pm 0.11$ & $+175.00 \pm 0.01$ \\
+            \rowcolor{myblue!20} $\Delta V_{\mathrm{out}}\ [\mathrm{mV}]$ & $934.4 \pm 2.8_{\mathrm{cas}} \pm 17.3_{\mathrm{sis}}$ & $1011.9 \pm 0.2$ \\
+            $t_{\mathrm{peak}}\ [\mu\mathrm{s}]$ & $19.95 \pm 0.02$ & $19.555 \pm 0.001$ \\
+            $t_{\mathrm{salita}}\ [\mu\mathrm{s}]$ & $7.94$ & $7.73$ \\
+            $\mathrm{FWHM}\ [\mu\mathrm{s}]$ & $30.72$ & $29.02$ \\
+            $|dV_{\mathrm{out}}/dV_{\mathrm{in}}|$ & $0.924 \pm 0.003_{\mathrm{cas}} \pm 0.024_{\mathrm{sis}}$ & $0.998 \pm 0.001$ \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.2cm}
+        {\raggedright \footnotesize
+            La polarizzazione sposta la baseline a $\approx -852\,\mathrm{mV}$ e riduce il guadagno impulsivo ($0.924$ vs $2.820$ senza bias), ampliando la soglia di carica gestibile senza saturazione.
+        \par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 9: Stadio Finale - Confronto diretto No Bias vs Bias
+% ---------------------------------------------------------
+\begin{frame}{Stadio finale: No Bias vs Bias a confronto}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.56\textwidth}
+        \titolografico{Parametri principali a confronto}
+        {\centering
+        \scriptsize
+        \setlength{\tabcolsep}{3pt}
+        \renewcommand{\arraystretch}{1.14}
+        \begin{tabular}{l c c}
+            \hline
+            \textbf{Grandezza} & \textbf{No Bias} & \textbf{Con Bias} \\
+            \hline
+            $V_{\mathrm{base}}\ [\mathrm{mV}]$ & $+100.0 \pm 4.0$ & $-851.5 \pm 2.8$ \\
+            $\Delta V_{\mathrm{out}}$ ($T=5\,\mu\mathrm{s}$) $[\mathrm{mV}]$ & $2865 \pm 53$ & $934 \pm 17$ \\
+            $t_{\mathrm{peak}}\ [\mu\mathrm{s}]$ & $41.45 \pm 0.03$ & $19.95 \pm 0.02$ \\
+            $t_{\mathrm{salita}}$ / $\mathrm{FWHM}\ [\mu\mathrm{s}]$ & $10.03$ / $31.33$ & $7.94$ / $30.72$ \\
+            \hline
+            $m$ ($T$ var.) $[\mathrm{mV/pC}]$ & $18.99 \pm 0.35_{\mathrm{tot}}$ & $12.19 \pm 0.23_{\mathrm{tot}}$ \\
+            $m$ ($V_{\mathrm{in}}$ var.) $[\mathrm{mV/pC}]$ & --- & $12.41 \pm 0.24_{\mathrm{tot}}$ \\
+            \hline
+            $A_0$ (Bode 2 poli) & $10.24 \pm 0.27_{\mathrm{tot}}$ & $6.44 \pm 0.17_{\mathrm{tot}}$ \\
+            $f_0 = \sqrt{f_1 f_2}\ [\mathrm{kHz}]$ & $12.11 \pm 0.16_{\mathrm{tot}}$ & $12.78 \pm 0.17_{\mathrm{tot}}$ \\
+            $r = f_2/f_1$ & $1.34 \pm 0.39_{\mathrm{tot}}$ & $1.85 \pm 0.20_{\mathrm{tot}}$ \\
+            \rowcolor{myblue!20} $f_{-3\,\mathrm{dB}}\ [\mathrm{kHz}]$ & $7.68 \pm 0.26_{\mathrm{tot}}$ & $7.70 \pm 0.14_{\mathrm{tot}}$ \\
+            \hline
+        \end{tabular}\par}
+    \end{column}
+    \hspace{0.02\textwidth}
+    \begin{column}{0.42\textwidth}
+        \titolografico{Ruolo fisico della rete di bias}
+        \vspace{0.15cm}
+        {\footnotesize
+        \textbf{1. Invarianza della banda passante}\par
+        La frequenza di taglio a $-3\,\mathrm{dB}$ resta attorno a $7.7\,\mathrm{kHz}$ in entrambi i casi (compatibile con $7.49\,\mathrm{kHz}$ attesi).\par
+        \vspace{0.25cm}
+        \textbf{2. Trade-off sensibilità vs dinamica}\par
+        Il bias riduce la pendenza $m$ da $\approx 19.0$ a $\approx 12.2\text{--}12.4\,\mathrm{mV/pC}$ ma aumenta la linearità ($\chi^2/\mathrm{dof} = 0.33$ a $T=4\,\mu\mathrm{s}$) e sposta il margine di escursione.\par
+        }
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 10: Stadio Finale (con Bias) - Doppia verifica di linearità
+% ---------------------------------------------------------
+\begin{frame}{Stadio finale con Bias: linearità vs deficit balistico}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{Durata $T$ variabile ($N = 11/17$)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{6.9}{5.8}{IMMAGINI/linearita_catena_bias_fit_residui.png}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{$V_{\mathrm{in}}$ variabile ($T = 4\,\mu\mathrm{s}$, $N = 8/8$)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{6.9}{5.8}{IMMAGINI/linearita_catena_bias_4us_fit_residui.png}
+            };
+        \end{tikzpicture}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 11: Stadio Finale - Effetto balistico e regime asintotico
+% ---------------------------------------------------------
+\begin{frame}{Stadio finale: effetto balistico a $T$ variabile}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.53\textwidth}
+        \titolografico{Confronto tra le scansioni di carica}
+        {\centering
+        \scriptsize
+        \setlength{\tabcolsep}{3.5pt}
+        \renewcommand{\arraystretch}{1.15}
+        \begin{tabular}{l c}
+            \hline
+            \textbf{Scansione} & \textbf{Pendenza $m\ [\mathrm{mV/pC}]$} \\
+            \hline
+            No Bias ($T$ var., $N=12/13$) & $18.99 \pm 0.06_{\mathrm{cas}} \pm 0.35_{\mathrm{sis}}$ \\
+            Bias ($T$ var., $N=11/17$) & $12.19 \pm 0.04_{\mathrm{cas}} \pm 0.23_{\mathrm{sis}}$ \\
+            \rowcolor{myblue!20} Bias ($V_{\mathrm{in}}$ var., $4\,\mu\mathrm{s}$, $N=8/8$) & $12.41 \pm 0.06_{\mathrm{cas}} \pm 0.23_{\mathrm{sis}}$ \\
+            \hline
+            Differenza $t_m$ ($T$ vs $V_{\mathrm{in}}$) & $2.17$ \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.3cm}
+        \setbeamercolor{eqbox}{fg=black, bg=tabred!20}
+        \begin{beamercolorbox}[sep=2pt, center, rounded=true]{eqbox}
+            \scriptsize $T \gtrsim \tau_{\mathrm{sh}} \quad \Longrightarrow \quad \text{deficit balistico (perdita di picco)}$
+        \end{beamercolorbox}
+    \end{column}
+    \hspace{0.03\textwidth}
+    \begin{column}{0.44\textwidth}
+        \titolografico{Interpretazione fisica dei punti esclusi}
+        \vspace{0.15cm}
+        {\footnotesize
+        \textbf{1. Impulso impulsivo vs impulso lungo}\par
+        Variando $Q_{\mathrm{in}}$ tramite la durata $T$ dell'impulso di ingresso, quando $T$ diventa confrontabile con la costante di formatura il segnale inizia a scaricarsi durante l'integrazione.\par
+        \vspace{0.25cm}
+        \textbf{2. Verifica a $T$ fissato ($4\,\mu\mathrm{s}$)}\par
+        Variando l'ampiezza $V_{\mathrm{in}}$ a durata costante ($T = 4\,\mu\mathrm{s}$), tutti gli $8$ punti fino a $Q_{\mathrm{in}} \le 900\,\mathrm{pC}$ restano lineari ($\chi^2/\mathrm{dof} = 0.33$, $p = 92.2\%$), confermando che il piegamento a $T$ grandi è un effetto balistico e non una non-linearità intrinseca.\par
+        }
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 12: Stadio Finale - Bode con Bias
+% ---------------------------------------------------------
+\begin{frame}{Stadio finale con Bias: risposta in frequenza}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.46\textwidth}
+        \titolografico{Grafico di Bode con Bias ($N = 18$)}
+        \centering
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{6.7}{5.7}{IMMAGINI/catena_bode_modulo_2poli_ortogonale_bias_residui.png}
+            };
+        \end{tikzpicture}
+    \end{column}
+    \hspace{0.02\textwidth}
+    \begin{column}{0.52\textwidth}
+        \titolografico{Parametri estratti (2 poli ortogonale)}
+        {\centering
+        \scriptsize
+        \setlength{\tabcolsep}{4pt}
+        \renewcommand{\arraystretch}{1.15}
+        \begin{tabular}{l c}
+            \hline
+            \textbf{Parametro} & \textbf{Stima (cas $\oplus$ sis)} \\
+            \hline
+            $\chi^2/\mathrm{dof}$ & $0.374$ \\
+            \rowcolor{tabred!20} $A_0$ & $6.437 \pm 0.038_{\mathrm{cas}} \pm 0.169_{\mathrm{sis}}$ ($16.17\,\mathrm{dB}$) \\
+            $f_0 = \sqrt{f_1 f_2}$ & $(12.78 \pm 0.10_{\mathrm{cas}} \pm 0.14_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            $r = f_2/f_1$ & $1.852 \pm 0.165_{\mathrm{cas}} \pm 0.116_{\mathrm{sis}}$ \\
+            $f_1$ & $(9.39 \pm 0.40_{\mathrm{cas}} \pm 0.19_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            $f_2$ & $(17.40 \pm 0.83_{\mathrm{cas}} \pm 0.74_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            \rowcolor{myblue!20} $f_{-3\,\mathrm{dB}}$ & $(7.70 \pm 0.14_{\mathrm{cas}} \pm 0.02_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.25cm}
+        {\raggedright \footnotesize
+            Buon accordo con la simulazione fino a qualche centinaio di $\mathrm{kHz}$; a $1\,\mathrm{MHz}$ emergono scostamenti legati ai poli parassiti di alta frequenza.
+        \par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% Slide 13: Conclusioni sulla catena e sullo stadio finale
+% ---------------------------------------------------------
+\begin{frame}{Conclusioni sulla catena elettronica e stadio finale}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.55\textwidth}
+        \titolografico{Riepilogo stime adottate}
+        {\centering
+        \scriptsize
+        \renewcommand{\arraystretch}{1.14}
+        \setlength{\tabcolsep}{2.5pt}
+        \begin{tabular}{l c}
+            \hline
+            \textbf{Stadio / Grandezza} & \textbf{Stima sperimentale} \\
+            \hline
+            $\tau_f$ preamplificatore ($\star$) & $(148.18 \pm 0.18)\,\mu\mathrm{s}$ ($f_t = 1.075\,\mathrm{kHz}$) \\
+            $f_0$ formatore CR-RC & $(12.28 \pm 0.09_{\mathrm{cas}} \pm 0.08_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            \hline
+            $A_0$ finale No Bias ($\star$) & $10.24 \pm 0.07_{\mathrm{cas}} \pm 0.26_{\mathrm{sis}}$ ($20.20\,\mathrm{dB}$) \\
+            \rowcolor{tabred!20} $\mathbf{m}$ \textbf{No Bias ($\star$)} & $\mathbf{(18.99 \pm 0.06_{\mathrm{cas}} \pm 0.35_{\mathrm{sis}})\,\mathrm{mV/pC}}$ \\
+            \hline
+            $A_0$ finale con Bias ($\star$) & $6.44 \pm 0.04_{\mathrm{cas}} \pm 0.17_{\mathrm{sis}}$ ($16.17\,\mathrm{dB}$) \\
+            \rowcolor{tabred!20} $\mathbf{m}$ \textbf{con Bias ($4\,\mu\mathrm{s}$) ($\star$)} & $\mathbf{(12.41 \pm 0.06_{\mathrm{cas}} \pm 0.23_{\mathrm{sis}})\,\mathrm{mV/pC}}$ \\
+            \rowcolor{myblue!20} $\mathbf{f_{-3\,\mathrm{dB}}}$ \textbf{catena ($\star$)} & $\mathbf{(7.70 \pm 0.14_{\mathrm{cas}} \pm 0.02_{\mathrm{sis}})\,\mathrm{kHz}}$ \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.1cm}
+        {\raggedright
+            \tiny $\star$ = riferimento adottato ($\chi^2/\mathrm{dof} = 0.33\text{--}0.37$ nei fit vincolati/ottimali)
+        }
+    \end{column}
+    \hspace{0.02\textwidth}
+    \begin{column}{0.43\textwidth}
+        \titolografico{Sintesi fisica dello stadio finale}
+        \vspace{0.15cm}
+        {\footnotesize
+        \textbf{1. Compensazione e guadagno}\par
+        L'intera catena preserva l'invarianza della banda passante ($f_{-3\,\mathrm{dB}} \approx 7.7\,\mathrm{kHz}$ in entrambe le configurazioni, vs $7.49\,\mathrm{kHz}$ teorici) e annulla l'undershoot tramite $R_{\mathrm{pz}}$.\par
+        \vspace{0.2cm}
+        \textbf{2. Effetto del Bias sulla dinamica}\par
+        La polarizzazione porta la baseline a $-852\,\mathrm{mV}$ e riduce la pendenza carica-tensione ($12.4$ vs $19.0\,\mathrm{mV/pC}$), evitando la saturazione positiva fino a $Q_{\mathrm{in}} \approx 600\,\mathrm{pC}$ ($V_{\mathrm{out}} \approx 7.5\,\mathrm{V}$).\par
+        \vspace{0.2cm}
+        \textbf{3. Deficit balistico a $T$ lunghi}\par
+        A $T > 10\,\mu\mathrm{s}$ la durata dell'impulso diventa confrontabile con il tempo di formatura ($\tau_{\mathrm{sh}} \approx 12.3\,\mu\mathrm{s}$), introducendo una perdita balistica che spiega la deviazione dalla retta a grandi $Q_{\mathrm{in}}$.\par
+        }
+    \end{column}
+\end{columns}
+\end{frame}
+\end{document}

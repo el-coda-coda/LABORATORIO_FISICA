@@ -19,7 +19,7 @@ RUN_LTSIM = True
 T_MAX_FIT_US = 11.5  # Soglia temporale per includere/escludere punti (se presente T_us)
 M_P0 = 5.23e-3       # [V/pC] stima iniziale pendenza
 
-N_MC = 3000
+N_MC = 5000
 DELTA_SCALE_MAX = 0.032  # ±3.2% sulle portate verticali V/div
 RNG_SEED = 42
 # ===================================================================

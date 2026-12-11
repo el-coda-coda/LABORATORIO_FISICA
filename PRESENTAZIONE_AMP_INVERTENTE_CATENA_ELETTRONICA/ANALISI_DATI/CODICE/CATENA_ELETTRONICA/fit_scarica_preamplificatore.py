@@ -10,10 +10,10 @@ from componenti_catena import get_component_params
 from metrologia_catena import (
     DEFAULT_NOISE_DIR,
     carica_scale_oscilloscopio,
+    get_num_avg,
     get_time_digit_errors,
     get_voltage_digit_errors,
     propaga_errore_scala,
-    get_num_avg,
 )
 from waveform_sync_plot import (
     DEFAULT_BASE_DIR,
@@ -63,12 +63,16 @@ def _style_axis(ax: plt.Axes) -> None:
   plot_typo.apply_academic_ticks_and_grid(
       ax, scale_x="linear", scale_y="linear", **DEFAULT_TICKS_KW
   )
-  ax.tick_params(axis="both", which="major", labelsize=DEFAULT_STYLE_KW["ticksize"])
+  ax.tick_params(
+      axis="both", which="major", labelsize=DEFAULT_STYLE_KW["ticksize"]
+  )
   for spine in ax.spines.values():
     spine.set_linewidth(1.5)
 
 
-def _exp_decay(t: np.ndarray, v_base: float, amp: float, tau_f: float) -> np.ndarray:
+def _exp_decay(
+    t: np.ndarray, v_base: float, amp: float, tau_f: float
+) -> np.ndarray:
   """Modello esponenziale di scarica del preamplificatore (t riferito a t0)."""
   return v_base + amp * np.exp(-t / tau_f)
 
@@ -121,6 +125,7 @@ def analyze_trace(
     sigma_source: str = "baseline pre-trigger",
     min_sigma_fallback: float = 1e-4,
     tail_guard_s: float = 2.5e-6,
+    fit_start_s: float | None = None,
     fit_end_s: float | None = None,
     gain_rel_err: float = 0.032,
     vscale_vout: float = float("nan"),
@@ -191,10 +196,23 @@ def analyze_trace(
   # 3. Tempo di salita 10%-90% e polo ad alta frequenza
   tr_10_90, f_high = _measure_risetime_10_90(t, v_out, v_base, v_peak, t_peak)
 
-  # 4. Fit esponenziale ODR (errori sia su x sia su y) sulla coda di scarica
-  t_fit_start = t_peak + tail_guard_s
-  t_fit_stop = float(t[-1]) if fit_end_s is None else min(float(t[-1]), fit_end_s)
+  # 4. Fit esponenziale ODR (errori sia su x sia su y) sulla finestra scelta
+  t_fit_start = (
+      float(fit_start_s)
+      if fit_start_s is not None
+      else (t_peak + tail_guard_s)
+  )
+  t_fit_stop = (
+      min(float(t[-1]), float(fit_end_s))
+      if fit_end_s is not None
+      else float(t[-1])
+  )
   fit_mask = (t >= t_fit_start) & (t <= t_fit_stop)
+
+  # Porzione completa da plottare (inclusa salita + coda fino a t_fit_stop)
+  plot_mask = t <= t_fit_stop
+  t_plot = t[plot_mask]
+  v_plot = v_out[plot_mask]
 
   t_fit = t[fit_mask]
   v_fit = v_out[fit_mask]
@@ -256,6 +274,9 @@ def analyze_trace(
   return {
       "label": label,
       "optimizer": f"{fit_res.metodo_init} + iminuit",
+      "plot_start_us": float(t_plot[0]) * 1e6,
+      "fit_start_us": float(t_fit[0]) * 1e6,
+      "fit_stop_us": float(t_fit[-1]) * 1e6,
       "v_base_mv": v_base * 1e3,
       "sigma_base_mv": sigma_base * 1e3,
       "sigma_y_fit_mv": sigma_y_fit * 1e3,
@@ -282,6 +303,8 @@ def analyze_trace(
       "chi2_red": chi2_red,
       "p_val": p_val,
       "rms_mv": rms_mv,
+      "t_plot": t_plot,
+      "v_plot": v_plot,
       "t_fit": t_fit,
       "v_fit": v_fit,
       "v_model": v_model,
@@ -306,6 +329,10 @@ def main() -> None:
   verbose_fit = True
   gain_rel_err_vout = 0.032
 
+  # Finestra di fit in secondi (il grafico include anche salita + pre-trigger):
+  fit_start_s: float | None = None
+  fit_end_s: float | None = None
+
   sync_csv = (
       sim_root / "sim_preamplificatore/waveforms_synced/impulso_T5us_sync.csv"
   )
@@ -318,20 +345,17 @@ def main() -> None:
   print(f"File waveform preamplificatore : {sync_csv}")
   print(f"Cartella script                : {script_dir}")
 
-  # Calcolo errori di digitalizzazione (tensione e tempo) per i punti reali
-  sigma_y_exp: float | None = None
-  sigma_x_exp: float | None = None
-  noise_desc = "baseline pre-trigger preamplificatore (fallback)"
-  exp_dir = DEFAULT_BASE_DIR / "MISURE_UTILI_CATENA/PREAMPLIFICATORE/preamplificatore_curva_scarica_T5us_200Hz_medie"
+  exp_dir = (
+      DEFAULT_BASE_DIR
+      / "MISURE_UTILI_CATENA/PREAMPLIFICATORE/preamplificatore_curva_scarica_T5us_200Hz_medie"
+  )
   print(f"Exp dir: {exp_dir}")
   n_avg_exp = get_num_avg(exp_dir)
-  
+
   sigma_ch2 = get_voltage_digit_errors(
-      dir_waveform=exp_dir,
-      n_avg=n_avg_exp,
-      ch = "CH2"
+      dir_waveform=exp_dir, n_avg=n_avg_exp, ch="CH2"
   )
-  
+
   print(f"Sigma ch2 : {sigma_ch2}")
   scales = carica_scale_oscilloscopio(exp_dir)
   xincr_s, sigma_t = get_time_digit_errors(dir_metadata=exp_dir, channel="CH2")
@@ -343,7 +367,6 @@ def main() -> None:
       f"sigma_x={sigma_x_exp*1e9:.2f} ns (xincr={xincr_s*1e9:.1f} ns)"
   )
 
-  # Parametri nominali diretti del preamplificatore (Cpre = 180 pF)
   comp = get_component_params("preamplificatore")
   r_f_nom = float(comp.get("Rf", comp.get("Rpre", float("nan"))))
   c_pre_nom = float(comp.get("Cpre", comp.get("Cf", 180.0e-12)))
@@ -380,6 +403,8 @@ def main() -> None:
             sigma_x_override=sigma_x_exp,
             sigma_source=noise_desc,
             tail_guard_s=2.5e-6,
+            fit_start_s=fit_start_s,
+            fit_end_s=fit_end_s,
             gain_rel_err=gain_rel_err_vout,
             vscale_vout=scales["CH2"],
             run_minos=run_minos,
@@ -406,6 +431,8 @@ def main() -> None:
             sigma_source="fallback minimo (sim)",
             min_sigma_fallback=1e-4,
             tail_guard_s=2.5e-6,
+            fit_start_s=fit_start_s,
+            fit_end_s=fit_end_s,
             gain_rel_err=0.0,
             run_minos=run_minos,
             verbose_fit=verbose_fit,
@@ -458,11 +485,11 @@ def main() -> None:
   ax_res = fig.add_subplot(gs[1], sharex=ax_main)
 
   data_colors = {
-      "Sperimentale (CH2)": COLOR_VOUT_EXP,
+      r"$V_\mathrm{out}$ Exp.": COLOR_VOUT_EXP,
       "Simulazione LTspice": COLOR_VOUT_SIM,
   }
   fit_colors = {
-      "Sperimentale (CH2)": COLOR_FIT_1,
+      r"$V_\mathrm{out}$ Exp.": COLOR_FIT_1,
       "Simulazione LTspice": COLOR_FIT_2,
   }
 
@@ -470,19 +497,25 @@ def main() -> None:
     lbl = str(r["label"])
     col = data_colors.get(lbl, COLOR_VOUT_EXP)
     fcol = fit_colors.get(lbl, COLOR_FIT_1)
+    t_plot_us = np.asarray(r["t_plot"], dtype=float) * 1e6
+    v_plot_mv = np.asarray(r["v_plot"], dtype=float) * 1e3
     t_us = np.asarray(r["t_fit"], dtype=float) * 1e6
-    v_mv = np.asarray(r["v_fit"], dtype=float) * 1e3
     vm_mv = np.asarray(r["v_model"], dtype=float) * 1e3
     res_mv = np.asarray(r["res_mv"], dtype=float)
-    err_x_us = np.asarray(r["err_x_us"], dtype=float)
-    err_y_mv = np.asarray(r["err_y_mv"], dtype=float)
     sigma_tot_mv = np.asarray(r["sigma_tot_mv"], dtype=float)
 
+    err_x_plot = (
+        np.full_like(t_plot_us, float(r["sigma_x_fit_ns"]) * 1e-3)
+        if float(r["sigma_x_fit_ns"]) > 0.0
+        else None
+    )
+    err_y_plot = np.full_like(v_plot_mv, float(r["sigma_y_fit_mv"]))
+
     ax_main.errorbar(
-        t_us,
-        v_mv,
-        xerr=err_x_us if np.any(err_x_us > 0.0) else None,
-        yerr=err_y_mv,
+        t_plot_us,
+        v_plot_mv,
+        xerr=err_x_plot,
+        yerr=err_y_plot,
         fmt=".",
         ms=2.2,
         elinewidth=0.6,
@@ -513,7 +546,15 @@ def main() -> None:
         label=lbl,
     )
 
-  ax_main.set_ylabel(r"$V_{\mathrm{out}}$ [mV]", fontsize=DEFAULT_STYLE_KW["labelsize"])
+  if results:
+    ax_main.set_xlim(
+        min(float(r["plot_start_us"]) for r in results),
+        max(float(r["fit_stop_us"]) for r in results),
+    )
+
+  ax_main.set_ylabel(
+      r"$V_{\mathrm{out}}$ [mV]", fontsize=DEFAULT_STYLE_KW["labelsize"]
+  )
   _style_axis(ax_main)
   leg_main = ax_main.legend(
       loc="upper right",
@@ -528,12 +569,17 @@ def main() -> None:
   _set_legend_round_markers(leg_main, markerscale=DEFAULT_LEGEND_MARKERSIZE)
   plt.setp(ax_main.get_xticklabels(), visible=False)
 
+  ax_res.set_ylim(-10, 10)
   ax_res.axhline(0.0, color="#111111", lw=1.0, ls="--")
-  ax_res.set_xlabel(r"Tempo $t$ [$\mu$s]", fontsize=DEFAULT_STYLE_KW["labelsize"])
-  ax_res.set_ylabel(r"Residui [mV]", fontsize=DEFAULT_STYLE_KW["labelsize"])
+  ax_res.set_xlabel(
+      r"Tempo $t$ [$\mu$s]", fontsize=DEFAULT_STYLE_KW["labelsize"]
+  )
+  ax_res.set_ylabel(
+      r"Residui [mV]", fontsize=DEFAULT_STYLE_KW["labelsize"]
+  )
   _style_axis(ax_res)
   leg_res = ax_res.legend(
-      loc="upper right",
+      loc="upper left",
       fontsize=DEFAULT_STYLE_KW["legendsize"],
       frameon=True,
       fancybox=False,

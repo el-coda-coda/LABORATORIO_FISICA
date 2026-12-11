@@ -350,6 +350,61 @@ def main() -> None:
       output_path=out_dir / "bode_modulo_fit_2poli_libero_residui.pdf",
   )
 
+  # ============================================================================
+  # GRAFICO 3: METODO RIPARAMETRIZZATO ORTOGONALE (A0, f0 = sqrt(fp1*fp2), r)
+  # ============================================================================
+  def modello_bode_2poli_ortogonale(f, A0, f_0, r):
+    f_p1 = f_0 / np.sqrt(r)
+    f_p2 = f_0 * np.sqrt(r)
+    return (
+        20.0 * np.log10(A0)
+        - 10.0 * np.log10(1.0 + (f / f_p1) ** 2)
+        - 10.0 * np.log10(1.0 + (f / f_p2) ** 2)
+    )
+
+  f0_init = float(np.sqrt(fp1_lib * fp2_lib))
+  r_init = float(max(fp1_lib, fp2_lib) / min(fp1_lib, fp2_lib))
+
+  pip_orth = FitPipeline(
+      model=modello_bode_2poli_ortogonale,
+      param_names=["A0", "f_0", "r"],
+      p0=[A0_lib, f0_init, r_init],
+      limits={
+          "A0": (1.0, 10.0),
+          "f_0": (5.0e4, 5.0e7),
+          "r": (1.0, 50.0),
+      },
+      run_minos=True,
+      verbose=True,
+  )
+  res_orth = pip_orth.fit(x_fit, y_fit, err_y=ey_fit)
+
+  A0_orth = float(res_orth["A0"].valore)
+  f0_orth = float(res_orth["f_0"].valore)
+  f0_orth_err = float(res_orth["f_0"].err_hesse)
+  r_orth = float(res_orth["r"].valore)
+  r_orth_err = float(res_orth["r"].err_hesse)
+
+  fp1_orth = float(f0_orth / np.sqrt(r_orth))
+  fp2_orth = float(f0_orth * np.sqrt(r_orth))
+  f3db_orth = freq_3db_2poli(fp1_orth, fp2_orth)
+
+  crea_grafico_bode(
+      y_dense_curve=lambda x: modello_bode_2poli_ortogonale(
+          x, A0_orth, f0_orth, r_orth
+      ),
+      A0_ref=A0_orth,
+      f3db_val=f3db_orth,
+      fp1_val=fp1_orth,
+      fp2_val=fp2_orth,
+      res_obj=res_orth,
+      fit_label=(
+          rf"Fit 2 poli ($f_0 = {f0_orth/1e3:.0f} \pm {f0_orth_err/1e3:.0f}\,\mathrm{{kHz}}$, "
+          rf"$r = {r_orth:.1f} \pm {r_orth_err:.1f}$)"
+      ),
+      output_path=out_dir / "bode_modulo_fit_2poli_ortogonale_residui.pdf",
+  )
+
   plt.show()
 
 

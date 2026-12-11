@@ -8,6 +8,60 @@
 \begin{document}
 
 % ---------------------------------------------------------
+% Slide: Modello di calcolo delle incertezze (METRIX e Oscilloscopio)
+% ---------------------------------------------------------
+\begin{frame}{Stima e propagazione delle incertezze strumentali}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.51\textwidth}
+        \titolografico{Multimetro METRIX MTX 3292}
+        \vspace{0.1cm}
+        {\centering
+        \scriptsize
+        \setlength{\tabcolsep}{3.5pt}
+        \renewcommand{\arraystretch}{1.18}
+        \begin{tabular}{l c c}
+            \hline
+            \textbf{Grandezza (portata)} & \textbf{Specifica} & \textbf{Incertezza tipo} \\
+            \hline
+            $V_{\mathrm{DC}}$ ($10\,\mathrm{V}$) & $0.03\%\,L + 8\,D$ & $\sigma_{\mathrm{sis}} = \sqrt{\sigma_{\mathrm{sc}}^2 + \sigma_{\mathrm{dig}}^2}$ \\
+            $V_{\mathrm{DC}}$ ($100\,\mathrm{V}$) & $0.03\%\,L + 8\,D$ & $\sigma_i = \Delta_i / \sqrt{3}$ (unif.) \\
+            $R$ ($100\,\mathrm{k}\Omega\text{--}1\,\mathrm{M}\Omega$) & $0.07\%\,L + 8\,D$ & $\Delta_{\mathrm{sc}} = p\% \cdot |X|$ \\
+            $C$ ($1\,\mathrm{nF}$) & $2.5\%\,L + 15\,D$ & $\Delta_{\mathrm{dig}} = n_D \cdot \mathrm{LSB}$ \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.25cm}
+        {\footnotesize
+        \textbf{Regola adottata:} per ogni lettura viene selezionata la portata minima $\ge |X|$; i contributi di scala ($\Delta_{\mathrm{sc}}$) e digit ($\Delta_{\mathrm{dig}}$) sono trattati come distribuzioni uniformi indipendenti ($\sigma = \Delta/\sqrt{3}$) e sommati in quadratura come incertezza sistematica.\par
+        }
+    \end{column}
+    \hspace{0.02\textwidth}
+    \begin{column}{0.47\textwidth}
+        \titolografico{Oscilloscopio e sonde}
+        \vspace{0.1cm}
+        {\centering
+        \scriptsize
+        \setlength{\tabcolsep}{3.5pt}
+        \renewcommand{\arraystretch}{1.18}
+        \begin{tabular}{l l}
+            \hline
+            \textbf{Contributo} & \textbf{Modello adottato} \\
+            \hline
+            \textbf{Casuale} (cursori) & $\Delta V$ o $\Delta t$ \\
+            $\sigma_{\mathrm{cas}}$ & $\mathrm{div} / \sqrt{3}$ (uniforme) \\
+            \hline
+            \textbf{Sistematico} (scala) & Guadagno verticale + sonda \\
+            $\sigma_{\mathrm{sis}}$ & $\Delta_{\mathrm{scala}} / \sqrt{3}$ (uniforme) \\
+            \hline
+        \end{tabular}\par}
+        \vspace{0.25cm}
+        {\footnotesize
+        \textbf{Separazione nei fit:} i pesi dei fit ($\chi^2$ e ODR) usano solo $\sigma_{\mathrm{cas}}$; gli errori sistematici di guadagno (oscilloscopio/sonde) e dei componenti passivi vengono propagati separatamente sui parametri estratti ($\sigma_{\mathrm{tot}} = \sqrt{\sigma_{\mathrm{cas}}^2 + \sigma_{\mathrm{sis}}^2}$).\par
+        }
+    \end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
 % Preamplificatore 1/2: risposta all'impulso e scarica
 % ---------------------------------------------------------
 \begin{frame}{Preamplificatore di carica: risposta all'impulso}

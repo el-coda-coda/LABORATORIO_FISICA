@@ -390,7 +390,8 @@ def stima_baseline_e_rumore_pretrigger(
 
 def sigma_lsb_from_scale(scale):
     lsb = 8/256 * scale
-    sigma_lsb = lsb / np.sqrt(12.0)
+    sigma_lsb = lsb / np.sqrt(3.0)
+    print(f"LSB = {lsb}")
     return sigma_lsb
 
 def get_voltage_digit_errors(dir_waveform: Path, dir_noise: Path = DEFAULT_NOISE_DIR, n_avg: float = 16.0, ch: str = "CH2"):
@@ -402,6 +403,8 @@ def get_voltage_digit_errors(dir_waveform: Path, dir_noise: Path = DEFAULT_NOISE
     scala = carica_scale_oscilloscopio(path_metadata)
     sigma_lsb_ch = sigma_lsb_from_scale(scala[ch])
     sigma_tot_ch = np.sqrt((sigma_noise)**2 + sigma_lsb_ch**2)
+    
+    print(f"Errors: sigma LSB {sigma_lsb_ch:.3e}, NOISE {sigma_noise:.3e}, TOT {sigma_tot_ch:.3e}")
     
     return sigma_tot_ch
 

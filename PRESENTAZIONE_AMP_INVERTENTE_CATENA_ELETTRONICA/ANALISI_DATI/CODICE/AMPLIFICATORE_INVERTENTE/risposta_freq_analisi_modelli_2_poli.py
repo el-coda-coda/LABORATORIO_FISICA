@@ -225,8 +225,226 @@ fp1_2p_sis = np.std(fp1_mc_2p, ddof=1)
 fp2_2p_sis = np.std(fp2_mc_2p, ddof=1)
 f3db_2p_sis = np.std(f3db_mc_2p, ddof=1)
 
+
 # ==============================================================================
-# 3. RIEPILOGO E CONFRONTO TRA I DUE MODELLI A 2 POLI
+# MODELLO C: RIPARAMETRIZZAZIONE ORTOGONALE (A0, f0 = sqrt(f_p1*f_p2), r = f_p2/f_p1)
+# ==============================================================================
+def modello_bode_2poli_ortogonale(f, A0, f_0, r):
+  f_p1 = f_0 / np.sqrt(r)
+  f_p2 = f_0 * np.sqrt(r)
+  return (
+      20.0 * np.log10(A0)
+      - 10.0 * np.log10(1.0 + (f / f_p1) ** 2)
+      - 10.0 * np.log10(1.0 + (f / f_p2) ** 2)
+  )
+
+
+f0_init = float(np.sqrt(fp1_3p * fp2_3p))
+r_init = float(max(fp1_3p, fp2_3p) / min(fp1_3p, fp2_3p))
+
+pip_orth = FitPipeline(
+    model=modello_bode_2poli_ortogonale,
+    param_names=["A0", "f_0", "r"],
+    p0=[A0_3p, f0_init, r_init],
+    limits={
+        "A0": (1.0, 10.0),
+        "f_0": (5.0e4, 5.0e7),
+        "r": (1.0, 50.0),
+    },
+    run_minos=True,
+    verbose=True,
+)
+res_orth = pip_orth.fit(f_fit, G_db_exp, err_x=err_f, err_y=err_G_db_cas)
+
+A0_orth = res_orth["A0"].valore
+A0_orth_cas = res_orth["A0"].err_hesse
+f0_orth = res_orth["f_0"].valore
+f0_orth_cas = res_orth["f_0"].err_hesse
+r_orth = res_orth["r"].valore
+r_orth_cas = res_orth["r"].err_hesse
+
+fp1_orth = float(f0_orth / np.sqrt(r_orth))
+fp2_orth = float(f0_orth * np.sqrt(r_orth))
+f3db_orth = float(freq_3db_2poli(fp1_orth, fp2_orth))
+
+# Propagazione covarianza completa su f_p1(f_0, r) e f_p2(f_0, r)
+cov_orth = getattr(res_orth, "cov", getattr(res_orth, "pcov", None))
+if cov_orth is not None:
+  cov_f0_r = np.asarray(cov_orth, dtype=float)[1:3, 1:3]
+  grad_fp1 = np.array(
+      [1.0 / np.sqrt(r_orth), -0.5 * f0_orth / (r_orth**1.5)], dtype=float
+  )
+  grad_fp2 = np.array(
+      [np.sqrt(r_orth), 0.5 * f0_orth / np.sqrt(r_orth)], dtype=float
+  )
+  fp1_orth_cas = float(np.sqrt(max(float(grad_fp1 @ cov_f0_r @ grad_fp1), 0.0)))
+  fp2_orth_cas = float(np.sqrt(max(float(grad_fp2 @ cov_f0_r @ grad_fp2), 0.0)))
+else:
+  fp1_orth_cas = float(
+      fp1_orth * np.hypot(f0_orth_cas / f0_orth, 0.5 * r_orth_cas / r_orth)
+  )
+  fp2_orth_cas = float(
+      fp2_orth * np.hypot(f0_orth_cas / f0_orth, 0.5 * r_orth_cas / r_orth)
+  )
+
+pip_mc_orth = FitPipeline(
+    model=modello_bode_2poli_ortogonale,
+    param_names=["A0", "f_0", "r"],
+    p0=[A0_orth, f0_orth, r_orth],
+    limits={
+        "A0": (1.0, 10.0),
+        "f_0": (5.0e4, 5.0e7),
+        "r": (1.0, 50.0),
+    },
+    run_minos=False,
+    verbose=False,
+)
+
+A0_mc_orth = np.empty(n_mc)
+f0_mc_orth = np.empty(n_mc)
+r_mc_orth = np.empty(n_mc)
+fp1_mc_orth = np.empty(n_mc)
+fp2_mc_orth = np.empty(n_mc)
+f3db_mc_orth = np.empty(n_mc)
+
+with warnings.catch_warnings():
+  warnings.simplefilter("ignore", RuntimeWarning)
+  for i in range(n_mc):
+    vin_pert = vin_fit.copy()
+    vout_pert = vout_fit.copy()
+    for s in scale_in_uniche:
+      vin_pert[vdiv_in_fit == s] *= 1.0 + rng.uniform(-delta_max, delta_max)
+    for s in scale_out_uniche:
+      vout_pert[vdiv_out_fit == s] *= 1.0 + rng.uniform(-delta_max, delta_max)
+
+    G_db_pert = 20.0 * np.log10(vout_pert / vin_pert)
+    res_i = pip_mc_orth.fit(f_fit, G_db_pert, err_x=err_f, err_y=err_G_db_cas)
+    A0_mc_orth[i] = res_i["A0"].valore
+    f0_mc_orth[i] = res_i["f_0"].valore
+    r_mc_orth[i] = res_i["r"].valore
+    fp1_mc_orth[i] = f0_mc_orth[i] / np.sqrt(r_mc_orth[i])
+    fp2_mc_orth[i] = f0_mc_orth[i] * np.sqrt(r_mc_orth[i])
+    f3db_mc_orth[i] = freq_3db_2poli(fp1_mc_orth[i], fp2_mc_orth[i])
+
+A0_orth_sis = np.std(A0_mc_orth, ddof=1)
+f0_orth_sis = np.std(f0_mc_orth, ddof=1)
+r_orth_sis = np.std(r_mc_orth, ddof=1)
+fp1_orth_sis = np.std(fp1_mc_orth, ddof=1)
+fp2_orth_sis = np.std(fp2_mc_orth, ddof=1)
+f3db_orth_sis = np.std(f3db_mc_orth, ddof=1)
+
+
+# ==============================================================================
+# MODELLO D: ORTOGONALE CON A0 FISSATO ALLA VTC (f_0, r LIBERI, A0 = A0_vtc)
+# ==============================================================================
+def modello_bode_2poli_orth_vtc(f, f_0, r):
+  f_p1 = f_0 / np.sqrt(r)
+  f_p2 = f_0 * np.sqrt(r)
+  return (
+      20.0 * np.log10(A0_vtc)
+      - 10.0 * np.log10(1.0 + (f / f_p1) ** 2)
+      - 10.0 * np.log10(1.0 + (f / f_p2) ** 2)
+  )
+
+
+f0_vtc_init = float(np.sqrt(fp1_2p * fp2_2p))
+r_vtc_init = float(max(fp1_2p, fp2_2p) / min(fp1_2p, fp2_2p))
+
+pip_orth_vtc = FitPipeline(
+    model=modello_bode_2poli_orth_vtc,
+    param_names=["f_0", "r"],
+    p0=[f0_vtc_init, r_vtc_init],
+    limits={
+        "f_0": (5.0e4, 5.0e7),
+        "r": (1.0, 50.0),
+    },
+    run_minos=True,
+    verbose=True,
+)
+res_orth_vtc = pip_orth_vtc.fit(f_fit, G_db_exp, err_x=err_f, err_y=err_G_db_cas)
+
+f0_ovtc = res_orth_vtc["f_0"].valore
+f0_ovtc_cas = res_orth_vtc["f_0"].err_hesse
+r_ovtc = res_orth_vtc["r"].valore
+r_ovtc_cas = res_orth_vtc["r"].err_hesse
+
+fp1_ovtc = float(f0_ovtc / np.sqrt(r_ovtc))
+fp2_ovtc = float(f0_ovtc * np.sqrt(r_ovtc))
+f3db_ovtc = float(freq_3db_2poli(fp1_ovtc, fp2_ovtc))
+
+cov_ovtc = getattr(res_orth_vtc, "cov", getattr(res_orth_vtc, "pcov", None))
+if cov_ovtc is not None:
+  cov_f0_r_vtc = np.asarray(cov_ovtc, dtype=float)[:2, :2]
+  grad_fp1_vtc = np.array(
+      [1.0 / np.sqrt(r_ovtc), -0.5 * f0_ovtc / (r_ovtc**1.5)], dtype=float
+  )
+  grad_fp2_vtc = np.array(
+      [np.sqrt(r_ovtc), 0.5 * f0_ovtc / np.sqrt(r_ovtc)], dtype=float
+  )
+  fp1_ovtc_cas = float(
+      np.sqrt(max(float(grad_fp1_vtc @ cov_f0_r_vtc @ grad_fp1_vtc), 0.0))
+  )
+  fp2_ovtc_cas = float(
+      np.sqrt(max(float(grad_fp2_vtc @ cov_f0_r_vtc @ grad_fp2_vtc), 0.0))
+  )
+else:
+  fp1_ovtc_cas = float(
+      fp1_ovtc * np.hypot(f0_ovtc_cas / f0_ovtc, 0.5 * r_ovtc_cas / r_ovtc)
+  )
+  fp2_ovtc_cas = float(
+      fp2_ovtc * np.hypot(f0_ovtc_cas / f0_ovtc, 0.5 * r_ovtc_cas / r_ovtc)
+  )
+
+f0_mc_ovtc = np.empty(n_mc)
+r_mc_ovtc = np.empty(n_mc)
+fp1_mc_ovtc = np.empty(n_mc)
+fp2_mc_ovtc = np.empty(n_mc)
+f3db_mc_ovtc = np.empty(n_mc)
+
+with warnings.catch_warnings():
+  warnings.simplefilter("ignore", RuntimeWarning)
+  for i in range(n_mc):
+    vin_pert = vin_fit.copy()
+    vout_pert = vout_fit.copy()
+    for s in scale_in_uniche:
+      vin_pert[vdiv_in_fit == s] *= 1.0 + rng.uniform(-delta_max, delta_max)
+    for s in scale_out_uniche:
+      vout_pert[vdiv_out_fit == s] *= 1.0 + rng.uniform(-delta_max, delta_max)
+
+    A0_i = rng.normal(A0_vtc, sigma_A0_vtc_tot)
+    G_db_pert = 20.0 * np.log10(vout_pert / vin_pert)
+
+    pip_mc_ovtc_i = FitPipeline(
+        model=lambda f, f_0, r, a=A0_i: (
+            20.0 * np.log10(a)
+            - 10.0 * np.log10(1.0 + (f / (f_0 / np.sqrt(r))) ** 2)
+            - 10.0 * np.log10(1.0 + (f / (f_0 * np.sqrt(r))) ** 2)
+        ),
+        param_names=["f_0", "r"],
+        p0=[f0_ovtc, r_ovtc],
+        limits={
+            "f_0": (5.0e4, 5.0e7),
+            "r": (1.0, 50.0),
+        },
+        run_minos=False,
+        verbose=False,
+    )
+    res_i = pip_mc_ovtc_i.fit(f_fit, G_db_pert, err_x=err_f, err_y=err_G_db_cas)
+    f0_mc_ovtc[i] = res_i["f_0"].valore
+    r_mc_ovtc[i] = res_i["r"].valore
+    fp1_mc_ovtc[i] = f0_mc_ovtc[i] / np.sqrt(r_mc_ovtc[i])
+    fp2_mc_ovtc[i] = f0_mc_ovtc[i] * np.sqrt(r_mc_ovtc[i])
+    f3db_mc_ovtc[i] = freq_3db_2poli(fp1_mc_ovtc[i], fp2_mc_ovtc[i])
+
+f0_ovtc_sis = np.std(f0_mc_ovtc, ddof=1)
+r_ovtc_sis = np.std(r_mc_ovtc, ddof=1)
+fp1_ovtc_sis = np.std(fp1_mc_ovtc, ddof=1)
+fp2_ovtc_sis = np.std(fp2_mc_ovtc, ddof=1)
+f3db_ovtc_sis = np.std(f3db_mc_ovtc, ddof=1)
+
+
+# ==============================================================================
+# 3. RIEPILOGO E CONFRONTO TRA I QUATTRO MODELLI A 2 POLI
 # ==============================================================================
 print(
     "\n==========================================================================="
@@ -285,5 +503,73 @@ phi_2p_478 = 180.0 - np.degrees(
 )
 print(
     f"    Fase prevista a 478 kHz = {phi_2p_478:.2f} deg (sperimentale:"
+    " 110.05 deg)"
+)
+
+print(
+    f"\n[3] Modello ortogonale (A0, f_0 = sqrt(f_p1*f_p2), r = f_p2/f_p1) —"
+    f" chi2/dof = {res_orth.chi2_rid:.3f}:"
+)
+print(
+    f"    A0     = {A0_orth:.4f} +/- {A0_orth_cas:.4f} (cas) +/- {A0_orth_sis:.4f}"
+    " (sis)"
+)
+print(
+    f"    f_0    = {f0_orth/1e3:.2f} +/- {f0_orth_cas/1e3:.2f} (cas) +/-"
+    f" {f0_orth_sis/1e3:.2f} (sis) kHz"
+)
+print(
+    f"    r      = {r_orth:.4f} +/- {r_orth_cas:.4f} (cas) +/-"
+    f" {r_orth_sis:.4f} (sis)"
+)
+print(
+    f"    f_p1   = {fp1_orth/1e3:.2f} +/- {fp1_orth_cas/1e3:.2f} (cas) +/-"
+    f" {fp1_orth_sis/1e3:.2f} (sis) kHz"
+)
+print(
+    f"    f_p2   = {fp2_orth/1e3:.2f} +/- {fp2_orth_cas/1e3:.2f} (cas) +/-"
+    f" {fp2_orth_sis/1e3:.2f} (sis) kHz"
+)
+print(
+    f"    f_-3dB = {f3db_orth/1e3:.2f} +/- {f3db_orth_sis/1e3:.2f} (sis) kHz"
+    f" (atteso 1 polo: {fH_teor/1e3:.2f} kHz)"
+)
+phi_orth_478 = 180.0 - np.degrees(
+    np.arctan(478e3 / fp1_orth) + np.arctan(478e3 / fp2_orth)
+)
+print(
+    f"    Fase prevista a 478 kHz = {phi_orth_478:.2f} deg (sperimentale:"
+    " 110.05 deg)"
+)
+
+print(
+    f"\n[4] Modello ortogonale con A0 fissato (A0 = {A0_vtc:.4f} da VTC, f_0, r) —"
+    f" chi2/dof = {res_orth_vtc.chi2_rid:.3f}:"
+)
+print(
+    f"    f_0    = {f0_ovtc/1e3:.2f} +/- {f0_ovtc_cas/1e3:.2f} (cas) +/-"
+    f" {f0_ovtc_sis/1e3:.2f} (sis) kHz"
+)
+print(
+    f"    r      = {r_ovtc:.4f} +/- {r_ovtc_cas/1e3 if False else r_ovtc_cas:.4f} (cas) +/-"
+    f" {r_ovtc_sis:.4f} (sis)"
+)
+print(
+    f"    f_p1   = {fp1_ovtc/1e3:.2f} +/- {fp1_ovtc_cas/1e3:.2f} (cas) +/-"
+    f" {fp1_ovtc_sis/1e3:.2f} (sis) kHz"
+)
+print(
+    f"    f_p2   = {fp2_ovtc/1e3:.2f} +/- {fp2_ovtc_cas/1e3:.2f} (cas) +/-"
+    f" {fp2_ovtc_sis/1e3:.2f} (sis) kHz"
+)
+print(
+    f"    f_-3dB = {f3db_ovtc/1e3:.2f} +/- {f3db_ovtc_sis/1e3:.2f} (sis) kHz"
+    f" (atteso 1 polo: {fH_teor/1e3:.2f} kHz)"
+)
+phi_ovtc_478 = 180.0 - np.degrees(
+    np.arctan(478e3 / fp1_ovtc) + np.arctan(478e3 / fp2_ovtc)
+)
+print(
+    f"    Fase prevista a 478 kHz = {phi_ovtc_478:.2f} deg (sperimentale:"
     " 110.05 deg)"
 )
