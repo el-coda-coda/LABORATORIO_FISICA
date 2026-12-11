@@ -141,6 +141,7 @@ def main() -> None:
   y_all = df["Vout_exp_V"].to_numpy(dtype=float)
   vdiv_all = df["Vdiv_V"].to_numpy(dtype=float)
   err_y_all = np.sqrt(1.0 / 3.0) * 0.1 * vdiv_all
+  err_x_all = x_all * (27.0/67.0e3)
 
   t_max_fit = float(cfg["t_max_fit_us"])
   if "T_us" in df.columns:
@@ -149,9 +150,8 @@ def main() -> None:
     mask_fit = x_all <= 190.0
   mask_excl = ~mask_fit
 
-  x_fit, y_fit, ey_fit = x_all[mask_fit], y_all[mask_fit], err_y_all[mask_fit]
-  x_excl, y_excl, ey_excl = x_all[mask_excl], y_all[mask_excl], err_y_all[mask_excl]
-  err_x_fit = np.zeros_like(x_fit)
+  x_fit, y_fit, ey_fit, ex_fit = x_all[mask_fit], y_all[mask_fit], err_y_all[mask_fit], err_x_all[mask_fit]
+  x_excl, y_excl, ey_excl, ex_excl = x_all[mask_excl], y_all[mask_excl], err_y_all[mask_excl], err_x_all[mask_excl]
 
   def retta_linearita(q_in: np.ndarray, m: float, q: float) -> np.ndarray:
     return m * q_in + q
@@ -164,7 +164,7 @@ def main() -> None:
       verbose=True,
   )
   res_lin = pip_lin.fit(
-      x_fit, y_fit, err_x=err_x_fit, err_y=ey_fit, odr_lin_Newton=True
+      x_fit, y_fit, err_x=ex_fit, err_y=ey_fit, odr_lin_Newton=True
   )
 
   m_fit = float(res_lin["m"].valore)
@@ -213,6 +213,7 @@ def main() -> None:
       x_fit,
       y_fit,
       yerr=ey_fit,
+      xerr=ex_fit,
       fmt="o",
       markersize=6,
       color=COLOR_VOUT_EXP,
@@ -229,6 +230,7 @@ def main() -> None:
         x_excl,
         y_excl,
         yerr=ey_excl,
+        xerr=ex_excl,
         fmt="s",
         markersize=6,
         color=COLOR_VIN_EXP,

@@ -45,6 +45,8 @@ M_P0 = 5.23e-3                # [V/pC] stima iniziale pendenza
 X_MAX = 185.0                 # [pC]
 Y_MIN = -0.05                 # [V]
 Y_MAX = 1.05                  # [V]
+err_rel_RIN = 27.0/(67.0e3)
+
 # ===================================================================
 
 # Tabella "Linearità" dal logbook (foglio: preamplificatore)
@@ -259,6 +261,7 @@ def main() -> None:
 
   # Incertezza casuale da lettura su scala V/div (rettangolare -> /sqrt(3))
   err_y_all = np.sqrt(1.0 / 3.0) * 0.1 * vdiv_all
+  err_x_all = x_all * err_rel_RIN
 
   if "T_us" in df.columns:
     mask_fit = df["T_us"].to_numpy(dtype=float) <= T_MAX_FIT_US
@@ -267,8 +270,8 @@ def main() -> None:
   mask_excl = ~mask_fit
 
   x_fit, y_fit, ey_fit = x_all[mask_fit], y_all[mask_fit], err_y_all[mask_fit]
-  x_excl, y_excl, ey_excl = x_all[mask_excl], y_all[mask_excl], err_y_all[mask_excl]
-  err_x_fit = np.zeros_like(x_fit)
+  x_excl, y_excl, ey_excl, ex_excl = x_all[mask_excl], y_all[mask_excl], err_y_all[mask_excl], err_x_all[mask_excl]
+  err_x_fit = err_x_all[mask_fit]
 
   def retta_linearita_preamp(
       q_in: np.ndarray, m: float, q: float
@@ -335,6 +338,7 @@ def main() -> None:
       x_fit,
       y_fit,
       yerr=ey_fit,
+      xerr=err_x_fit,
       fmt="o",
       markersize=6,
       color=COLOR_VOUT_EXP,
@@ -351,6 +355,7 @@ def main() -> None:
         x_excl,
         y_excl,
         yerr=ey_excl,
+        xerr=ex_excl,
         fmt="s",
         markersize=6,
         color=COLOR_VIN_EXP,

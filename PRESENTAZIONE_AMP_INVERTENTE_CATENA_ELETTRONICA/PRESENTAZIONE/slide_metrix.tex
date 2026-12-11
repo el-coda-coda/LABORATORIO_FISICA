@@ -5,6 +5,7 @@
 \usepackage[italian]{babel}
 \input{preamble.tex}
 
+% Rosso per i punti esclusi dal fit (se nel preamble esiste già, questa riga non lo ridefinisce)
 \begin{document}
 
 % ---------------------------------------------------------
@@ -13,53 +14,54 @@
 \begin{frame}{Stadio finale: risposta impulsiva}
 \begin{columns}[T, onlytextwidth]
     \begin{column}{0.45\textwidth}
+        \titolografico{Schema circuitale}
+        {\centering}
+    \end{column}
+    \hspace{0.02\textwidth}
+    \begin{column}{0.53\textwidth}
         \titolografico{Confronto Exp vs LTspice}
         \centering
         \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
             \node[anchor=south west, inner sep=0] (img) at (0,0) {
-                \graficoslide{6.5}{5.6}{IMMAGINI/catena_no_bias_tutto_T10us.png}
+                \graficoslide{7}{6}{IMMAGINI/catena_no_bias_tutto_T10us.png}
             };
         \end{tikzpicture}
-    \end{column}
-    \hspace{0.02\textwidth}
-    \begin{column}{0.53\textwidth}
-        \titolografico{Schema circuitale}
-        {\centering}
     \end{column}
 \end{columns}
 \end{frame}
 
 \begin{frame}{Stadio finale: risposta impulsiva}
 \begin{columns}[T, onlytextwidth]
-    \begin{column}{0.45\textwidth}
-        \titolografico{Confronto Exp vs LTspice}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Analisi dei segnale}
         \centering
         \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
             \node[anchor=south west, inner sep=0] (img) at (0,0) {
-                \graficoslide{6.5}{5.6}{IMMAGINI/catena_no_bias_tutto_T10us.png}
+                \graficoslide{7}{6}{IMMAGINI/catena_no_bias_fit_chi2_cubic.png}
             };
         \end{tikzpicture}
     \end{column}
-    \hspace{0.02\textwidth}
-    \begin{column}{0.53\textwidth}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
         \titolografico{Parametri ($C_{\mathrm{sh}}=152\,\mathrm{pF}$, $R_{\mathrm{pz}}=968.5\,\mathrm{k}\Omega$)}
         {\centering
         \scriptsize
-        \setlength{\tabcolsep}{3pt}
-        \renewcommand{\arraystretch}{1.14}
-        \begin{tabular}{l c c}
+        \begin{tabular}{lcc}
             \hline
-            \textbf{Grandezza} & \textbf{Sperimentale} & \textbf{LTspice} \\
+            & Sperimentale & LTspice \\
             \hline
-            $V_{\mathrm{base}}\ [\mathrm{mV}]$ & $+100.0 \pm 4.0$ & $+99.21 \pm 0.09$ \\
-            \rowcolor{tabred!20} $\Delta V_{\mathrm{out}}\ [\mathrm{mV}]$ & $2865 \pm 4_{\mathrm{cas}} \pm 53_{\mathrm{sis}}$ & $3140.6 \pm 0.1$ \\
-            $t_{\mathrm{peak}}\ [\mu\mathrm{s}]$ & $41.45 \pm 0.03$ & $40.647 \pm 0.001$ \\
-            $t_{\mathrm{salita}}\ [\mu\mathrm{s}]$ & $10.03$ & $9.83$ \\
-            $\mathrm{FWHM}\ [\mu\mathrm{s}]$ & $31.33$ & $29.41$ \\
-            Undershoot & $0.00\,\mathrm{mV}$ & $0.00\,\mathrm{mV}$ \\
-            \rowcolor{myblue!20} $|dV_{\mathrm{out}}/dV_{\mathrm{in}}|$ & $2.820 \pm 0.004_{\mathrm{cas}} \pm 0.074_{\mathrm{sis}}$ & $3.082 \pm 0.001$ \\
+            $V_{\mathrm{base}}$ {[mV]} & $100.0 \pm 4.0$ & $99.21 \pm 0.09$ \\
+            $V_{\mathrm{pk}}$ {[mV]} & $2964.9 \pm 0.4$ & $3239.78 \pm 0.01$ \\
+            $\Delta V_{\mathrm{out}}$ {[mV]} & $2865 \pm 53$ & $3140.57 \pm 0.09$ \\
+            $\Delta V_{\mathrm{in}}$ {[mV]} & $-1016 \pm 19$ & $-1018.9 \pm 0.2$ \\
+            $|\Delta V_{\mathrm{out}}/\Delta V_{\mathrm{in}}|$ & $2.82 \pm 0.07$ & $3.0823 \pm 0.0007$ \\
+            $t_{\mathrm{peak}}$ {[$\mu$s]} & $41.45 \pm 0.03$ & $40.647 \pm 0.0004$ \\
+            Salita 10\%--90\% {[$\mu$s]} & $10.03$ & $9.83$ \\
+            FWHM {[$\mu$s]} & $31.33$ & $29.41$ \\
+            Undershoot {[mV]} & $0.00$ & $0.00$ \\
             \hline
-        \end{tabular}\par}
+        \end{tabular}
+        \par}
         \vspace{0.2cm}
         {\raggedright \footnotesize
             Compensazione pole-zero efficace (undershoot nullo). L'ampiezza sperimentale è inferiore dell'$8.8\%$ rispetto a LTspice per le tolleranze parassite e il carico delle sonde.
@@ -71,7 +73,7 @@
 % ---------------------------------------------------------
 % Slide 7: Stadio Finale (No Bias) - Linearità e Bode
 % ---------------------------------------------------------
-\begin{frame}{Stadio finale (No Bias): linearità e Bode}
+\begin{frame}{Stadio finale (No Bias): linearità}
 \begin{columns}[T, onlytextwidth]
     \begin{column}{0.48\textwidth}
         \titolografico{Linearità ($N = 12/13$)}
@@ -84,13 +86,82 @@
     \end{column}
     \hspace{0.04\textwidth}
     \begin{column}{0.48\textwidth}
-        \titolografico{Grafico di Bode (fit 2 poli)}
+        \titolografico{Misure ($\sigma_{\mathrm{cas}}(V_{\mathrm{out}}) = 0.1\,\mathrm{V/div}/\sqrt{3}$)}
+        {\centering
+        \scriptsize
+        \setlength{\tabcolsep}{5pt}
+        \begin{tabular}{cccc}
+            \hline
+            $T$ & $Q_{\mathrm{in}}$ & $V_{\mathrm{out}}$ & $\sigma_{\mathrm{cas}}(V_{\mathrm{out}})$ \\
+            {[$\mu$s]} & [pC] & [V] & [V] \\
+            \hline
+            0.5 & 7.6 & 0.155 & 0.001 \\
+            1 & 15.2 & 0.297 & 0.002 \\
+            2 & 30.3 & 0.591 & 0.005 \\
+            3 & 45.5 & 0.890 & 0.008 \\
+            4 & 60.7 & 1.180 & 0.009 \\
+            5 & 75.8 & 1.46 & 0.01 \\
+            6 & 91.0 & 1.75 & 0.01 \\
+            7 & 106.2 & 2.03 & 0.02 \\
+            8 & 121.4 & 2.31 & 0.02 \\
+            9 & 136.5 & 2.59 & 0.02 \\
+            10 & 151.7 & 2.87 & 0.02 \\
+            11 & 166.9 & 3.12 & 0.02 \\
+            \color{tabred} 12 & \color{tabred} 182 & \color{tabred}3.39 & \color{tabred}0.03 \\
+            \hline
+        \end{tabular}
+        \par}
+        \vspace{0.15cm}
+        {\raggedright \scriptsize
+            In rosso il punto escluso dal fit. Fit: $m = (1.899 \pm 0.006_{\mathrm{cas}} \pm 0.035_{\mathrm{sis}})\cdot 10^{-2}\,\mathrm{V/pC}$, $q = (11.1 \pm 1.3_{\mathrm{cas}} \pm 0.2_{\mathrm{sis}})\,\mathrm{mV}$, $\chi^2/\mathrm{dof} = 1.64$ (dof $=10$, $p = 8.9\%$).
+        \par}
+    \end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Stadio finale (No Bias): BODE}
+\begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+        \titolografico{BODE}
         \centering
         \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
             \node[anchor=south west, inner sep=0] (img) at (0,0) {
                 \graficoslide{6.9}{5.8}{IMMAGINI/catena_bode_modulo_2poli_ortogonale_no_bias_residui.png}
             };
         \end{tikzpicture}
+    \end{column}
+    \hspace{0.04\textwidth}
+    \begin{column}{0.48\textwidth}
+        \titolografico{Grafico di Bode (fit 2 poli)}
+        {\centering
+            \scriptsize
+            \setlength{\tabcolsep}{4pt}
+            \begin{tabular}{cccccc}
+                \hline
+                $f$ & $V_{\mathrm{pp,in}}$ & $V_{\mathrm{pp,out}}$ & $\sigma_{\mathrm{cas}}(V_{\mathrm{pp,out}})$ & $|A|$ & $\sigma_{\mathrm{cas}}(|A|)$ \\
+                {[kHz]} & [V] & [V] & [V] & [dB] & [dB] \\
+                \hline
+                0.01 & 1.02 & 10.5 & 0.1 & 20.3 & 0.1 \\
+                0.0285 & 1.02 & 10.5 & 0.1 & 20.3 & 0.1 \\
+                0.081 & 1.02 & 10.5 & 0.1 & 20.3 & 0.1 \\
+                0.231 & 1.02 & 10.5 & 0.1 & 20.3 & 0.1 \\
+                0.658 & 1.02 & 10.4 & 0.1 & 20.2 & 0.1 \\
+                1.87 & 1.02 & 10.2 & 0.1 & 20.0 & 0.1 \\
+                5.34 & 1.04 & 8.8 & 0.1 & 18.5 & 0.1 \\
+                6.6 & 1.04 & 8.06 & 0.06 & 17.8 & 0.1 \\
+                7 & 1.04 & 7.84 & 0.06 & 17.5 & 0.1 \\
+                7.49 & 1.04 & 7.58 & 0.06 & 17.3 & 0.1 \\
+                7.6 & 1.04 & 7.53 & 0.06 & 17.2 & 0.1 \\
+                15.2 & 1.04 & 4.20 & 0.06 & 12.1 & 0.2 \\
+                43.3 & 1.04 & 0.806 & 0.006 & -2.2 & 0.1 \\
+                122.3 & 1.04 & 0.096 & 0.001 & -20.7 & 0.1 \\
+                \hline
+            \end{tabular}
+            \par}
+        \vspace{0.15cm}
+        {\raggedright \scriptsize
+            $\sigma_{\mathrm{cas}}(V_{\mathrm{pp,in}}) = 0.012\,\mathrm{V}$. Fit: $A_0 = 10.24 \pm 0.27$ ($20.20\,\mathrm{dB}$), $f_0 = 12.11 \pm 0.16\,\mathrm{kHz}$, $r = 1.34 \pm 0.39$, $f_{-3\,\mathrm{dB}} = 7.68 \pm 0.26\,\mathrm{kHz}$, $\chi^2/\mathrm{dof} = 2.63$.
+        \par}
     \end{column}
 \end{columns}
 \end{frame}
