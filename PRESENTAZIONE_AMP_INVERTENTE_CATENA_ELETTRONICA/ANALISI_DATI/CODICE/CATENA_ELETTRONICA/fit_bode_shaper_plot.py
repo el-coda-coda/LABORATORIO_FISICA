@@ -233,6 +233,7 @@ def main() -> None:
   err_y_all = (20.0 / np.log(10.0)) * (err_H_all / H_all)
 
   mask_valid = np.ones(len(freq_all), dtype=bool)
+  mask_valid = (freq_all >=1e2) & (freq_all <=900e3)
   mask_excl = ~mask_valid
 
   x_fit, y_fit, ey_fit = (
@@ -304,7 +305,7 @@ def main() -> None:
             color=COLOR_VOUT_SIM,
             ls="--",
             lw=LINE_WIDTH,
-            label=r"Simulazione LTspice (\texttt{shaper.asc})",
+            label=r"Simulazione LTspice",
             zorder=2,
         )
 
@@ -322,7 +323,7 @@ def main() -> None:
         ls="--",
         lw=LINE_WIDTH,
         alpha=0.8,
-        label=rf"$f_0 \approx {f_peak_hz / 1e3:.2f}\,\mathrm{{kHz}}$",
+        label=rf"$f_0$",
         zorder=1,
     )
 
@@ -484,7 +485,7 @@ def main() -> None:
       g_peak_db=g_peak_1_db,
       f_peak_hz=f0_1,
       res_obj=res_f1f2,
-      fit_label=r"Fit shaper 2 poli ($f_1, f_2$)",
+      fit_label=r"Fit 2 poli ($f_1, f_2$)",
       summary_lines=[
           rf"$\chi^2/\mathrm{{dof}} = {float(res_f1f2.chi2):.1f}/{int(res_f1f2.dof)} = {float(res_f1f2.chi2_rid):.2f}$",
           rf"$G_{{\max}} = {fmt_val_err_1sig(gmax_1, gmax_1_err).strip('$')}$",
@@ -536,7 +537,7 @@ def main() -> None:
       g_peak_db=g_peak_2_db,
       f_peak_hz=f0_2,
       res_obj=res_picco,
-      fit_label=r"Fit shaper 2 poli ($f_0, r$)",
+      fit_label=r"Fit 2 poli ($f_0, r$)",
       summary_lines=[
           rf"$\chi^2/\mathrm{{dof}} = {float(res_picco.chi2):.1f}/{int(res_picco.dof)} = {float(res_picco.chi2_rid):.2f}$",
           rf"$G_{{\max}} = {fmt_val_err_1sig(gmax_2, gmax_2_err).strip('$')}$",

@@ -1,0 +1,304 @@
+## ANALISI FIT ESPONENZIALE PREAMPLIFICATORE
+
+ESTRAZIONE PARAMETRI PREAMPLIFICATORE DI CARICA (FIT ODR / IMINUIT)
+Stima errori reali     : digit+rumore (preamplificatore_curva_scarica_T5us_200Hz_medie): sigma_y=1.2564 mV, sigma_x=28.87 ns (xincr=100.0 ns)
+Scala CH2 (se disp.)   : 0.068 V/div
+Riferimento nominale   : Rf=825.14 kOhm, Cpre=180.00 pF -> tau_nom=148.525 us (f_p,nom=1.0716 kHz)
+----------------------------------------------------------------------------------
+[$V_\mathrm{out}$ Exp.] - Minimizzatore: ODR + iminuit
+  Baseline pre-trig    : +48.49 mV (std pre-trig = 1.07 mV)
+  Errori fit ODR       : sigma_y = 1.2564 mV, sigma_x = 28.87 ns (digit+rumore (preamplificatore_curva_scarica_T5us_200Hz_medie): sigma_y=1.2564 mV, sigma_x=28.87 ns (xincr=100.0 ns))
+  Picco impulso        : dV_out = 403.03 +/- 1.65 (stat) +/- 7.45 (sys) -> +/- 7.63 mV (tot) @ t = 25.07 us (dV_in = -1014.6 mV)
+  Salita 10%-90%       : t_r = 4017.9 ns -> polo alto f_H ~ 0.09 MHz
+  Costante di scarica  : tau_f = 148.179 +/- 0.180 us
+  Polo dominante       : f_p   = 1.0741 +/- 0.0013 kHz
+  Qualita fit coda     : RMS = 1.099 mV | chi2 = 3345.6 (dof=4371) -> chi2_rid = 0.77 (p=1.000)
+----------------------------------------------------------------------------------
+[Simulazione LTspice] - Minimizzatore: curve_fit + iminuit
+  Baseline pre-trig    : +39.79 mV (std pre-trig = 0.00 mV)
+  Errori fit ODR       : sigma_y = 0.1000 mV, sigma_x = 0.00 ns (fallback minimo (0.100 mV))
+  Picco impulso        : dV_out = 406.96 +/- 0.10 (stat) +/- 0.00 (sys) -> +/- 0.10 mV (tot) @ t = 25.24 us (dV_in = -1007.3 mV)
+  Salita 10%-90%       : t_r = 3998.2 ns -> polo alto f_H ~ 0.09 MHz
+  Costante di scarica  : tau_f = 149.274 +/- 0.014 us
+  Polo dominante       : f_p   = 1.0662 +/- 0.0001 kHz
+  Qualita fit coda     : RMS = 0.000 mV | chi2 = 0.0 (dof=4368) -> chi2_rid = 0.00 (p=1.000)
+----------------------------------------------------------------------------------
+===============================================================================
+
+### ANALISI FIT LINEARE
+
+--- Fit lineare sui dati simulati (punti fittati) ---
+  m_sim        = 5.32186 +/- 0.02756 mV/pC
+  q_sim        = 0.04589 +/- 0.00182 V
+  Cf_sim (1/m) = 187.9043 pF
+
+--- Confronto Sperimentale vs Simulazione (punti fittati) ---
+  RMS(Exp - Sim)     = 47.368 mV
+  max|Exp - Sim|     = 52.672 mV
+
+--- Fit lineare sperimentale + Monte Carlo scala (±3.2%) ---
+  Pendenza m         = 5.23071 +/- 0.02756 (cas) +/- 0.05901 (sis) [tot: +/- 0.06513] mV/pC
+  Intercetta q       = 0.00748 +/- 0.00182 (cas) +/- 0.00385 (sis) [tot: +/- 0.00426] V
+  Cf derivata (1/m)  = 191.17880 +/- 1.00736 (cas) +/- 2.15552 (sis) [tot: +/- 2.37929] pF
+  Cf nominale        = 180.00 pF
+  chi2 / dof         = 3.08 / 8 (chi2_rid = 0.385, p = 0.929)
+============================================================================================
+
+### ANALISI FIT BODE
+
+==================================================================================
+RIEPILOGO BODE PREAMPLIFICATORE 1 POLO (N=14 punti, MC N=3000)
+==================================================================================
+Valori teorici nominali : A0 = 12.27 (21.78 dB) | f_t = 1.0716 kHz (1071.6 Hz) | tau_f = 148.53 us (C_pre = 180.00 pF)
+Taglio -3 dB tabella    : 1.07 kHz (1070 Hz)
+Fit simulazione LTspice : A0 = 12.292 (21.79 dB) | f_t = 1.0536 kHz (1053.6 Hz) | tau_f = 151.05 us
+
+[A] Modello a 1 polo (A0, f_t liberi) — chi2/dof = 0.568 (dof=12):
+    A0      = 12.143 +/- 0.083 (cas) +/- 0.332 (sis) [tot: +/- 0.343] [21.69 dB]
+    f_t     = 1.0754 +/- 0.0110 (cas) +/- 0.0241 (sis) [tot: +/- 0.0265] kHz (1075.4 +/- 26.5 Hz)
+    tau_f   = 147.99 +/- 1.52 (cas) +/- 3.31 (sis) [tot: +/- 3.64] us
+    C_f     = 179.36 +/- 1.84 (cas) +/- 4.01 (sis) [tot: +/- 4.42] pF
+    corr(A0, f_t) = -0.771
+
+[B] Modello a 1 polo con A0 fissato = 12.029 (21.60 dB) — chi2/dof = 0.524 (dof=13):
+    A0_plat = 12.029 +/- 0.318 (sis plateau MC)
+    f_t     = 1.0754 +/- 0.0070 (cas) +/- 0.0241 (sis) [tot: +/- 0.0251] kHz (1075.4 +/- 25.1 Hz)
+    tau_f   = 147.99 +/- 0.97 (cas) +/- 3.31 (sis) [tot: +/- 3.45] us
+    C_f     = 179.36 +/- 1.17 (cas) +/- 4.01 (sis) [tot: +/- 4.18] pF
+==================================================================================
+
+## FORMATORE
+
+==============================================================================
+RIEPILOGO BODE SHAPER 2 POLI (N=10 punti, banda [0.20, 500.0] kHz, MC N=3000)
+==============================================================================
+
+[A] Parametrizzazione (G_max, f_1, f_2) — chi2/dof = 0.429:
+    G_max  = 0.4675 +/- 0.0047 (cas) +/- 0.0111 (sis) [tot: +/- 0.0121] (-6.60 dB)
+    f_1    = 9.79 +/- 0.69 (cas) +/- 1.26 (sis) [tot: +/- 1.44] kHz
+    f_2    = 15.40 +/- 1.04 (cas) +/- 1.77 (sis) [tot: +/- 2.05] kHz
+    f_-3dB = 7.67 +/- 0.40 (cas) +/- 0.73 (sis) [tot: +/- 0.83] kHz
+    f_0(der)= 12.28 kHz | r(der) = 1.573 | corr(f_1, f_2) = -0.976
+
+[B] Riparametrizzazione (G_max, f_0, r) — chi2/dof = 0.429:
+    G_max  = 0.4675 +/- 0.0047 (cas) +/- 0.0111 (sis) [tot: +/- 0.0121] (-6.60 dB)
+    f_0    = 12.28 +/- 0.09 (cas) +/- 0.08 (sis) [tot: +/- 0.13] kHz
+    r      = 1.573 +/- 0.215 (cas) +/- 0.353 (sis) [tot: +/- 0.413]
+    f_1(der)= 9.79 +/- 0.69 (cas) +/- 1.26 (sis) [tot: +/- 1.44] kHz
+    f_2(der)= 15.40 +/- 1.04 (cas) +/- 1.77 (sis) [tot: +/- 2.05] kHz
+    f_-3dB = 7.67 +/- 0.40 (cas) +/- 0.73 (sis) [tot: +/- 0.83] kHz
+    corr(f_0, r) = -0.171
+==============================================================================
+
+## FORMATORE COMPENSATO
+
+====================================================================================
+ANALISI SHAPER COMPENSATO - FIT ODR / IMINUIT (CUBIC)
+Finestra attiva    : [-5.0, 70.0] us | Soglia picco >= 90%
+Parametro Rpz      : 968500.0
+Scale oscilloscopio: CH1=0.5 V/div, CH2=0.0252 V/div
+Stima errori reali : digit+rumore (shaper_compensato_Rpz_T5us_200Hz_medie, N_avg=16): sigma_y=0.7068 mV, sigma_x=28.87 ns (xincr=100.0 ns)
+------------------------------------------------------------------------------------
+[Sperimentale (CH2)] - Minimizzatore: ODR + iminuit
+  Errori ODR (CH2)   : sigma_y = 0.7068 mV, sigma_x = 28.87 ns (digit+rumore (shaper_compensato_Rpz_T5us_200Hz_medie, N_avg=16): sigma_y=0.7068 mV, sigma_x=28.87 ns (xincr=100.0 ns))
+  Fit lin. baseline  : b0 = +10.494 +/- 0.022 mV | b1 = +0.0031 +/- 0.0039 mV/us [chi2_rid=0.35, dof=999, p=1.000]
+  V_base @ t_peak    : +10.589 +/- 0.122 mV (stat)
+  Fit picco          : chi2/dof = 207.0/574 (chi2_rid=0.36, p=1.000)
+  Quota assoluta Vpk : V_peak = 143.122 +/- 0.046 mV (stat)
+  Ampiezza netta dV  : 132.532 +/- 0.130 (stat) +/- 2.449 (sys) -> +/- 2.452 mV (tot)
+  t_50% discesa CH1  : 25.6493 +/- 0.0289 us | dt_picco = 15.2950 +/- 0.0383 us
+  Impulso ingresso   : dV_in = -1016.91 +/- 0.63 (stat) +/- 18.79 (sys) mV
+  Guadagno |dVout/dVin|: 0.13033 +/- 0.00015 (stat) +/- 0.00341 (sys) -> +/- 0.00341 (tot)
+------------------------------------------------------------------------------------
+[Simulazione LTspice] - Minimizzatore: curve_fit + iminuit
+  Errori ODR (CH2)   : sigma_y = 0.1000 mV, sigma_x = 0.00 ns (fallback minimo (0.100 mV))
+  Fit lin. baseline  : b0 = +6.025 +/- 0.003 mV | b1 = -0.0000 +/- 0.0005 mV/us [chi2_rid=0.00, dof=999, p=1.000]
+  V_base @ t_peak    : +6.025 +/- 0.017 mV (stat)
+  Fit picco          : chi2/dof = 184.8/585 (chi2_rid=0.32, p=1.000)
+  Quota assoluta Vpk : V_peak = 144.507 +/- 0.006 mV (stat)
+  Ampiezza netta dV  : 138.481 +/- 0.019 (stat) +/- 0.000 (sys) -> +/- 0.019 mV (tot)
+  t_50% discesa CH1  : 25.6488 +/- 0.0031 us | dt_picco = 15.5663 +/- 0.0045 us
+  Impulso ingresso   : dV_in = -1017.69 +/- 0.93 (stat) +/- 0.00 (sys) mV
+  Guadagno |dVout/dVin|: 0.13607 +/- 0.00013 (stat) +/- 0.00000 (sys) -> +/- 0.00013 (tot)
+------------------------------------------------------------------------------------
+
+## STADIO FINALE
+
+### ANALISI PICCO E BASELINE
+
+====================================================================================
+ANALISI CATENA COMPLETA (NO BIAS) - MINIMIZZAZIONE CHI^2 (CUBIC)
+Baseline: [0.5, 8.0] us (b1=0: False) | Finestra picco: [7.0, 120.0] us | Soglia >= 98%
+Parametri circ.    : {'Cpre': 1.8e-10, 'Csh1': 1.52e-10, 'Rpz': 968500.0, 'Csh2': 1.52e-10}
+Scale oscilloscopio: CH1=0.2 V/div, CH2=0.5 V/div
+Stima errore AC    : stadio_finale_biased_rumore_catena_sample/waveforms.csv [CH2] (std_sample=2.165 mV, N_avg=16 -> 0.541 mV)
+------------------------------------------------------------------------------------
+[Sperimentale (CH2)] - Minimizzatore: iminuit (MIGRAD+HESSE)
+  Punti baseline     : N=375 | Sigma fit (CH2) = 4.5429 mV (stadio_finale_biased_rumore_catena_sample/waveforms.csv [CH2] (std_sample=2.165 mV, N_avg=16 -> 0.541 mV) + LSB_8bit=15.625 mV -> sigma_q=4.5105 mV [scala 0.5 V/div, 8-bit])
+  Stima LSB 8-bit    : LSB_8bit=15.625 mV -> sigma_q=4.5105 mV [scala 0.5 V/div, 8-bit]
+  Fit lin. baseline  : b0 = +100.000 +/- 0.235 mV | b1 = -0.0000 +/- 0.1084 mV/us [chi2_rid=0.00, dof=373, p=1.000]
+  V_base @ t_peak    : +100.000 +/- 4.038 mV (stat)
+  Posizione picco    : t_peak = 41.4479 +/- 0.0303 us (+/- 30.3 ns) [chi2_rid=1.26, dof=244, p=0.003]
+  Quota assoluta Vpk : V_peak = 2964.890 +/- 0.433 mV (stat)
+  Ampiezza netta dV  : 2864.890 +/- 4.061 (stat) +/- 52.929 (sys) -> +/- 53.085 mV (tot)
+  Salita 10%-90%     : 10.03 us | FWHM = 31.33 us | Undershoot = 0.00 mV
+  Impulso ingresso   : dV_in = -1016.00 +/- 0.32 (stat) +/- 18.77 (sys) mV
+  Guadagno |dVout/dVin|: 2.81977 +/- 0.00409 (stat) +/- 0.07367 (sys) -> +/- 0.07379 (tot)
+------------------------------------------------------------------------------------
+[Simulazione LTspice] - Minimizzatore: iminuit (MIGRAD+HESSE)
+  Punti baseline     : N=375 | Sigma fit (CH2) = 0.1000 mV (fallback minimo (sim))
+  Fit lin. baseline  : b0 = +99.208 +/- 0.005 mV | b1 = -0.0000 +/- 0.0024 mV/us [chi2_rid=0.00, dof=373, p=1.000]
+  V_base @ t_peak    : +99.208 +/- 0.087 mV (stat)
+  Posizione picco    : t_peak = 40.6471 +/- 0.0004 us (+/- 0.4 ns) [chi2_rid=0.60, dof=264, p=1.000]
+  Quota assoluta Vpk : V_peak = 3239.777 +/- 0.009 mV (stat)
+  Ampiezza netta dV  : 3140.569 +/- 0.087 (stat) +/- 0.000 (sys) -> +/- 0.087 mV (tot)
+  Salita 10%-90%     : 9.83 us | FWHM = 29.41 us | Undershoot = 0.00 mV
+  Impulso ingresso   : dV_in = -1018.91 +/- 0.23 (stat) +/- 0.00 (sys) mV
+  Guadagno |dVout/dVin|: 3.08228 +/- 0.00070 (stat) +/- 0.00000 (sys) -> +/- 0.00070 (tot)
+------------------------------------------------------------------------------------
+====================================================================================
+
+### ANALISI LINEARITÀ
+
+===========================================================================
+  FitPipeline — risultati
+  Init       : curve_fit
+  Valid      : True
+  Covarianza : OK
+  χ²         = 16.4   χ²/dof = 1.64  (10 dof)   p-value = 8.884%
+===========================================================================
+  m               = 1.899156e-02
+    HESSE : ±5.62e-05
+    MINOS : +5.62e-05 / -5.62e-05  |  asimmetria = -3.89e-13  (-0.000 %)
+  q               = 1.114345e-02
+    HESSE : ±0.00133
+    MINOS : +0.00133 / -0.00133  |  asimmetria = +1.43e-11  (+0.000 %)
+===========================================================================
+
+=== ANALISI LINEARITÀ [NO_BIAS] (N=12/13) ===
+m = 0.018992 +/- 0.000056 V/pC (stat, Hesse) +/- 0.000351 V/pC (sist)
+q = 0.01114 +/- 0.00133 V (stat, Hesse) +/- 0.00021 V (sist)
+MINOS m: +0.000056 / -0.000056
+
+Analitica -> sigma_sist(m) = 0.000351 V/pC, sigma_sist(q) = 0.00021 V
+MC (N=2000) -> sigma_sist(m) = 0.000133 V/pC, sigma_sist(q) = 0.00297 V
+t_m = 0.1965
+t_q = 3.4257
+
+============================
+
+### ANALISI BODE
+
+Modello riparametrizzato (A0, f_0 = sqrt(f1*f2), r = f2/f1) — chi2/dof = 2.625:
+    A0     = 10.236 +/- 0.066 (cas) +/- 0.259 (sis) [tot: +/- 0.268] [20.20 dB]
+    f_0    = 12.11 +/- 0.08 (cas) +/- 0.14 (sis) [tot: +/- 0.16] kHz
+    r      = 1.338 +/- 0.210 (cas) +/- 0.334 (sis) [tot: +/- 0.394]
+    f_1    = 10.46 +/- 0.81 (cas) +/- 1.31 (sis) [tot: +/- 1.54] kHz
+    f_2    = 14.00 +/- 1.12 (cas) +/- 1.69 (sis) [tot: +/- 2.03] kHz
+    f_-3dB = 7.68 +/- 0.12 (cas) +/- 0.23 (sis) [tot: +/- 0.26] kHz
+    corr(f_0, r) = +0.195
+
+=============================
+
+## STADIO FINALE BIAS
+
+### ANALISI PICCO E BASELINE
+
+====================================================================================
+ANALISI CATENA COMPLETA (BIAS) - MINIMIZZAZIONE CHI^2 (CUBIC)
+Baseline: [0.5, 3.0] us (b1=0: False) | Finestra picco: [7.0, 100.0] us | Soglia >= 97%
+Scale oscilloscopio: CH1=0.2 V/div, CH2=0.126 V/div
+Stima errore AC    : stadio_finale_biased_rumore_catena_sample/waveforms.csv [CH2] (std_sample=2.165 mV, N_avg=16 -> 0.541 mV)
+------------------------------------------------------------------------------------
+[Sperimentale (CH2)] - Minimizzatore: iminuit (MIGRAD+HESSE)
+  Punti baseline     : N=125 | Sigma fit (CH2) = 1.2589 mV (stadio_finale_biased_rumore_catena_sample/waveforms.csv [CH2] (std_sample=2.165 mV, N_avg=16 -> 0.541 mV) + LSB_8bit=3.938 mV -> sigma_q=1.1367 mV [scala 0.126 V/div, 8-bit])
+  Stima LSB 8-bit    : LSB_8bit=3.938 mV -> sigma_q=1.1367 mV [scala 0.126 V/div, 8-bit]
+  Fit lin. baseline  : b0 = -855.650 +/- 0.113 mV | b1 = +0.2297 +/- 0.1560 mV/us [chi2_rid=2.07, dof=123, p=0.000]
+  V_base @ t_peak    : -851.470 +/- 2.842 mV (stat)
+  Posizione picco    : t_peak = 19.9470 +/- 0.0166 us (+/- 16.6 ns) [chi2_rid=1.51, dof=296, p=0.000]
+  Quota assoluta Vpk : V_peak = 82.980 +/- 0.113 mV (stat)
+  Ampiezza netta dV  : 934.449 +/- 2.844 (stat) +/- 17.264 (sys) -> +/- 17.497 mV (tot)
+  Salita 10%-90%     : 7.94 us | FWHM = 30.72 us | Undershoot = 7.60 mV
+  Impulso ingresso   : dV_in = -1011.40 +/- 0.55 (stat) +/- 18.69 (sys) mV
+  Guadagno |dVout/dVin|: 0.92392 +/- 0.00286 (stat) +/- 0.02414 (sys) -> +/- 0.02431 (tot)
+------------------------------------------------------------------------------------
+[Simulazione LTspice] - Minimizzatore: iminuit (MIGRAD+HESSE)
+  Punti baseline     : N=125 | Sigma fit (CH2) = 0.1000 mV (fallback minimo (sim))
+  Fit lin. baseline  : b0 = -836.916 +/- 0.009 mV | b1 = +0.0000 +/- 0.0124 mV/us [chi2_rid=0.00, dof=123, p=1.000]
+  V_base @ t_peak    : -836.916 +/- 0.221 mV (stat)
+  Posizione picco    : t_peak = 19.5549 +/- 0.0012 us (+/- 1.2 ns) [chi2_rid=0.13, dof=289, p=1.000]
+  Quota assoluta Vpk : V_peak = 175.001 +/- 0.009 mV (stat)
+  Ampiezza netta dV  : 1011.917 +/- 0.221 (stat) +/- 0.000 (sys) -> +/- 0.221 mV (tot)
+  Salita 10%-90%     : 7.73 us | FWHM = 29.02 us | Undershoot = 0.00 mV
+  Impulso ingresso   : dV_in = -1013.55 +/- 0.48 (stat) +/- 0.00 (sys) mV
+  Guadagno |dVout/dVin|: 0.99838 +/- 0.00052 (stat) +/- 0.00000 (sys) -> +/- 0.00052 (tot)
+------------------------------------------------------------------------------------
+====================================================================================
+
+### ANALISI LINEARE T VARIABILE
+
+===========================================================================
+  FitPipeline — risultati
+  Init       : curve_fit
+  Valid      : True
+  Covarianza : OK
+  χ²         = 12.98   χ²/dof = 1.442  (9 dof)   p-value = 16.373%
+===========================================================================
+  m               = 1.218779e-02
+    HESSE : ±3.94e-05
+    MINOS : +3.94e-05 / -3.94e-05  |  asimmetria = +3.51e-13  (+0.000 %)
+  q               = 6.770704e-03
+    HESSE : ±0.00109
+    MINOS : +0.00109 / -0.00109  |  asimmetria = +1.22e-11  (+0.000 %)
+===========================================================================
+
+=== ANALISI LINEARITÀ [BIAS] (N=11/17) ===
+m = 0.012188 +/- 0.000039 V/pC (stat, Hesse) +/- 0.000225 V/pC (sist)
+q = 0.00677 +/- 0.00109 V (stat, Hesse) +/- 0.00013 V (sist)
+MINOS m: +0.000039 / -0.000039
+
+Analitica -> sigma_sist(m) = 0.000225 V/pC, sigma_sist(q) = 0.00013 V
+MC (N=2000) -> sigma_sist(m) = 0.000091 V/pC, sigma_sist(q) = 0.00213 V
+t_m = 1.6034
+t_q = 2.8271
+
+### ANALISI LINEARITÀ VIN VARIABILE
+
+===========================================================================
+  FitPipeline — risultati
+  Init       : curve_fit
+  Valid      : True
+  Covarianza : OK
+  χ²         = 1.975   χ²/dof = 0.3292  (6 dof)   p-value = 92.197%
+===========================================================================
+  m               = 1.241287e-02
+    HESSE : ±5.7e-05
+    MINOS : +5.7e-05 / -5.7e-05  |  asimmetria = -5.29e-12  (-0.000 %)
+  q               = 1.610427e-03
+    HESSE : ±0.00353
+    MINOS : +0.00353 / -0.00353  |  asimmetria = -2.21e-12  (-0.000 %)
+===========================================================================
+
+=== ANALISI LINEARITÀ [BIAS_4US] (N=8/8, Qin <= 900 pC) ===
+m = 0.012413 +/- 0.000057 V/pC (stat, Hesse) +/- 0.000229 V/pC (sist)
+q = 0.00161 +/- 0.00353 V (stat, Hesse) +/- 0.00003 V (sist)
+MINOS m: +0.000057 / -0.000057
+
+Analitica -> sigma_sist(m) = 0.000229 V/pC, sigma_sist(q) = 0.00003 V
+MC (N=2000) -> sigma_sist(m) = 0.000170 V/pC, sigma_sist(q) = 0.00946 V
+t_m = 2.1664
+t_q = 0.1595
+
+===================================
+
+### ANALISI BODE
+
+Modello riparametrizzato (A0, f_0 = sqrt(f1*f2), r = f2/f1) — chi2/dof = 0.374:
+    A0     = 6.437 +/- 0.038 (cas) +/- 0.169 (sis) [tot: +/- 0.173] [16.17 dB]
+    f_0    = 12.78 +/- 0.10 (cas) +/- 0.14 (sis) [tot: +/- 0.17] kHz
+    r      = 1.852 +/- 0.165 (cas) +/- 0.116 (sis) [tot: +/- 0.202]
+    f_1    = 9.39 +/- 0.40 (cas) +/- 0.19 (sis) [tot: +/- 0.44] kHz
+    f_2    = 17.40 +/- 0.83 (cas) +/- 0.74 (sis) [tot: +/- 1.11] kHz
+    f_-3dB = 7.70 +/- 0.14 (cas) +/- 0.02 (sis) [tot: +/- 0.14] kHz
+    corr(f_0, r) = +0.355
+

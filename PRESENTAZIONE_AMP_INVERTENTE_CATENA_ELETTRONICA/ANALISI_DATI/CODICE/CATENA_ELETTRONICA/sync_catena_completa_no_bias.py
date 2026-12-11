@@ -34,14 +34,14 @@ def main() -> None:
   script_dir = Path(__file__).resolve().parent
   sim_root = DEFAULT_BASE_DIR / "ANALISI_DATI/SIMULAZIONI"
   out_img_dir = DEFAULT_BASE_DIR / "PRESENTAZIONE/IMMAGINI"
-  run_name = f"impulso_T{t_pulse*1e6:g}us"
+  run_name = f"impulso_T_campana{t_pulse*1e6:g}us"
   wave_csv = (
       sim_root / "sim_catena_completa_no_bias/waveforms" / f"{run_name}_waveform.csv"
   )
   files_to_sync: dict[str, Path] = {"sim": wave_csv}
   exp_csv = (
       DEFAULT_BASE_DIR
-      / "MISURE_UTILI_CATENA/STADIO_FINALE_NO_BIAS/stadio_finale_T10us_250Hz_medie/waveforms.csv"
+      / "MISURE_UTILI_CATENA/STADIO_FINALE_NO_BIAS/stadio_finale_campana_T10us_250Hz_medie/waveforms.csv"
   )
   if exp_csv.exists():
     files_to_sync["exp"] = exp_csv
@@ -141,12 +141,12 @@ def main() -> None:
       exp_key = EXP_SINGLE_CHANNEL.upper()
       if exp_key not in ch_exp and len(ch_exp) == 1:
         exp_key = next(iter(ch_exp.keys()))
-      ax.plot(
+      ax.scatter(
           t_exp,
           ch_exp[exp_key],
-          ".",
+          marker=".",
           color="#2ca02c",
-          ms=3.2,
+          s=3.2,
           alpha=0.75,
           label=r"Exp $V_{\mathrm{out}}$",
       )
@@ -156,13 +156,12 @@ def main() -> None:
       )
     else:
       if "CH1" in ch_exp:
-        ax.plot(
+        ax.scatter(
             t_exp,
             ch_exp["CH1"],
-            ".",
+            marker=".",
             color="#111111",
-            ms=3.0,
-            alpha=0.7,
+            s=3.0,
             label=r"Exp $V_{\mathrm{in}}$",
         )
         in_exp_col = "CH1_exp_V"
@@ -170,12 +169,12 @@ def main() -> None:
             ("CH1_exp_V", "CH1_sim_V", r"$\Delta V_{\mathrm{in}}$", "#d62728")
         )
       if "CH2" in ch_exp:
-        ax.plot(
+        ax.scatter(
             t_exp,
             ch_exp["CH2"],
-            ".",
+            marker=".",
             color="#2ca02c",
-            ms=3.2,
+            s=3.2,
             alpha=0.75,
             label=r"Exp $V_{\mathrm{out}}$",
         )

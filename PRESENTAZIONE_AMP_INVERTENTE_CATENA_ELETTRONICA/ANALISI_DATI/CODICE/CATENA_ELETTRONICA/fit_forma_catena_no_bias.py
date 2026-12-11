@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import math
 from pathlib import Path
+import matplotlib.gridspec as gridspec
 import matplotlib.pyplot as plt
+import matplotlib.ticker as ticker
 import numpy as np
 import pandas as pd
 from LabPhysicsTools import plot_typo
@@ -10,9 +13,126 @@ from metrologia_catena import (
     carica_scale_oscilloscopio,
     minimize_chi2,
     propaga_errore_scala,
+    sigma_lsb_from_scale,
     stima_rumore_ch2,
 )
-from waveform_sync_plot import DEFAULT_BASE_DIR
+from waveform_sync_plot import (
+    DEFAULT_BASE_DIR,
+    DEFAULT_FIG_SIZE,
+    DEFAULT_STYLE_KW,
+    DEFAULT_TICKS_KW,
+)
+
+try:
+  from impostazioni_colori import (
+      COLOR_FIT_1,
+      COLOR_FIT_2,
+      COLOR_VIN_EXP,
+      COLOR_VIN_SIM,
+      COLOR_VOUT_EXP,
+      COLOR_VOUT_SIM,
+  )
+except ImportError:
+  COLOR_VOUT_EXP = "tab:blue"
+  COLOR_VOUT_SIM = "#2ca02c"
+  COLOR_VIN_EXP = "tab:red"
+  COLOR_VIN_SIM = "#2b2b2e"
+  COLOR_FIT_1 = "#ff7f0e"
+  COLOR_FIT_2 = "#9467bd"
+
+DEFAULT_LEGEND_MARKERSIZE: float = 5.0
+
+
+def _fmt_val_err_1sig(val: float, err: float, unit: str = "") -> str:
+  """Formatta (val ± err) arrotondando l'errore a 1 cifra significativa."""
+  if not (np.isfinite(val) and np.isfinite(err)) or err <= 0:
+    core = f"{val:.3g}"
+  else:
+    exp_err = int(math.floor(math.log10(abs(err))))
+    err_r = round(err, -exp_err)
+    val_r = round(val, -exp_err)
+    exp_err = int(math.floor(math.log10(abs(err_r))))
+    n_dec = max(0, -exp_err)
+    core = f"{val_r:.{n_dec}f} \\pm {err_r:.{n_dec}f}"
+  return rf"${core}\,\mathrm{{{unit}}}$" if unit else rf"${core}$"
+
+
+def _style_axis(ax: plt.Axes) -> None:
+  """Applica tacche, griglia, dimensioni tick e spessore bordi coerenti."""
+  plot_typo.apply_academic_ticks_and_grid(
+      ax, scale_x="linear", scale_y="linear", **DEFAULT_TICKS_KW
+  )
+  ax.tick_params(
+      axis="both", which="major", labelsize=DEFAULT_STYLE_KW["ticksize"]
+  )
+  for spine in ax.spines.values():
+    spine.set_linewidth(1.5)
+
+
+def _style_legend(
+    ax: plt.Axes,
+    loc: str = "upper right",
+    ncol: int = 1,
+) -> None:
+  """Applica legenda squadrata con dimensione font e marker coerenti."""
+  leg = ax.legend(
+      loc=loc,
+      fontsize=DEFAULT_STYLE_KW["legendsize"],
+      frameon=True,
+      fancybox=False,
+      facecolor="white",
+      edgecolor="black",
+      framealpha=1.0,
+      borderpad=0.35,
+      handlelength=1.5,
+      ncol=ncol,
+      markerscale=DEFAULT_LEGEND_MARKERSIZE,
+  )
+  leg.get_frame().set_linewidth(1.2)
+  handles = getattr(leg, "legend_handles", getattr(leg, "legendHandles", []))
+  for h in handles:
+    if hasattr(h, "set_markersize"):
+      cur_ms = h.get_markersize()
+      if cur_ms and cur_ms > 0:
+        h.set_markersize(DEFAULT_LEGEND_MARKERSIZE)
+    if hasattr(h, "set_alpha"):
+      h.set_alpha(1.0)
+
+
+def _add_fit_summary_box(
+    ax: plt.Axes,
+    lines: list[str],
+    loc: str = "center right",
+    fontsize: float | None = None,
+) -> None:
+  """Aggiunge un box squadrato con i risultati del fit sul grafico."""
+  pos_map = {
+      "upper right": (0.98, 0.96, "right", "top"),
+      "center right": (0.98, 0.50, "right", "center"),
+      "lower right": (0.98, 0.04, "right", "bottom"),
+      "upper left": (0.02, 0.96, "left", "top"),
+      "center left": (0.02, 0.50, "left", "center"),
+      "lower left": (0.02, 0.04, "left", "bottom"),
+  }
+  x_pos, y_pos, ha, va = pos_map.get(loc, (0.98, 0.50, "right", "center"))
+  box_fs = DEFAULT_STYLE_KW["legendsize"] if fontsize is None else fontsize
+  ax.text(
+      x_pos,
+      y_pos,
+      "\n".join(lines),
+      transform=ax.transAxes,
+      fontsize=box_fs,
+      ha=ha,
+      va=va,
+      zorder=5,
+      bbox=dict(
+          boxstyle="square,pad=0.4",
+          facecolor="white",
+          edgecolor="black",
+          linewidth=1.2,
+          alpha=1.0,
+      ),
+  )
 
 
 def _linear_model(t: np.ndarray, b0: float, b1: float) -> np.ndarray:
@@ -37,98 +157,6 @@ def _lorentzian_model(
 ) -> np.ndarray:
   """Modello lorentziano locale nell'intorno del massimo."""
   return y0 + amp / (1.0 + ((t - t_peak) / gamma) ** 2)
-
-
-def stima_lsb_da_gradini(
-    v: np.ndarray,
-    min_step_v: float = 2e-3,
-    quantile_lsb: float = 50.0,
-) -> tuple[float, str]:
-  """Stima il passo LSB dalla mediana (p50) dei salti positivi > min_step_v."""
-  v = v[np.isfinite(v)]
-  if len(v) < 20:
-    return float("nan"), "campioni insufficienti per stima LSB"
-
-  v_sorted = np.sort(v)
-  diffs = np.diff(v_sorted)
-  pos_diffs = diffs[diffs > min_step_v]
-  if len(pos_diffs) < 3:
-    return float("nan"), "nessun salto quantizzato rilevato sopra soglia"
-
-  lsb_est = float(np.percentile(pos_diffs, quantile_lsb))
-  if not np.isfinite(lsb_est) or lsb_est <= 0.0:
-    return float("nan"), "passo LSB non stimabile"
-
-  sigma_q = lsb_est / np.sqrt(12.0)
-  return (
-      sigma_q,
-      f"LSB~{lsb_est*1e3:.2f} mV -> sigma_q={sigma_q*1e3:.3f} mV (p{quantile_lsb:.0f} salti > {min_step_v*1e3:.2f} mV)",
-  )
-
-
-def sigma_lsb_da_scala(
-    vscale_v: float,
-    n_div: float = 8.0,
-    n_bits: int = 8,
-) -> float:
-  """Fallback teorico di sigma_q = LSB / sqrt(12) da scala verticale [V/div]."""
-  if not np.isfinite(vscale_v) or vscale_v <= 0.0:
-    return float("nan")
-  lsb = (n_div * vscale_v) / (2**n_bits)
-  return float(lsb / np.sqrt(12.0))
-
-
-def stima_errore_lsb_da_traccia(
-    t: np.ndarray,
-    v: np.ndarray,
-    win_start_s: float,
-    win_stop_s: float,
-    base_win_s: tuple[float, float] | None = None,
-    min_step_v: float = 1e-4,
-    vscale_fallback: float = float("nan"),
-) -> tuple[float, str]:
-  """Stima l'errore di quantizzazione (sigma_q = LSB / sqrt(12)) dai gradini
-
-  della traccia (preferendo porzioni fuori dalle finestre di fit o la coda, e
-  risalendo all'intera traccia o alla scala verticale se necessario).
-  """
-  valid = np.isfinite(t) & np.isfinite(v)
-  t = t[valid]
-  v = v[valid]
-  if len(t) < 20:
-    return float("nan"), "campioni insufficienti per stima LSB"
-
-  used_mask = (t >= win_start_s) & (t <= win_stop_s)
-  if base_win_s is not None:
-    used_mask |= (t >= float(base_win_s[0])) & (t <= float(base_win_s[1]))
-  else:
-    used_mask |= t < (win_start_s - 2.0e-6)
-
-  unused_mask = ~used_mask
-  if np.sum(unused_mask) >= 15:
-    sig_q, desc = stima_lsb_da_gradini(v[unused_mask], min_step_v=min_step_v)
-    if np.isfinite(sig_q) and sig_q > 0.0:
-      return sig_q, f"{desc} [porzione fuori finestre]"
-
-  tail_mask = t > win_stop_s
-  if np.sum(tail_mask) >= 15:
-    sig_q, desc = stima_lsb_da_gradini(v[tail_mask], min_step_v=min_step_v)
-    if np.isfinite(sig_q) and sig_q > 0.0:
-      return sig_q, f"{desc} [coda t > {win_stop_s*1e6:.1f} us]"
-
-  sig_q, desc = stima_lsb_da_gradini(v, min_step_v=min_step_v)
-  if np.isfinite(sig_q) and sig_q > 0.0:
-    return sig_q, f"{desc} [intera traccia]"
-
-  sig_scale = sigma_lsb_da_scala(vscale_fallback)
-  if np.isfinite(sig_scale) and sig_scale > 0.0:
-    lsb_scale = sig_scale * np.sqrt(12.0)
-    return (
-        sig_scale,
-        f"LSB~{lsb_scale*1e3:.2f} mV -> sigma_q={sig_scale*1e3:.3f} mV [fallback scala {vscale_fallback} V/div]",
-    )
-
-  return float("nan"), "passo LSB non stimabile"
 
 
 def _measure_risetime_10_90(
@@ -247,7 +275,6 @@ def analyze_catena_nobias_window(
     sigma_override: float | None = None,
     sigma_source: str = "residui baseline",
     include_lsb_in_fit: bool = False,
-    min_step_lsb_v: float = 1e-4,
     gain_rel_err_vout: float = 0.032,
     vscale_vout: float = float("nan"),
     prefer_iminuit: bool = True,
@@ -282,7 +309,11 @@ def analyze_catena_nobias_window(
     res_pre_init = v_pre - np.polyval(p_init, dt_pre_us)
     sigma_base_res = float(np.std(res_pre_init, ddof=2))
 
-  if sigma_override is not None and np.isfinite(sigma_override) and sigma_override > 0.0:
+  if (
+      sigma_override is not None
+      and np.isfinite(sigma_override)
+      and sigma_override > 0.0
+  ):
     sigma_base_v = float(sigma_override)
     sigma_desc = sigma_source
   elif np.isfinite(sigma_base_res) and sigma_base_res > 1e-5:
@@ -296,15 +327,16 @@ def analyze_catena_nobias_window(
     sigma_base_v = 1e-4
     sigma_desc = "fallback minimo (0.100 mV)"
 
-  sigma_q, lsb_desc = stima_errore_lsb_da_traccia(
-      t=t,
-      v=v_out,
-      win_start_s=win_start_s,
-      win_stop_s=win_stop_s,
-      base_win_s=base_win_s,
-      min_step_v=min_step_lsb_v,
-      vscale_fallback=vscale_vout,
-  )
+  if np.isfinite(vscale_vout) and vscale_vout > 0.0:
+    lsb_8bit_v = (8.0 / 256.0) * float(vscale_vout)
+    sigma_q = float(sigma_lsb_from_scale(float(vscale_vout)))
+    lsb_desc = (
+        f"LSB_8bit={lsb_8bit_v*1e3:.3f} mV -> sigma_q={sigma_q*1e3:.4f} mV "
+        f"[scala {vscale_vout} V/div, 8-bit]"
+    )
+  else:
+    sigma_q = float("nan")
+    lsb_desc = "scala verticale non disponibile per LSB 8-bit"
 
   sigma_comb = (
       float(np.hypot(sigma_base_v, sigma_q))
@@ -331,7 +363,7 @@ def analyze_catena_nobias_window(
 
   if include_lsb_in_fit and np.isfinite(sigma_comb) and sigma_comb > 0.0:
     sigma_v = sigma_comb
-    sigma_fit_desc = f"{sigma_desc} + LSB ({lsb_desc})"
+    sigma_fit_desc = f"{sigma_desc} + {lsb_desc}"
   else:
     sigma_v = sigma_base_v
     sigma_fit_desc = sigma_desc
@@ -365,6 +397,10 @@ def analyze_catena_nobias_window(
     b0, b1_us = [float(x) for x in fit_base["popt"]]
     pcov_base = np.asarray(fit_base["pcov"], dtype=float)
     err_b0, err_b1_us = [float(x) for x in fit_base["perr"]]
+
+  v_pre_fit = _linear_model(dt_pre_us, b0, b1_us)
+  res_base_mv = (v_pre - v_pre_fit) * 1e3
+  sigma_tot_base_mv = np.full_like(res_base_mv, sigma_v * 1e3, dtype=float)
 
   win_mask = (t >= win_start_s) & (t <= win_stop_s)
   t_w = t[win_mask]
@@ -415,7 +451,8 @@ def analyze_catena_nobias_window(
     roots = np.roots([3.0 * c3, 2.0 * c2, c1])
     real_roots = [float(r.real) for r in roots if abs(r.imag) < 1e-9]
     valid_maxima = [
-        r for r in real_roots
+        r
+        for r in real_roots
         if (-1.2 <= r <= 1.2) and ((2.0 * c2 + 6.0 * c3 * r) < 0.0)
     ]
     if not valid_maxima:
@@ -433,7 +470,9 @@ def analyze_catena_nobias_window(
         [0.0, 1.0, 2.0 * s_star, 3.0 * (s_star**2)], dtype=float
     )
     grad_v = np.array([1.0, s_star, s_star**2, s_star**3], dtype=float)
-    err_t_peak = float(np.sqrt(max(float(grad_s @ pcov_pk @ grad_s), 0.0))) * t_half
+    err_t_peak = (
+        float(np.sqrt(max(float(grad_s @ pcov_pk @ grad_s), 0.0))) * t_half
+    )
     err_v_peak_stat = float(np.sqrt(max(float(grad_v @ pcov_pk @ grad_v), 0.0)))
     v_pk_model = _cubic_model(s_pk, c0, c1, c2, c3)
 
@@ -456,9 +495,15 @@ def analyze_catena_nobias_window(
     t_peak = t_mid + s_star * t_half
     v_peak = c0 - (c1**2) / (4.0 * c2)
 
-    grad_s = np.array([0.0, -1.0 / (2.0 * c2), c1 / (2.0 * (c2**2))], dtype=float)
-    grad_v = np.array([1.0, -c1 / (2.0 * c2), (c1**2) / (4.0 * (c2**2))], dtype=float)
-    err_t_peak = float(np.sqrt(max(float(grad_s @ pcov_pk @ grad_s), 0.0))) * t_half
+    grad_s = np.array(
+        [0.0, -1.0 / (2.0 * c2), c1 / (2.0 * (c2**2))], dtype=float
+    )
+    grad_v = np.array(
+        [1.0, -c1 / (2.0 * c2), (c1**2) / (4.0 * (c2**2))], dtype=float
+    )
+    err_t_peak = (
+        float(np.sqrt(max(float(grad_s @ pcov_pk @ grad_s), 0.0))) * t_half
+    )
     err_v_peak_stat = float(np.sqrt(max(float(grad_v @ pcov_pk @ grad_v), 0.0)))
     v_pk_model = _parabola_model(s_pk, c0, c1, c2)
 
@@ -486,6 +531,9 @@ def analyze_catena_nobias_window(
     raise ValueError(
         f"peak_model non supportato: {peak_model!r} (usa 'cubic', 'parabola' o 'lorentzian')"
     )
+
+  res_pk_mv = (v_pk_fit - v_pk_model) * 1e3
+  sigma_tot_pk_mv = np.full_like(res_pk_mv, sigma_v * 1e3, dtype=float)
 
   dt_eval_us = (t_peak - t_ref_base) * 1.0e6
   err_t_peak_us = err_t_peak * 1.0e6
@@ -549,23 +597,30 @@ def analyze_catena_nobias_window(
       "tr_10_90_us": tr_10_90 * 1e6,
       "fwhm_us": fwhm * 1e6,
       "t_pre": t_pre,
-      "v_pre_fit": _linear_model(dt_pre_us, b0, b1_us),
+      "v_pre_fit": v_pre_fit,
+      "res_base_mv": res_base_mv,
+      "sigma_tot_base_mv": sigma_tot_base_mv,
       "t_pk_fit": t_pk_fit,
       "v_pk_fit": v_pk_fit,
       "v_pk_model": v_pk_model,
+      "res_pk_mv": res_pk_mv,
+      "sigma_tot_pk_mv": sigma_tot_pk_mv,
       "t_w": t_w,
       "v_w": v_w,
   }
 
 
 def main() -> None:
+  plot_typo.setup_academic_style(**DEFAULT_STYLE_KW)
+  plt.rcParams["axes.linewidth"] = 1.5
+
   script_dir = Path(__file__).resolve().parent
   sim_root = DEFAULT_BASE_DIR / "ANALISI_DATI/SIMULAZIONI"
   out_img_dir = DEFAULT_BASE_DIR / "PRESENTAZIONE/IMMAGINI"
   out_img_dir.mkdir(parents=True, exist_ok=True)
 
   t_pulse = 10.0e-6
-  run_name = f"impulso_T{t_pulse*1e6:g}us"
+  run_name = f"impulso_T_campana{t_pulse*1e6:g}us"
   sync_csv = (
       sim_root
       / "sim_catena_completa_no_bias/waveforms_synced"
@@ -579,15 +634,14 @@ def main() -> None:
 
   print(f"File waveform catena (no bias): {sync_csv}")
 
-  base_win_s: tuple[float, float] | None = (0.5e-6, 7.0e-6)
-  fix_slope_zero = True
+  base_win_s: tuple[float, float] | None = (0.5e-6, 8.0e-6)
+  fix_slope_zero = False
   win_start_s = 7.0e-6
   win_stop_s = 120.0e-6
   peak_model = "cubic"
-  peak_fit_frac = 0.97
+  peak_fit_frac = 0.975
   use_external_ch2_noise = True
   include_lsb_in_fit = True
-  min_step_lsb_v = 1e-4
   n_avg_exp = 16
   use_mad_noise = False
   prefer_iminuit = True
@@ -598,7 +652,7 @@ def main() -> None:
       DEFAULT_BASE_DIR
       / "MISURE_UTILI_CATENA/stadio_finale_campana_T10us_250Hz_medie/metadata.json",
       DEFAULT_BASE_DIR
-      / "MISURE_UTILI_CATENA/stadio_finale_no_bias_T10us_250Hz_medie/metadata.json",
+      / "MISURE_UTILI_CATENA/STADIO_FINALE_NO_BIAS/stadio_finale_T10us_250Hz_medie",
   ]
   exp_meta = next((p for p in meta_candidates if p.exists()), None)
   scales = carica_scale_oscilloscopio(exp_meta)
@@ -618,7 +672,7 @@ def main() -> None:
         else "residui fit lineare baseline catena (no bias)"
     )
 
-  comp = get_component_params("catena_completa_no_bias") #, overrides={"Csh2": 1.61801e-10, "Csh1": 1.55924e-10, "Cpre": 1.94133e-10})#overrides={"Csh2": 1.63381e-10, "Csh1": 1.54047e-10, "Cpre": 1.91781e-10})
+  comp = get_component_params("catena_completa_no_bias")
   extra_info = {
       k: v
       for k, v in comp.items()
@@ -646,7 +700,6 @@ def main() -> None:
             sigma_override=sigma_exp_override,
             sigma_source=noise_desc,
             include_lsb_in_fit=include_lsb_in_fit,
-            min_step_lsb_v=min_step_lsb_v,
             gain_rel_err_vout=gain_rel_err_vout,
             vscale_vout=scales["CH2"],
             prefer_iminuit=prefer_iminuit,
@@ -701,7 +754,9 @@ def main() -> None:
   )
 
   print("\n" + "=" * 84)
-  print(f"ANALISI CATENA COMPLETA (NO BIAS) - MINIMIZZAZIONE CHI^2 ({peak_model.upper()})")
+  print(
+      f"ANALISI CATENA COMPLETA (NO BIAS) - MINIMIZZAZIONE CHI^2 ({peak_model.upper()})"
+  )
   print(
       f"Baseline: {base_desc} (b1=0: {fix_slope_zero}) | "
       f"Finestra picco: [{win_start_s*1e6:.1f}, {win_stop_s*1e6:.1f}] us | "
@@ -709,7 +764,9 @@ def main() -> None:
   )
   if extra_info:
     print(f"Parametri circ.    : {extra_info}")
-  print(f"Scale oscilloscopio: CH1={scales['CH1']} V/div, CH2={scales['CH2']} V/div")
+  print(
+      f"Scale oscilloscopio: CH1={scales['CH1']} V/div, CH2={scales['CH2']} V/div"
+  )
   print(f"Stima errore AC    : {noise_desc}")
   print("-" * 84)
 
@@ -720,7 +777,7 @@ def main() -> None:
         f"  Punti baseline     : N={tr['n_pre']} | Sigma fit (CH2) = {tr['sigma_v_mv']:.4f} mV ({tr['sigma_desc']})"
     )
     if np.isfinite(float(tr["sigma_q_mv"])):
-      print(f"  Stima LSB traccia  : {tr['lsb_desc']}")
+      print(f"  Stima LSB 8-bit    : {tr['lsb_desc']}")
     print(
         f"  Fit lin. baseline  : b0 = {tr['b0_mv']:+.3f} +/- {tr['err_b0_mv']:.3f} mV | "
         f"b1 = {tr['b1_mv_per_us']:+.4f} +/- {tr['err_b1_mv_per_us']:.4f} mV/us "
@@ -773,40 +830,68 @@ def main() -> None:
     print("-" * 84)
   print("=" * 84)
 
-  fig = plt.figure(figsize=(9.5, 6.4))
-  gs = fig.add_gridspec(2, 1, height_ratios=[2.5, 1.0], hspace=0.14)
-  ax_main = fig.add_subplot(gs[0])
-  ax_res = fig.add_subplot(gs[1])
+  summary_lines: list[str] = []
+  exp_tr = next(
+      (tr for tr in traces if "Sperimentale" in str(tr["label"])), None
+  )
+  if exp_tr is not None:
+    b0_str = _fmt_val_err_1sig(
+        float(exp_tr["b0_mv"]), float(exp_tr["err_b0_mv"])
+    ).strip("$")
+    b1_str = _fmt_val_err_1sig(
+        float(exp_tr["b1_mv_per_us"]), float(exp_tr["err_b1_mv_per_us"])
+    ).strip("$")
+    summary_lines = [
+        rf"$\mathbf{{\mathrm{{Exp}}}}$ ($\chi^2_{{\nu,\mathrm{{base}}}} = {float(exp_tr['chi2_red_base']):.2f}$, "
+        rf"$\chi^2_{{\nu,\mathrm{{picco}}}} = {float(exp_tr['chi2_red_peak']):.2f}$):"
+        rf" \\ $b_0 = \left({b0_str}\right)\,\mathrm{{mV}}$"
+        rf" \\ $b_1 = \left({b1_str}\right)\,\mathrm{{mV}} / \mu \mathrm{{s}}$"
+    ]
+
+  fig = plt.figure(figsize=DEFAULT_FIG_SIZE)
+  gs = gridspec.GridSpec(2, 1, height_ratios=[2.8, 1.0])
+  gs.update(hspace=0.0)
+  ax_main = fig.add_subplot(gs[0, 0])
+  ax_res = fig.add_subplot(gs[1, 0], sharex=ax_main)
+
+  t_plot_min_us = 0.0
+  t_plot_max_us = float(win_stop_s) * 1e6
 
   if "CH2_sim_V" in df.columns and traces:
-    t_plot_start = min(float(traces[0]["t_pre"][0]), win_start_s)
-    m_sim = (t_s >= t_plot_start) & (t_s <= win_stop_s)
+    m_sim = (t_s >= t_plot_min_us * 1e-6) & (t_s <= t_plot_max_us * 1e-6)
     ax_main.plot(
         t_s[m_sim] * 1e6,
         df["CH2_sim_V"].to_numpy(dtype=float)[m_sim] * 1e3,
         "-",
-        lw=1.8,
-        color="#1f77b4",
+        lw=2.0,
+        color=COLOR_VOUT_SIM,
         label=r"Sim $V_{\mathrm{out}}$",
+        zorder=2,
     )
   if "CH2_exp_V" in df.columns and traces:
-    t_plot_start = min(float(traces[0]["t_pre"][0]), win_start_s)
-    m_exp = (t_s >= t_plot_start) & (t_s <= win_stop_s)
-    ax_main.plot(
+    m_exp = (t_s >= t_plot_min_us * 1e-6) & (t_s <= t_plot_max_us * 1e-6)
+    n_exp_pts = int(np.sum(m_exp))
+    ax_main.errorbar(
         t_s[m_exp] * 1e6,
         df["CH2_exp_V"].to_numpy(dtype=float)[m_exp] * 1e3,
-        ".",
-        ms=2.3,
-        alpha=0.65,
-        color="#2ca02c",
+        yerr=np.full(n_exp_pts, float(traces[0]["sigma_v_mv"])),
+        fmt=".",
+        ms=2.2,
+        elinewidth=0.6,
+        capsize=0,
+        color=COLOR_VOUT_EXP,
         label=r"Exp $V_{\mathrm{out}}$",
+        zorder=1,
     )
+
+  max_res_abs = 0.0
 
   for tr in traces:
     lbl = str(tr["label"])
     is_exp = "Sperimentale" in lbl
-    col_pk = "#d62728" if is_exp else "#ff7f0e"
-    col_base = "#8c564b" if is_exp else "#17becf"
+    col_pk = COLOR_FIT_1 if is_exp else COLOR_FIT_2
+    col_base = COLOR_VIN_EXP if is_exp else COLOR_VIN_SIM
+    short_tag = "Exp" if is_exp else "Sim"
 
     t_pre_us = np.asarray(tr["t_pre"], dtype=float) * 1e6
     v_pre_m_mv = np.asarray(tr["v_pre_fit"], dtype=float) * 1e3
@@ -816,46 +901,127 @@ def main() -> None:
         "--",
         lw=1.8,
         color=col_base,
-        label=rf"Baseline {lbl} ({tr['n_pre']} pt)",
+        label=rf"Baseline lin. ({short_tag})",
+        zorder=3,
     )
 
     t_pk_us = np.asarray(tr["t_pk_fit"], dtype=float) * 1e6
     v_pk_m_mv = np.asarray(tr["v_pk_model"], dtype=float) * 1e3
-    v_pk_d_mv = np.asarray(tr["v_pk_fit"], dtype=float) * 1e3
     ax_main.plot(
         t_pk_us,
         v_pk_m_mv,
         "-",
-        lw=2.2,
+        lw=2.4,
         color=col_pk,
-        label=rf"Fit picco ({tr['peak_model']}) {lbl}: $t_p={tr['t_peak_us']:.2f}\,\mu\mathrm{{s}}$",
+        label=rf"Fit picco ({short_tag})",
+        zorder=4,
     )
-    ax_main.plot([tr["t_peak_us"]], [tr["v_peak_mv"]], "o", ms=5.5, color=col_pk)
+    ax_main.plot(
+        [tr["t_peak_us"]],
+        [tr["v_peak_mv"]],
+        "o",
+        ms=6.5,
+        color=col_pk,
+        zorder=5,
+    )
 
-    res_pk_mv = v_pk_d_mv - v_pk_m_mv
-    ax_res.plot(
+    res_base_mv = np.asarray(tr["res_base_mv"], dtype=float)
+    sigma_tot_base_mv = np.asarray(tr["sigma_tot_base_mv"], dtype=float)
+    ax_res.errorbar(
+        t_pre_us,
+        res_base_mv,
+        yerr=sigma_tot_base_mv,
+        fmt=".",
+        ms=2.2,
+        elinewidth=0.6,
+        capsize=0,
+        color=col_base,
+        label=rf"Res. baseline ({short_tag})",
+        zorder=2,
+    )
+
+    res_pk_mv = np.asarray(tr["res_pk_mv"], dtype=float)
+    sigma_tot_pk_mv = np.asarray(tr["sigma_tot_pk_mv"], dtype=float)
+    ax_res.errorbar(
         t_pk_us,
         res_pk_mv,
-        ".",
-        ms=3.0,
-        alpha=0.8,
+        yerr=sigma_tot_pk_mv,
+        fmt=".",
+        ms=2.5,
+        elinewidth=0.6,
+        capsize=0,
         color=col_pk,
-        label=rf"Residui picco {lbl} ($\chi^2_{{\mathrm{{rid}}}}={tr['chi2_red_peak']:.2f}$)",
+        label=rf"Res. picco ({short_tag})",
+        zorder=3,
     )
 
-  ax_main.set_ylabel(r"$V_{\mathrm{out}}$ [mV]")
-  ax_main.grid(True, alpha=0.3)
-  ax_main.legend(loc="upper right", fontsize=8.0, ncol=2)
+    if res_base_mv.size > 0:
+      max_res_abs = max(
+          max_res_abs, float(np.max(np.abs(res_base_mv) + sigma_tot_base_mv))
+      )
+    if res_pk_mv.size > 0:
+      max_res_abs = max(
+          max_res_abs, float(np.max(np.abs(res_pk_mv) + sigma_tot_pk_mv))
+      )
 
-  ax_res.axhline(0.0, color="#111111", lw=1.0, ls="--")
-  ax_res.set_xlabel(r"Tempo $t$ [$\mu$s]")
-  ax_res.set_ylabel(r"Residui picco [mV]")
-  ax_res.grid(True, alpha=0.3)
-  ax_res.legend(loc="upper right", fontsize=8.0)
+  ax_res.axhline(0.0, color=COLOR_VIN_SIM, lw=1.0, ls="--", zorder=1)
 
-  out_pdf = out_img_dir / f"catena_no_bias_fit_chi2_{peak_model}.pdf"
-  fig.savefig(out_pdf, bbox_inches="tight")
-  print(f"[OK] Grafico salvato in: {out_pdf}")
+  _style_axis(ax_main)
+  _style_axis(ax_res)
+  ax_main.tick_params(axis="x", labelbottom=False)
+
+  ax_main.set_xlim(t_plot_min_us, 100)
+  ax_res.set_xlim(t_plot_min_us, 100)
+
+  if traces:
+    y_top_max = max(
+        float(np.max(np.asarray(tr["v_w"], dtype=float))) * 1e3
+        for tr in traces
+    )
+    ax_main.set_ylim(
+        -5.0, max(165.0, math.ceil((y_top_max + 20.0) / 10.0) * 10.0)
+    )
+
+  if max_res_abs > 0.0:
+    ax_res.set_ylim(-1.25 * max_res_abs, 1.25 * max_res_abs)
+  ax_res.yaxis.set_major_locator(
+      ticker.MaxNLocator(nbins=3, symmetric=True, prune="both")
+  )
+
+  ax_main.set_ylabel(
+      r"$V_{\mathrm{out}}$ $[\mathrm{mV}]$",
+      fontsize=DEFAULT_STYLE_KW["labelsize"],
+  )
+  ax_res.set_ylabel(
+      r"Residui $[\mathrm{mV}]$",
+      fontsize=DEFAULT_STYLE_KW["labelsize"],
+  )
+  ax_res.set_xlabel(
+      r"Tempo $t$ $[\mu\mathrm{s}]$",
+      fontsize=DEFAULT_STYLE_KW["labelsize"],
+  )
+
+  _style_legend(ax_main, loc="upper right", ncol=2)
+  _style_legend(ax_res, loc="upper right", ncol=2)
+  """
+  if summary_lines:
+    _add_fit_summary_box(
+        ax_main,
+        summary_lines,
+        loc="center right",
+        fontsize=DEFAULT_STYLE_KW["legendsize"],
+    )
+  """
+  out_png = out_img_dir / f"catena_no_bias_fit_chi2_{peak_model}.png"
+  fig.tight_layout(pad=0.35)
+  fig.savefig(
+      out_png,
+      format="png",
+      bbox_inches="tight",
+      pad_inches=0.08,
+      dpi=300,
+  )
+  print(f"[OK] Grafico salvato in: {out_png}")
   plt.show()
 
 

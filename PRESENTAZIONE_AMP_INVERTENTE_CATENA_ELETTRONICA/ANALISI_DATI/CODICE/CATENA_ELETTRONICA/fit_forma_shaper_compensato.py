@@ -116,9 +116,7 @@ def _add_fit_summary_box(
       "lower left": (0.02, 0.04, "left", "bottom"),
   }
   x_pos, y_pos, ha, va = pos_map.get(loc, (0.98, 0.50, "right", "center"))
-  box_fs = (
-      DEFAULT_STYLE_KW["legendsize"] if fontsize is None else fontsize
-  )
+  box_fs = DEFAULT_STYLE_KW["legendsize"] if fontsize is None else fontsize
   ax.text(
       x_pos,
       y_pos,
@@ -195,7 +193,11 @@ def _measure_vin_pulse(
   v_base_in = float(np.mean(v_in[pre_mask]))
   std_base_in = (
       float(sigma_y_vin)
-      if (sigma_y_vin is not None and np.isfinite(sigma_y_vin) and sigma_y_vin > 0.0)
+      if (
+          sigma_y_vin is not None
+          and np.isfinite(sigma_y_vin)
+          and sigma_y_vin > 0.0
+      )
       else float(np.std(v_in[pre_mask], ddof=1))
   )
   err_base_in = std_base_in / np.sqrt(max(int(np.sum(pre_mask)), 1))
@@ -211,7 +213,11 @@ def _measure_vin_pulse(
     v_plat = float(np.mean(v_in[plat_mask]))
     std_plat = (
         float(sigma_y_vin)
-        if (sigma_y_vin is not None and np.isfinite(sigma_y_vin) and sigma_y_vin > 0.0)
+        if (
+            sigma_y_vin is not None
+            and np.isfinite(sigma_y_vin)
+            and sigma_y_vin > 0.0
+        )
         else float(np.std(v_in[plat_mask], ddof=1))
     )
     err_plat = std_plat / np.sqrt(np.sum(plat_mask))
@@ -230,7 +236,6 @@ def _measure_vin_pulse(
       rectangular_gain=True,
   )
 
-  # --- Fronte di discesa a mezza altezza (50% tra v_base_in e v_plat) ---
   v_half = v_base_in + 0.50 * dv_in
   t_seg = t[: idx_min_raw + 1]
   v_seg = v_in[: idx_min_raw + 1]
@@ -249,7 +254,11 @@ def _measure_vin_pulse(
     err_t_noise = std_base_in / max(slope_abs, 1e-12)
     err_t_digit = (
         float(sigma_x_vin)
-        if (sigma_x_vin is not None and np.isfinite(sigma_x_vin) and sigma_x_vin > 0.0)
+        if (
+            sigma_x_vin is not None
+            and np.isfinite(sigma_x_vin)
+            and sigma_x_vin > 0.0
+        )
         else (0.5 * dt_step)
     )
     err_t_fall50 = float(np.hypot(err_t_digit, err_t_noise))
@@ -288,7 +297,6 @@ def analyze_shaper_window(
   t = t[valid]
   v_out = v_out[valid]
 
-  # 1. Selezione regione baseline pre-impulso e stima rumore casuale dai residui
   pre_stop = win_start_s - 2.0e-6
   pre_mask = t < pre_stop
   if np.sum(pre_mask) < 10:
@@ -328,7 +336,6 @@ def analyze_shaper_window(
   else:
     sigma_t = 0.0
 
-  # 2. Fit ODR lineare sulla baseline tramite FitPipeline
   err_x_pre_us = np.full_like(dt_pre_us, sigma_t * 1.0e6, dtype=float)
   err_y_pre = np.full_like(v_pre, sigma_v, dtype=float)
   pip_base = FitPipeline(
@@ -351,7 +358,6 @@ def analyze_shaper_window(
   err_b0 = float(fit_base["b0"].err_hesse)
   err_b1_us = float(fit_base["b1_us"].err_hesse)
 
-  # 3. Finestra attiva attorno al picco
   win_mask = (t >= win_start_s) & (t <= win_stop_s)
   t_w = t[win_mask]
   v_w = v_out[win_mask]
@@ -412,7 +418,8 @@ def analyze_shaper_window(
     roots = np.roots([3.0 * c3, 2.0 * c2, c1])
     real_roots = [float(r.real) for r in roots if abs(r.imag) < 1e-9]
     valid_maxima = [
-        r for r in real_roots
+        r
+        for r in real_roots
         if (-1.2 <= r <= 1.2) and ((2.0 * c2 + 6.0 * c3 * r) < 0.0)
     ]
     if not valid_maxima:
@@ -430,7 +437,9 @@ def analyze_shaper_window(
         [0.0, 1.0, 2.0 * s_star, 3.0 * (s_star**2)], dtype=float
     )
     grad_v = np.array([1.0, s_star, s_star**2, s_star**3], dtype=float)
-    err_t_peak = float(np.sqrt(max(float(grad_s @ pcov_pk @ grad_s), 0.0))) * t_half
+    err_t_peak = (
+        float(np.sqrt(max(float(grad_s @ pcov_pk @ grad_s), 0.0))) * t_half
+    )
     err_v_peak_stat = float(np.sqrt(max(float(grad_v @ pcov_pk @ grad_v), 0.0)))
     v_pk_model = _cubic_model(s_pk, c0, c1, c2, c3)
 
@@ -460,9 +469,15 @@ def analyze_shaper_window(
     t_peak = t_mid + s_star * t_half
     v_peak = c0 - (c1**2) / (4.0 * c2)
 
-    grad_s = np.array([0.0, -1.0 / (2.0 * c2), c1 / (2.0 * (c2**2))], dtype=float)
-    grad_v = np.array([1.0, -c1 / (2.0 * c2), (c1**2) / (4.0 * (c2**2))], dtype=float)
-    err_t_peak = float(np.sqrt(max(float(grad_s @ pcov_pk @ grad_s), 0.0))) * t_half
+    grad_s = np.array(
+        [0.0, -1.0 / (2.0 * c2), c1 / (2.0 * (c2**2))], dtype=float
+    )
+    grad_v = np.array(
+        [1.0, -c1 / (2.0 * c2), (c1**2) / (4.0 * (c2**2))], dtype=float
+    )
+    err_t_peak = (
+        float(np.sqrt(max(float(grad_s @ pcov_pk @ grad_s), 0.0))) * t_half
+    )
     err_v_peak_stat = float(np.sqrt(max(float(grad_v @ pcov_pk @ grad_v), 0.0)))
     v_pk_model = _parabola_model(s_pk, c0, c1, c2)
 
@@ -504,7 +519,6 @@ def analyze_shaper_window(
         f"peak_model non supportato: {peak_model!r} (usa 'cubic', 'parabola' o 'lorentzian')"
     )
 
-  # 4. Estrapolazione baseline a t_peak e propagazione covarianza
   dt_eval_us = (t_peak - t_ref_base) * 1.0e6
   err_t_peak_us = err_t_peak * 1.0e6
   v_base_at_peak = b0 + b1_us * dt_eval_us
@@ -516,7 +530,6 @@ def analyze_shaper_window(
   )
   err_v_base_stat = float(np.sqrt(max(float(var_v_base_stat), 0.0)))
 
-  # 5. Ampiezza netta dV + propagazione errore sistematico di scala (GUM rettangolare)
   dv_peak = v_peak - v_base_at_peak
   err_dv_stat = float(np.hypot(err_v_peak_stat, err_v_base_stat))
   err_dv_sys, err_dv_tot = propaga_errore_scala(
@@ -559,6 +572,8 @@ def analyze_shaper_window(
       "err_dv_tot_mv": err_dv_tot * 1e3,
       "t_pre": t_pre,
       "v_pre_fit": _linear_model(dt_pre_us, b0, b1_us),
+      "res_base_mv": np.asarray(fit_base.residui, dtype=float) * 1e3,
+      "sigma_tot_base_mv": np.asarray(fit_base.sigma_tot, dtype=float) * 1e3,
       "t_pk_fit": t_pk_fit,
       "v_pk_fit": v_pk_fit,
       "v_pk_model": v_pk_model,
@@ -580,8 +595,7 @@ def main() -> None:
   out_img_dir.mkdir(parents=True, exist_ok=True)
 
   sync_csv = (
-      sim_root
-      / "sim_shaper_compensato/waveforms_synced/impulso_T5us_sync.csv"
+      sim_root / "sim_shaper_compensato/waveforms_synced/impulso_T5us_sync.csv"
   )
   if not sync_csv.exists():
     raise FileNotFoundError(
@@ -606,7 +620,9 @@ def main() -> None:
       DEFAULT_BASE_DIR
       / "MISURE_UTILI_CATENA/shaper_compensato_Rpz_T5us_200Hz_medie",
   ]
-  exp_dir = next((p for p in exp_dir_candidates if p.exists()), exp_dir_candidates[0])
+  exp_dir = next(
+      (p for p in exp_dir_candidates if p.exists()), exp_dir_candidates[0]
+  )
   print(f"Exp dir                      : {exp_dir}")
 
   n_avg_exp = get_num_avg(exp_dir)
@@ -717,12 +733,8 @@ def main() -> None:
   print(f"Stima errori reali : {noise_desc}")
   print("-" * 84)
 
-  summary_lines: list[str] = []
-
   for tr in traces:
     lbl = str(tr["label"])
-    is_exp = "Sperimentale" in lbl
-    tag = r"\mathrm{Exp}" if is_exp else r"\mathrm{Sim}"
 
     print(f"[{lbl}] - Minimizzatore: {tr['optimizer']}")
     print(
@@ -749,16 +761,6 @@ def main() -> None:
         f"+/- {tr['err_dv_sys_mv']:.3f} (sys) -> +/- {tr['err_dv_tot_mv']:.3f} mV (tot)"
     )
 
-    err_dv_box = (
-        float(tr["err_dv_tot_mv"]) if is_exp else float(tr["err_dv_stat_mv"])
-    )
-    dv_str = _fmt_val_err_1sig(float(tr["dv_peak_mv"]), err_dv_box).strip("$")
-
-    line_box = (
-        rf"$\mathbf{{{tag}}}$ ($\chi^2_\nu = {float(tr['chi2_red_peak']):.2f}$): "
-        rf"\\ $\Delta V = \left({dv_str}\right)\,\mathrm{{mV}}$"
-    )
-
     vin_info = vin_by_label.get(lbl)
     if vin_info is not None:
       t_fall50_s = float(vin_info.get("t_fall50_s", float("nan")))
@@ -768,14 +770,10 @@ def main() -> None:
         err_dt_peak_rel_us = float(
             np.hypot(float(tr["err_t_peak_ns"]) / 1e3, err_t_fall50_s * 1e6)
         )
-        dt_rel_str = _fmt_val_err_1sig(
-            dt_peak_rel_us, err_dt_peak_rel_us
-        ).strip("$")
         print(
             f"  t_50% discesa CH1  : {t_fall50_s*1e6:.4f} +/- {err_t_fall50_s*1e6:.4f} us | "
             f"dt_picco = {dt_peak_rel_us:.4f} +/- {err_dt_peak_rel_us:.4f} us"
         )
-        line_box += rf"\\ $\Delta t_p = \left({dt_rel_str}\right)\,\mu\mathrm{{s}}$"
 
       if np.isfinite(vin_info["dv_in_mv"]):
         dv_in_abs = abs(vin_info["dv_in_mv"])
@@ -800,13 +798,32 @@ def main() -> None:
             f"  Guadagno |dVout/dVin|: {gain_ratio:.5f} +/- {err_g_stat:.5f} (stat) "
             f"+/- {err_g_sys:.5f} (sys) -> +/- {err_g_tot:.5f} (tot)"
         )
-        err_g_box = err_g_tot if is_exp else err_g_stat
-        g_str = _fmt_val_err_1sig(gain_ratio, err_g_box).strip("$")
-        #line_box += rf", $|G| = {g_str}$"
 
-    summary_lines.append(line_box)
     print("-" * 84)
   print("=" * 84)
+
+  summary_lines: list[str] = []
+  exp_tr = next(
+      (tr for tr in traces if "Sperimentale" in str(tr["label"])), None
+  )
+  if exp_tr is not None:
+    b0_str = _fmt_val_err_1sig(
+        float(exp_tr["b0_mv"]), float(exp_tr["err_b0_mv"])
+    ).strip("$")
+    b1_str = _fmt_val_err_1sig(
+        float(exp_tr["b1_mv_per_us"]), float(exp_tr["err_b1_mv_per_us"])
+    ).strip("$")
+    # Qui usa l'errore totale; se vuoi solo lo statistico sostituisci err_dv_tot_mv con err_dv_stat_mv
+    dv_str = _fmt_val_err_1sig(
+        float(exp_tr["dv_peak_mv"]), float(exp_tr["err_dv_tot_mv"])
+    ).strip("$")
+    summary_lines = [
+        rf"$\mathbf{{\mathrm{{Exp}}}}$ ($\chi^2_{{\nu,\mathrm{{base}}}} = {float(exp_tr['chi2_red_base']):.2f}$, "
+        rf"$\chi^2_{{\nu,\mathrm{{picco}}}} = {float(exp_tr['chi2_red_peak']):.2f}$):"
+        rf" \\ $q_\mathrm{{bl}} = \left({b0_str}\right)\,\mathrm{{mV}}$"
+        rf" \\ $m_\mathrm{{bl}} = \left({b1_str}\right)\,\mathrm{{mV}} / \mu \mathrm{{s}}$"
+        rf" \\ $\Delta V = \left({dv_str}\right)\,\mathrm{{mV}}$"
+    ]
 
   fig = plt.figure(figsize=DEFAULT_FIG_SIZE)
   gs = gridspec.GridSpec(2, 1, height_ratios=[2.8, 1.0])
@@ -844,6 +861,8 @@ def main() -> None:
         label=r"Exp $V_{\mathrm{out}}$",
         zorder=1,
     )
+
+  max_res_abs = 0.0
 
   for tr in traces:
     lbl = str(tr["label"])
@@ -884,9 +903,26 @@ def main() -> None:
         zorder=5,
     )
 
+    err_x_pk_us = float(tr["err_x_us"])
+
+    res_base_mv = np.asarray(tr["res_base_mv"], dtype=float)
+    sigma_tot_base_mv = np.asarray(tr["sigma_tot_base_mv"], dtype=float)
+    ax_res.errorbar(
+        t_pre_us,
+        res_base_mv,
+        xerr=np.full_like(t_pre_us, err_x_pk_us) if err_x_pk_us > 0.0 else None,
+        yerr=sigma_tot_base_mv,
+        fmt=".",
+        ms=2.2,
+        elinewidth=0.6,
+        capsize=0,
+        color=col_base,
+        label=rf"Res. baseline ({short_tag})",
+        zorder=2,
+    )
+
     res_pk_mv = np.asarray(tr["res_pk_mv"], dtype=float)
     sigma_tot_pk_mv = np.asarray(tr["sigma_tot_pk_mv"], dtype=float)
-    err_x_pk_us = float(tr["err_x_us"])
     ax_res.errorbar(
         t_pk_us,
         res_pk_mv,
@@ -897,9 +933,18 @@ def main() -> None:
         elinewidth=0.6,
         capsize=0,
         color=col_pk,
-        label=rf"Residui {short_tag}",
+        label=rf"Res. picco ({short_tag})",
         zorder=3,
     )
+
+    if res_base_mv.size > 0:
+      max_res_abs = max(
+          max_res_abs, float(np.max(np.abs(res_base_mv) + sigma_tot_base_mv))
+      )
+    if res_pk_mv.size > 0:
+      max_res_abs = max(
+          max_res_abs, float(np.max(np.abs(res_pk_mv) + sigma_tot_pk_mv))
+      )
 
   ax_res.axhline(0.0, color=COLOR_VIN_SIM, lw=1.0, ls="--", zorder=1)
 
@@ -919,6 +964,8 @@ def main() -> None:
         -5.0, max(165.0, math.ceil((y_top_max + 20.0) / 10.0) * 10.0)
     )
 
+  if max_res_abs > 0.0:
+    ax_res.set_ylim(-1.25 * max_res_abs, 1.25 * max_res_abs)
   ax_res.yaxis.set_major_locator(
       ticker.MaxNLocator(nbins=3, symmetric=True, prune="both")
   )
@@ -937,13 +984,13 @@ def main() -> None:
   )
 
   _style_legend(ax_main, loc="upper right", ncol=2)
-  _style_legend(ax_res, loc="upper left", ncol=2)
+  _style_legend(ax_res, loc="upper right", ncol=2)
 
   if summary_lines:
     _add_fit_summary_box(
         ax_main,
         summary_lines,
-        loc="center right",
+        loc="upper left",
         fontsize=DEFAULT_STYLE_KW["legendsize"],
     )
 

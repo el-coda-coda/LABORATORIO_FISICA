@@ -390,7 +390,7 @@ def stima_baseline_e_rumore_pretrigger(
 
 def sigma_lsb_from_scale(scale):
     lsb = 8/256 * scale
-    sigma_lsb = lsb / np.sqrt(3.0)
+    sigma_lsb = lsb / np.sqrt(12.0)
     return sigma_lsb
 
 def get_voltage_digit_errors(dir_waveform: Path, dir_noise: Path = DEFAULT_NOISE_DIR, n_avg: float = 16.0, ch: str = "CH2"):
