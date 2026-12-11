@@ -64,7 +64,7 @@ def main() -> None:
   }
 
   # --- Componenti dal modulo esterno ---
-  circuit_params = get_component_params("shaper_compensato")
+  circuit_params = get_component_params("shaper_compensato", overrides={"Csh2": 1.61801e-10, "Csh1": 1.55924e-10})
 
   directives = (
       f"\nTEXT -336 220 Left 2 !.options plotwinsize=0\n"

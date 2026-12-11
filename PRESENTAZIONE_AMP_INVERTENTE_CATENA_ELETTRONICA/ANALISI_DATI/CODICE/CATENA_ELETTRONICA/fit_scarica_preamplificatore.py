@@ -5,14 +5,67 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from LabPhysicsTools import plot_typo
+from LabPhysicsTools.chi_squared_fit import FitPipeline
 from componenti_catena import get_component_params
 from metrologia_catena import (
+    DEFAULT_NOISE_DIR,
     carica_scale_oscilloscopio,
-    minimize_chi2,
+    get_time_digit_errors,
+    get_voltage_digit_errors,
     propaga_errore_scala,
-    stima_rumore_ch2,
+    get_num_avg,
 )
-from waveform_sync_plot import DEFAULT_BASE_DIR
+from waveform_sync_plot import (
+    DEFAULT_BASE_DIR,
+    DEFAULT_FIG_SIZE,
+    DEFAULT_STYLE_KW,
+    DEFAULT_TICKS_KW,
+    extract_waveform,
+)
+
+try:
+  from impostazioni_colori import (
+      COLOR_FIT_1,
+      COLOR_FIT_2,
+      COLOR_VOUT_EXP,
+      COLOR_VOUT_SIM,
+  )
+except ImportError:
+  COLOR_VOUT_EXP = "tab:blue"
+  COLOR_VOUT_SIM = "#2ca02c"
+  COLOR_FIT_1 = "#ff7f0e"
+  COLOR_FIT_2 = "#9467bd"
+
+DEFAULT_LEGEND_MARKERSIZE: float = 5.0
+
+
+def _set_legend_round_markers(
+    legend, markerscale: float = DEFAULT_LEGEND_MARKERSIZE
+) -> None:
+  """Imposta cornice squadrata e dimensione dei marker nelle voci di legenda."""
+  if legend is None:
+    return
+  legend.get_frame().set_linewidth(1.2)
+  handles = getattr(
+      legend, "legend_handles", getattr(legend, "legendHandles", [])
+  )
+  for h in handles:
+    if hasattr(h, "set_markersize"):
+      cur_ms = h.get_markersize()
+      if cur_ms and cur_ms > 0:
+        h.set_markersize(markerscale)
+    if hasattr(h, "set_alpha"):
+      h.set_alpha(1.0)
+
+
+def _style_axis(ax: plt.Axes) -> None:
+  """Applica tacche, griglia, dimensioni tick e spessore bordi coerenti."""
+  plot_typo.apply_academic_ticks_and_grid(
+      ax, scale_x="linear", scale_y="linear", **DEFAULT_TICKS_KW
+  )
+  ax.tick_params(axis="both", which="major", labelsize=DEFAULT_STYLE_KW["ticksize"])
+  for spine in ax.spines.values():
+    spine.set_linewidth(1.5)
 
 
 def _exp_decay(t: np.ndarray, v_base: float, amp: float, tau_f: float) -> np.ndarray:
@@ -63,16 +116,18 @@ def analyze_trace(
     c_pre_nom: float,
     r_f_nom: float,
     label: str,
-    sigma_override: float | None = None,
+    sigma_y_override: float | None = None,
+    sigma_x_override: float | None = None,
     sigma_source: str = "baseline pre-trigger",
     min_sigma_fallback: float = 1e-4,
     tail_guard_s: float = 2.5e-6,
     fit_end_s: float | None = None,
     gain_rel_err: float = 0.032,
     vscale_vout: float = float("nan"),
-    prefer_iminuit: bool = True,
+    run_minos: bool = True,
+    verbose_fit: bool = True,
 ) -> dict[str, object]:
-  """Estrae baseline, picco, rise time, tau_f, polo dominante e chi2 ridotto."""
+  """Estrae baseline, picco, rise time, tau_f, polo dominante e fit ODR."""
   valid = np.isfinite(t) & np.isfinite(v_out)
   t = t[valid]
   v_out = v_out[valid]
@@ -89,15 +144,28 @@ def analyze_trace(
     v_base = float(np.mean(v_out[:n_pre]))
     sigma_base = float(np.std(v_out[:n_pre], ddof=1))
 
-  if sigma_override is not None and np.isfinite(sigma_override) and sigma_override > 0.0:
-    sigma_fit = float(sigma_override)
+  if (
+      sigma_y_override is not None
+      and np.isfinite(sigma_y_override)
+      and sigma_y_override > 0.0
+  ):
+    sigma_y_fit = float(sigma_y_override)
     sigma_used_desc = sigma_source
   elif np.isfinite(sigma_base) and sigma_base > min_sigma_fallback:
-    sigma_fit = float(sigma_base)
+    sigma_y_fit = float(sigma_base)
     sigma_used_desc = "baseline pre-trigger"
   else:
-    sigma_fit = float(min_sigma_fallback)
+    sigma_y_fit = float(min_sigma_fallback)
     sigma_used_desc = f"fallback minimo ({min_sigma_fallback*1e3:.3f} mV)"
+
+  if (
+      sigma_x_override is not None
+      and np.isfinite(sigma_x_override)
+      and sigma_x_override > 0.0
+  ):
+    sigma_x_fit = float(sigma_x_override)
+  else:
+    sigma_x_fit = 0.0
 
   # 2. Ricerca del picco e propagazione errore di scala su dV_out
   idx_peak = int(np.argmax(v_out))
@@ -105,7 +173,9 @@ def analyze_trace(
   v_peak = float(v_out[idx_peak])
   dv_out = v_peak - v_base
 
-  err_dv_stat = float(np.hypot(sigma_fit, sigma_base / np.sqrt(max(int(np.sum(pre_mask)), 1))))
+  err_dv_stat = float(
+      np.hypot(sigma_y_fit, sigma_base / np.sqrt(max(int(np.sum(pre_mask)), 1)))
+  )
   err_dv_sys, err_dv_tot = propaga_errore_scala(
       dv=dv_out,
       err_stat=err_dv_stat,
@@ -121,7 +191,7 @@ def analyze_trace(
   # 3. Tempo di salita 10%-90% e polo ad alta frequenza
   tr_10_90, f_high = _measure_risetime_10_90(t, v_out, v_base, v_peak, t_peak)
 
-  # 4. Fit esponenziale sulla coda di scarica tramite minimizzazione del chi^2
+  # 4. Fit esponenziale ODR (errori sia su x sia su y) sulla coda di scarica
   t_fit_start = t_peak + tail_guard_s
   t_fit_stop = float(t[-1]) if fit_end_s is None else min(float(t[-1]), fit_end_s)
   fit_mask = (t >= t_fit_start) & (t <= t_fit_stop)
@@ -138,38 +208,58 @@ def analyze_trace(
       else 100.0e-6
   )
 
-  fit_tail = minimize_chi2(
-      model_fn=_exp_decay,
-      x_data=dt_fit,
-      y_data=v_fit,
-      sigma_y=sigma_fit,
-      p0=[v_base, amp0, tau0],
-      bounds=([-1.0, 0.0, 1e-7], [1.0, 10.0, 1e-1]),
+  err_x_arr = np.full_like(dt_fit, sigma_x_fit, dtype=float)
+  err_y_arr = np.full_like(v_fit, sigma_y_fit, dtype=float)
+
+  pipeline = FitPipeline(
+      model=_exp_decay,
       param_names=["v_base", "amp", "tau_f"],
-      prefer_iminuit=prefer_iminuit,
+      p0=[v_base, amp0, tau0],
+      limits={
+          "v_base": (-1.0, 1.0),
+          "amp": (0.0, 10.0),
+          "tau_f": (1e-7, 1e-1),
+      },
+      run_minos=run_minos,
+      verbose=verbose_fit,
+  )
+  fit_res = pipeline.fit(
+      x=dt_fit,
+      y=v_fit,
+      err_x=err_x_arr,
+      err_y=err_y_arr,
+      odr_lin_Newton=True,
   )
 
-  v_base_fit, amp_fit, tau_f = [float(x) for x in fit_tail["popt"]]
-  err_vbase, err_amp, err_tau = [float(x) for x in fit_tail["perr"]]
-  chi2_val = float(fit_tail["chi2_min"])
-  dof = int(fit_tail["dof"])
-  chi2_red = float(fit_tail["chi2_red"])
-  p_val = float(fit_tail["p_value"])
+  v_base_fit = float(fit_res["v_base"].valore)
+  amp_fit = float(fit_res["amp"].valore)
+  tau_f = float(fit_res["tau_f"].valore)
+
+  err_vbase = float(fit_res["v_base"].err_hesse)
+  err_amp = float(fit_res["amp"].err_hesse)
+  err_tau = float(fit_res["tau_f"].err_hesse)
+
+  chi2_val = float(fit_res.chi2)
+  dof = int(fit_res.dof)
+  chi2_red = float(fit_res.chi2_rid)
+  p_val = float(fit_res.p_value)
 
   # 5. Polo dominante f_p = 1 / (2 * pi * tau_f)
   f_pole = 1.0 / (2.0 * np.pi * tau_f)
   err_f_pole = f_pole * (err_tau / tau_f)
 
   v_model = _exp_decay(dt_fit, v_base_fit, amp_fit, tau_f)
-  res = v_fit - v_model
+  res = np.asarray(fit_res.residui, dtype=float)
+  sigma_tot = np.asarray(fit_res.sigma_tot, dtype=float)
   rms_mv = float(np.sqrt(np.mean(res**2)) * 1e3)
 
   return {
       "label": label,
-      "optimizer": fit_tail["optimizer"],
+      "optimizer": f"{fit_res.metodo_init} + iminuit",
       "v_base_mv": v_base * 1e3,
       "sigma_base_mv": sigma_base * 1e3,
-      "sigma_fit_mv": sigma_fit * 1e3,
+      "sigma_y_fit_mv": sigma_y_fit * 1e3,
+      "sigma_x_fit_ns": sigma_x_fit * 1e9,
       "sigma_used_desc": sigma_used_desc,
       "t_peak_us": t_peak * 1e6,
       "dv_out_mv": dv_out * 1e3,
@@ -196,19 +286,24 @@ def analyze_trace(
       "v_fit": v_fit,
       "v_model": v_model,
       "res_mv": res * 1e3,
+      "err_x_us": err_x_arr * 1e6,
+      "err_y_mv": err_y_arr * 1e3,
+      "sigma_tot_mv": sigma_tot * 1e3,
   }
 
 
 def main() -> None:
+  plot_typo.setup_academic_style(**DEFAULT_STYLE_KW)
+  plt.rcParams["axes.linewidth"] = 1.5
+
   script_dir = Path(__file__).resolve().parent
   sim_root = DEFAULT_BASE_DIR / "ANALISI_DATI/SIMULAZIONI"
   out_img_dir = DEFAULT_BASE_DIR / "PRESENTAZIONE/IMMAGINI"
   out_img_dir.mkdir(parents=True, exist_ok=True)
 
   # --- Parametri configurabili ---
-  n_avg_exp = 16
-  use_mad_for_noise = False
-  prefer_iminuit = True
+  run_minos = True
+  verbose_fit = True
   gain_rel_err_vout = 0.032
 
   sync_csv = (
@@ -220,27 +315,33 @@ def main() -> None:
         "Esegui prima sync_preamplificatore.py per generarlo."
     )
 
-
   print(f"File waveform preamplificatore : {sync_csv}")
-  print(f"Cartella rumore AC                 : {script_dir}")
-  meta_candidates = [
-      DEFAULT_BASE_DIR
-      / "MISURE_UTILI_CATENA/preamplificatore_curva_scarica_T5us_200Hz_medie/metadata.json",
-      DEFAULT_BASE_DIR / "MISURE_UTILI_CATENA/preamplificatore/metadata.json",
-  ]
-  exp_meta = next((p for p in meta_candidates if p.exists()), None)
-  scales = carica_scale_oscilloscopio(exp_meta)
-  
-  
+  print(f"Cartella script                : {script_dir}")
 
-  sigma_exp_from_noise, noise_desc = stima_rumore_ch2(
-      script_dir=script_dir,
-      channel="CH2",
+  # Calcolo errori di digitalizzazione (tensione e tempo) per i punti reali
+  sigma_y_exp: float | None = None
+  sigma_x_exp: float | None = None
+  noise_desc = "baseline pre-trigger preamplificatore (fallback)"
+  exp_dir = DEFAULT_BASE_DIR / "MISURE_UTILI_CATENA/PREAMPLIFICATORE/preamplificatore_curva_scarica_T5us_200Hz_medie"
+  print(f"Exp dir: {exp_dir}")
+  n_avg_exp = get_num_avg(exp_dir)
+  
+  sigma_ch2 = get_voltage_digit_errors(
+      dir_waveform=exp_dir,
       n_avg=n_avg_exp,
-      use_mad=use_mad_for_noise,
+      ch = "CH2"
   )
-  sigma_exp_from_noise = None
-  noise_desc = "baseline pre-trigger preamplificatore"
+  
+  print(f"Sigma ch2 : {sigma_ch2}")
+  scales = carica_scale_oscilloscopio(exp_dir)
+  xincr_s, sigma_t = get_time_digit_errors(dir_metadata=exp_dir, channel="CH2")
+
+  sigma_y_exp = float(sigma_ch2)
+  sigma_x_exp = float(sigma_t)
+  noise_desc = (
+      f"digit+rumore ({exp_dir.name}): sigma_y={sigma_y_exp*1e3:.4f} mV, "
+      f"sigma_x={sigma_x_exp*1e9:.2f} ns (xincr={xincr_s*1e9:.1f} ns)"
+  )
 
   # Parametri nominali diretti del preamplificatore (Cpre = 180 pF)
   comp = get_component_params("preamplificatore")
@@ -259,51 +360,62 @@ def main() -> None:
   )
 
   df = pd.read_csv(sync_csv)
-  t_s = df["time_s"].to_numpy(dtype=float)
 
   results: list[dict[str, object]] = []
   if "CH2_exp_V" in df.columns:
-    v_in_exp = df["CH1_exp_V"].to_numpy(dtype=float) if "CH1_exp_V" in df.columns else None
+    t_exp_ch, v_out_exp = extract_waveform(df, channel="CH2_exp")
+    try:
+      _, v_in_exp = extract_waveform(df, channel="CH1_exp")
+    except KeyError:
+      v_in_exp = None
     results.append(
         analyze_trace(
-            t=t_s,
-            v_out=df["CH2_exp_V"].to_numpy(dtype=float),
+            t=t_exp_ch,
+            v_out=v_out_exp,
             v_in=v_in_exp,
             c_pre_nom=c_pre_nom,
             r_f_nom=r_f_nom,
-            label="Sperimentale (CH2)",
-            sigma_override=sigma_exp_from_noise,
+            label=r"$V_\mathrm{out}$ Exp.",
+            sigma_y_override=sigma_y_exp,
+            sigma_x_override=sigma_x_exp,
             sigma_source=noise_desc,
             tail_guard_s=2.5e-6,
             gain_rel_err=gain_rel_err_vout,
             vscale_vout=scales["CH2"],
-            prefer_iminuit=prefer_iminuit,
+            run_minos=run_minos,
+            verbose_fit=verbose_fit,
         )
     )
 
   if "CH2_sim_V" in df.columns:
-    v_in_sim = df["CH1_sim_V"].to_numpy(dtype=float) if "CH1_sim_V" in df.columns else None
+    t_sim_ch, v_out_sim = extract_waveform(df, channel="CH2_sim")
+    try:
+      _, v_in_sim = extract_waveform(df, channel="CH1_sim")
+    except KeyError:
+      v_in_sim = None
     results.append(
         analyze_trace(
-            t=t_s,
-            v_out=df["CH2_sim_V"].to_numpy(dtype=float),
+            t=t_sim_ch,
+            v_out=v_out_sim,
             v_in=v_in_sim,
             c_pre_nom=c_pre_nom,
             r_f_nom=r_f_nom,
             label="Simulazione LTspice",
-            sigma_override=None,
+            sigma_y_override=None,
+            sigma_x_override=0.0,
             sigma_source="fallback minimo (sim)",
             min_sigma_fallback=1e-4,
             tail_guard_s=2.5e-6,
             gain_rel_err=0.0,
-            prefer_iminuit=prefer_iminuit,
+            run_minos=run_minos,
+            verbose_fit=verbose_fit,
         )
     )
 
   print("\n" + "=" * 82)
-  print("ESTRAZIONE PARAMETRI PREAMPLIFICATORE DI CARICA (MINIMIZZAZIONE CHI^2)")
-  print(f"Stima errore AC        : {noise_desc}")
-  print(f"Scala CH2 (se disp.)  : {scales['CH2']} V/div")
+  print("ESTRAZIONE PARAMETRI PREAMPLIFICATORE DI CARICA (FIT ODR / IMINUIT)")
+  print(f"Stima errori reali     : {noise_desc}")
+  print(f"Scala CH2 (se disp.)   : {scales['CH2']} V/div")
   if np.isfinite(tau_nom_us):
     print(
         f"Riferimento nominale   : Rf={r_f_nom*1e-3:.2f} kOhm, Cpre={c_pre_nom*1e12:.2f} pF "
@@ -316,10 +428,11 @@ def main() -> None:
         f"  Baseline pre-trig    : {r['v_base_mv']:+.2f} mV (std pre-trig = {r['sigma_base_mv']:.2f} mV)"
     )
     print(
-        f"  Errore sigma_V fit   : {r['sigma_fit_mv']:.4f} mV ({r['sigma_used_desc']})"
+        f"  Errori fit ODR       : sigma_y = {r['sigma_y_fit_mv']:.4f} mV, "
+        f"sigma_x = {r['sigma_x_fit_ns']:.2f} ns ({r['sigma_used_desc']})"
     )
     print(
-        f"  Picco impulso         : dV_out = {r['dv_out_mv']:.2f} +/- {r['err_dv_stat_mv']:.2f} (stat) "
+        f"  Picco impulso        : dV_out = {r['dv_out_mv']:.2f} +/- {r['err_dv_stat_mv']:.2f} (stat) "
         f"+/- {r['err_dv_sys_mv']:.2f} (sys) -> +/- {r['err_dv_tot_mv']:.2f} mV (tot) "
         f"@ t = {r['t_peak_us']:.2f} us (dV_in = {r['dv_in_mv']:.1f} mV)"
     )
@@ -339,24 +452,44 @@ def main() -> None:
     print("-" * 82)
   print("=" * 82)
 
-  fig = plt.figure(figsize=(9.2, 6.2))
-  gs = fig.add_gridspec(2, 1, height_ratios=[2.4, 1.0], hspace=0.12)
+  fig = plt.figure(figsize=DEFAULT_FIG_SIZE)
+  gs = fig.add_gridspec(2, 1, height_ratios=[2.4, 1.0], hspace=0.0)
   ax_main = fig.add_subplot(gs[0])
   ax_res = fig.add_subplot(gs[1], sharex=ax_main)
 
-  colors = {"Sperimentale (CH2)": "#2ca02c", "Simulazione LTspice": "#1f77b4"}
-  fit_colors = {"Sperimentale (CH2)": "#d62728", "Simulazione LTspice": "#ff7f0e"}
+  data_colors = {
+      "Sperimentale (CH2)": COLOR_VOUT_EXP,
+      "Simulazione LTspice": COLOR_VOUT_SIM,
+  }
+  fit_colors = {
+      "Sperimentale (CH2)": COLOR_FIT_1,
+      "Simulazione LTspice": COLOR_FIT_2,
+  }
 
   for r in results:
     lbl = str(r["label"])
-    col = colors.get(lbl, "#333333")
-    fcol = fit_colors.get(lbl, "#d62728")
+    col = data_colors.get(lbl, COLOR_VOUT_EXP)
+    fcol = fit_colors.get(lbl, COLOR_FIT_1)
     t_us = np.asarray(r["t_fit"], dtype=float) * 1e6
     v_mv = np.asarray(r["v_fit"], dtype=float) * 1e3
     vm_mv = np.asarray(r["v_model"], dtype=float) * 1e3
     res_mv = np.asarray(r["res_mv"], dtype=float)
+    err_x_us = np.asarray(r["err_x_us"], dtype=float)
+    err_y_mv = np.asarray(r["err_y_mv"], dtype=float)
+    sigma_tot_mv = np.asarray(r["sigma_tot_mv"], dtype=float)
 
-    ax_main.plot(t_us, v_mv, ".", ms=2.2, alpha=0.55, color=col, label=rf"{lbl} (dati)")
+    ax_main.errorbar(
+        t_us,
+        v_mv,
+        xerr=err_x_us if np.any(err_x_us > 0.0) else None,
+        yerr=err_y_mv,
+        fmt=".",
+        ms=2.2,
+        elinewidth=0.6,
+        capsize=0,
+        color=col,
+        label=rf"{lbl}",
+    )
     ax_main.plot(
         t_us,
         vm_mv,
@@ -368,21 +501,58 @@ def main() -> None:
             rf"($f_p = {r['f_pole_khz']:.2f}\,\mathrm{{kHz}}$)"
         ),
     )
-    ax_res.plot(t_us, res_mv, ".", ms=2.0, alpha=0.7, color=fcol, label=lbl)
+    ax_res.errorbar(
+        t_us,
+        res_mv,
+        yerr=sigma_tot_mv,
+        fmt=".",
+        ms=2.0,
+        elinewidth=0.6,
+        capsize=0,
+        color=fcol,
+        label=lbl,
+    )
 
-  ax_main.set_ylabel(r"$V_{\mathrm{out}}$ [mV]")
-  ax_main.grid(True, alpha=0.3)
-  ax_main.legend(loc="upper right", fontsize=8.5)
+  ax_main.set_ylabel(r"$V_{\mathrm{out}}$ [mV]", fontsize=DEFAULT_STYLE_KW["labelsize"])
+  _style_axis(ax_main)
+  leg_main = ax_main.legend(
+      loc="upper right",
+      fontsize=DEFAULT_STYLE_KW["legendsize"],
+      frameon=True,
+      fancybox=False,
+      facecolor="white",
+      edgecolor="black",
+      framealpha=1.0,
+      markerscale=DEFAULT_LEGEND_MARKERSIZE,
+  )
+  _set_legend_round_markers(leg_main, markerscale=DEFAULT_LEGEND_MARKERSIZE)
   plt.setp(ax_main.get_xticklabels(), visible=False)
 
   ax_res.axhline(0.0, color="#111111", lw=1.0, ls="--")
-  ax_res.set_xlabel(r"Tempo $t$ [$\mu$s]")
-  ax_res.set_ylabel(r"Residui [mV]")
-  ax_res.grid(True, alpha=0.3)
-  ax_res.legend(loc="upper right", fontsize=8.0)
+  ax_res.set_xlabel(r"Tempo $t$ [$\mu$s]", fontsize=DEFAULT_STYLE_KW["labelsize"])
+  ax_res.set_ylabel(r"Residui [mV]", fontsize=DEFAULT_STYLE_KW["labelsize"])
+  _style_axis(ax_res)
+  leg_res = ax_res.legend(
+      loc="upper right",
+      fontsize=DEFAULT_STYLE_KW["legendsize"],
+      frameon=True,
+      fancybox=False,
+      facecolor="white",
+      edgecolor="black",
+      framealpha=1.0,
+      markerscale=DEFAULT_LEGEND_MARKERSIZE,
+  )
+  _set_legend_round_markers(leg_res, markerscale=DEFAULT_LEGEND_MARKERSIZE)
 
-  out_pdf = out_img_dir / "preamp_fit_tau_polo.pdf"
-  fig.savefig(out_pdf, bbox_inches="tight")
+  out_pdf = out_img_dir / "preamp_fit_tau_polo.png"
+  fig.tight_layout(pad=0.25)
+  fig.savefig(
+      out_pdf,
+      format="png",
+      bbox_inches="tight",
+      pad_inches=0.05,
+      dpi=300,
+  )
   print(f"[OK] Grafico fit salvato in: {out_pdf}")
   plt.show()
 

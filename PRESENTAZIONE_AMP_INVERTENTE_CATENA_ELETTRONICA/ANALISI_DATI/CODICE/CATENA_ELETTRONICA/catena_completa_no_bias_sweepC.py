@@ -22,10 +22,10 @@ MEASURED_PRIORS: dict[str, tuple[float, float]] = {
     "Csh1": (152e-12, 12.44e-12),
     "Cpre": (180e-12, 12.52e-12),
 }
-PRIOR_WEIGHT = 0.5
+PRIOR_WEIGHT = 0.2
 
 # Numero di sigma consentiti attorno alla misura (1.0 = vincolo stretto entro +/- 1 sigma)
-N_SIGMA_BOUNDS = 1.0
+N_SIGMA_BOUNDS = 2.0
 
 # Costruzione automatica dei bounds: {nome: (valore_iniziale, mu - N*sigma, mu + N*sigma)}
 PARAM_SPECS: dict[str, tuple[float, float, float]] = {

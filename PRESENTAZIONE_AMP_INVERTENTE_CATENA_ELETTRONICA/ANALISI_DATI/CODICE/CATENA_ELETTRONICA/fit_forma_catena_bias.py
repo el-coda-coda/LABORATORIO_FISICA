@@ -481,7 +481,7 @@ def main() -> None:
         else "residui fit lineare baseline catena (bias)"
     )
 
-  comp = get_component_params("catena_completa_bias")
+  comp = get_component_params("catena_completa_bias", overrides={"Csh2": 1.63381e-10, "Csh1": 1.54047e-10, "Cpre": 1.91781e-10})
   vref_val = comp.get("Vref", None)
 
   df = pd.read_csv(sync_csv)

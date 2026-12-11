@@ -28,7 +28,7 @@ def main() -> None:
 
   exp_csv = (
       DEFAULT_BASE_DIR
-      / "MISURE_UTILI_CATENA/stadio_finale_biased_T5us_250Hz_medie/waveforms.csv"
+      / "MISURE_UTILI_CATENA/STADIO_FINALE_BIASED/stadio_finale_biased_T5us_250Hz_medie/waveforms.csv"
   )
 
   # --- Impostazioni locali di segnale, tensioni e tempi ---
@@ -191,7 +191,7 @@ def main() -> None:
       fig=fig,
       ax=ax,
       x_data=t_x,
-      output_pdf=out_img_dir / f"catena_sync_T{t_pulse*1e6:g}us.pdf",
+      output_pdf=out_img_dir / f"catena_sync_T{t_pulse*1e6:g}us.png",
       xlim=x_limits,
       ylim=(-1.1, 0.25),
       legend_loc="lower right",
@@ -203,7 +203,7 @@ def main() -> None:
     plot_residuals_figure(
         df_synced=df_synced,
         channel_pairs=residual_pairs,
-        output_pdf=out_img_dir / f"catena_residui_T{t_pulse*1e6:g}us.pdf",
+        output_pdf=out_img_dir / f"catena_residui_T{t_pulse*1e6:g}us.png",
         xlim=x_limits,
         ylim=(-150, 150),
         legend_loc="upper right",
@@ -215,7 +215,7 @@ def main() -> None:
       df_synced=df_synced,
       out_exp_col=out_exp_col,
       in_exp_col=in_exp_col,
-      output_pdf=out_img_dir / f"catena_tutto_T{t_pulse*1e6:g}us.pdf",
+      output_pdf=out_img_dir / f"catena_tutto_T{t_pulse*1e6:g}us.png",
       xlim=x_limits,
       ylim_vout=(-1.10, 0.3),
       ylim_vin=(-1.25, 1.25),

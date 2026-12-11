@@ -2,14 +2,33 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+import LabPhysicsTools as lpt
 import matplotlib.gridspec as gridspec
 import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
 import numpy as np
 import pandas as pd
-from LabPhysicsTools import FitPipeline, plot_typo
 from componenti_catena import get_component_params
-from waveform_sync_plot import DEFAULT_BASE_DIR, run_ltspice_circuit
+from waveform_sync_plot import (
+    DEFAULT_BASE_DIR,
+    DEFAULT_FIG_SIZE,
+    DEFAULT_STYLE_KW,
+    DEFAULT_TICKS_KW,
+    run_ltspice_circuit,
+)
+
+try:
+  from impostazioni_colori import (
+      COLOR_FIT_1,
+      COLOR_VIN_EXP,
+      COLOR_VOUT_EXP,
+      COLOR_VOUT_SIM,
+  )
+except ImportError:
+  COLOR_VOUT_EXP = "tab:blue"
+  COLOR_VOUT_SIM = "#2ca02c"
+  COLOR_VIN_EXP = "tab:red"
+  COLOR_FIT_1 = "#ff7f0e"
 
 # ================= CONFIGURAZIONE PREAMPLIFICATORE =================
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -41,22 +60,7 @@ DF_LINEARITA = pd.DataFrame({
 })
 
 # ================= STILE E DIMENSIONI =================
-plt.rcParams["axes.linewidth"] = 1.5
-FIG_SIZE = (14, 12)
 HLINE_WIDTH = 1.6
-
-STYLE_KW = {
-    "textsize": 24.0,
-    "labelsize": 24,
-    "ticksize": 20,
-    "legendsize": 20,
-}
-TICKS_KW = {
-    "major_len": 12,
-    "minor_len": 6,
-    "major_width": 1.8,
-    "minor_width": 1.5,
-}
 # ======================================================
 
 
@@ -76,28 +80,47 @@ def fmt_val_err_1sig(val: float, err: float, unit: str = "") -> str:
 
 
 def style_axis(ax: plt.Axes) -> None:
-  """Applica tacche, griglia e spessore bordi coerente."""
-  plot_typo.apply_academic_ticks_and_grid(
-      ax, scale_x="linear", scale_y="linear", **TICKS_KW
+  """Applica tacche, griglia, dimensioni tick e spessore bordi da DEFAULT_TICKS_KW/DEFAULT_STYLE_KW."""
+  lpt.plot_typo.apply_academic_ticks_and_grid(
+      ax, scale_x="linear", scale_y="linear", **DEFAULT_TICKS_KW
+  )
+  ax.tick_params(
+      axis="both", which="major", labelsize=DEFAULT_STYLE_KW["ticksize"]
   )
   for spine in ax.spines.values():
     spine.set_linewidth(1.5)
 
 
-def make_legend(ax: plt.Axes, loc: str = "upper left", ncol: int = 1) -> None:
-  """Crea la legenda con cornice squadrata coerente."""
+def make_legend(
+    ax: plt.Axes,
+    loc: str = "upper left",
+    ncol: int = 1,
+    fontsize: float | None = None,
+) -> None:
+  """Crea la legenda con cornice squadrata coerente con DEFAULT_STYLE_KW."""
+  leg_fs = DEFAULT_STYLE_KW["legendsize"] if fontsize is None else fontsize
   leg = ax.legend(
       loc=loc,
+      fontsize=leg_fs,
       frameon=True,
       fancybox=False,
       facecolor="white",
       edgecolor="black",
       framealpha=1.0,
-      borderpad=0.4,
+      borderpad=0.35,
       handlelength=1.5,
       ncol=ncol,
+      markerscale=1,
   )
   leg.get_frame().set_linewidth(1.2)
+  handles = getattr(leg, "legend_handles", getattr(leg, "legendHandles", []))
+  for h in handles:
+    if hasattr(h, "set_markersize"):
+      cur_ms = h.get_markersize()
+      if cur_ms and cur_ms > 0:
+        h.set_markersize(6.0)
+    if hasattr(h, "set_alpha"):
+      h.set_alpha(1.0)
 
 
 def simula_picchi_preamp_ltspice(
@@ -105,7 +128,7 @@ def simula_picchi_preamp_ltspice(
     sim_root: Path,
     script_dir: Path,
 ) -> np.ndarray:
-  """Esegue preamplificatore.asc esattamente come in sync_preamplificatore_2.py."""
+  """Esegue preamplificatore.asc per ciascun punto della tabella di linearità."""
   v_pulse_amp = -1.02
   t_delay = 20.0e-6
   t_rise = 5.0e-9
@@ -178,11 +201,12 @@ def simula_picchi_preamp_ltspice(
 
   return v_sim_peaks
 
+
 def add_fit_summary_box(
     ax: plt.Axes,
     lines: list[str],
     loc: str = "upper right",
-) -> None:
+) -> plt.Text:
   """Aggiunge un box squadrato con i risultati del fit (chi2/dof e parametri)."""
   pos_map = {
       "upper right": (0.98, 0.96, "right", "top"),
@@ -198,7 +222,7 @@ def add_fit_summary_box(
       y_pos,
       box_text,
       transform=ax.transAxes,
-      fontsize=18,
+      fontsize=DEFAULT_STYLE_KW["textsize"],
       ha=ha,
       va=va,
       zorder=4,
@@ -214,7 +238,8 @@ def add_fit_summary_box(
 
 
 def main() -> None:
-  plot_typo.setup_academic_style(**STYLE_KW)
+  lpt.plot_typo.setup_academic_style(**DEFAULT_STYLE_KW)
+  plt.rcParams["axes.linewidth"] = 1.5
 
   df = DF_LINEARITA.copy()
   x_all = df["Qin_pC"].to_numpy(dtype=float)
@@ -239,7 +264,7 @@ def main() -> None:
   ) -> np.ndarray:
     return m * q_in + q
 
-  pip_lin = FitPipeline(
+  pip_lin = lpt.FitPipeline(
       model=retta_linearita_preamp,
       param_names=["m", "q"],
       p0=[M_P0, 0.0],
@@ -262,7 +287,9 @@ def main() -> None:
     except Exception as exc:
       print(f"[AVVISO] Simulazione LTspice linearità non eseguita: {exc}")
 
-  fig = plt.figure(figsize=FIG_SIZE)
+  has_valid_sim = v_sim_all is not None and np.all(np.isfinite(v_sim_all))
+
+  fig = plt.figure(figsize=DEFAULT_FIG_SIZE)
   gs = gridspec.GridSpec(2, 1, height_ratios=[3.2, 1.0])
   gs.update(hspace=0.0)
 
@@ -273,21 +300,19 @@ def main() -> None:
   ax_main.plot(
       x_dense,
       retta_linearita_preamp(x_dense, *res_lin.valori()),
-      color="#1f77b4",
-      lw=1.6,
-      label=(
-          rf"Fit lineare"
-      ),
+      color=COLOR_FIT_1,
+      lw=1.8,
+      label=r"Fit lineare",
       zorder=2,
   )
 
-  if v_sim_all is not None and np.all(np.isfinite(v_sim_all)):
+  if has_valid_sim:
     ax_main.plot(
         x_all,
         v_sim_all,
-        color="#ff7f0e",
+        color=COLOR_VOUT_SIM,
         ls="--",
-        lw=1.6,
+        lw=1.8,
         label=r"Simulazione LTspice",
         zorder=2,
     )
@@ -298,8 +323,8 @@ def main() -> None:
       yerr=ey_fit,
       fmt="o",
       markersize=6,
-      color="black",
-      ecolor="black",
+      color=COLOR_VOUT_EXP,
+      ecolor=COLOR_VOUT_EXP,
       elinewidth=1.0,
       capsize=3,
       capthick=1.0,
@@ -314,8 +339,8 @@ def main() -> None:
         yerr=ey_excl,
         fmt="s",
         markersize=6,
-        color="#d62728",
-        ecolor="#d62728",
+        color=COLOR_VIN_EXP,
+        ecolor=COLOR_VIN_EXP,
         elinewidth=1.0,
         capsize=3,
         capthick=1.0,
@@ -323,20 +348,44 @@ def main() -> None:
         zorder=3,
     )
 
+  # --- Pannello residui: Fit lineare + Simulazione LTspice ---
   ax_res.errorbar(
       x_fit,
       res_lin.residui,
       yerr=res_lin.sigma_tot,
       fmt="o",
       markersize=6,
-      color="black",
-      ecolor="black",
+      color=COLOR_VOUT_EXP,
+      ecolor=COLOR_VOUT_EXP,
       elinewidth=1.0,
       capsize=3,
       capthick=1.0,
+      label=r"Exp $-$ Fit",
       zorder=3,
   )
-  ax_res.axhline(0.0, color="#1f77b4", ls="--", lw=HLINE_WIDTH, zorder=2)
+
+  max_dev = float(np.max(np.abs(res_lin.residui) + res_lin.sigma_tot))
+
+  if has_valid_sim:
+    res_sim_fit = y_fit - v_sim_all[mask_fit]
+    ax_res.errorbar(
+        x_fit,
+        res_sim_fit,
+        yerr=ey_fit,
+        fmt="o",
+        markersize=6,
+        color=COLOR_VOUT_SIM,
+        ecolor=COLOR_VOUT_SIM,
+        elinewidth=1.0,
+        capsize=3,
+        capthick=1.0,
+        label=r"Exp $-$ Sim",
+        zorder=3,
+    )
+    max_dev_sim = float(np.max(np.abs(res_sim_fit) + ey_fit))
+    max_dev = max(max_dev, max_dev_sim)
+
+  ax_res.axhline(0.0, color=COLOR_FIT_1, ls="--", lw=HLINE_WIDTH, zorder=2)
 
   style_axis(ax_main)
   style_axis(ax_res)
@@ -346,27 +395,37 @@ def main() -> None:
   ax_main.set_ylim(Y_MIN, Y_MAX)
   ax_main.yaxis.set_major_locator(ticker.MultipleLocator(0.2))
 
-  max_dev = float(np.max(np.abs(res_lin.residui) + res_lin.sigma_tot))
   ax_res.set_ylim(-1.25 * max_dev, 1.25 * max_dev)
   ax_res.yaxis.set_major_locator(
       ticker.MaxNLocator(nbins=3, symmetric=True, prune="both")
   )
 
-  ax_main.set_ylabel(r"$V_{\mathrm{max,pre}}$ $[\mathrm{V}]$")
-  ax_res.set_ylabel(r"Residui $[\mathrm{V}]$")
-  ax_res.set_xlabel(r"$Q_{\mathrm{in}}$ $[\mathrm{pC}]$")
+  ax_main.set_ylabel(
+      r"$V_{\mathrm{max,pre}}$ $[\mathrm{V}]$",
+      fontsize=DEFAULT_STYLE_KW["labelsize"],
+  )
+  ax_res.set_ylabel(
+      r"Residui $[\mathrm{V}]$",
+      fontsize=DEFAULT_STYLE_KW["labelsize"],
+  )
+  ax_res.set_xlabel(
+      r"$Q_{\mathrm{in}}$ $[\mathrm{pC}]$",
+      fontsize=DEFAULT_STYLE_KW["labelsize"],
+  )
 
   make_legend(ax_main, loc="upper left", ncol=1)
+  make_legend(ax_res, loc="upper left", ncol=2)
+
   chi2_val = float(res_lin.chi2)
   dof_val = int(res_lin.dof)
   chi2_red = float(res_lin.chi2_rid)
 
   summary_lines = [
-    rf"$\chi^2/\mathrm{{dof}} = {chi2_val:.1f}/{dof_val} = {chi2_red:.2f}$",
-    rf"$m = {fmt_val_err_1sig(m_fit, m_err).strip('$')}\,\mathrm{{V/pC}}$",
-    rf"$q = {fmt_val_err_1sig(q_fit, q_err).strip('$')}\,\mathrm{{V}}$",
+      rf"$\chi^2/\mathrm{{dof}} = {chi2_val:.1f}/{dof_val} = {chi2_red:.2f}$",
+      rf"$m = \left({fmt_val_err_1sig(m_fit, m_err).strip('$')}\right)\,\mathrm{{V/pC}}$",
+      rf"$q = \left({fmt_val_err_1sig(q_fit, q_err).strip('$')}\right)\,\mathrm{{V}}$",
   ]
-  add_fit_summary_box(ax_main, summary_lines, loc="lower right")  
+  add_fit_summary_box(ax_main, summary_lines, loc="lower right")
 
   print("\n=== FIT LINEARITÀ PREAMPLIFICATORE ===")
   print(f"m = {m_fit:.6e} +/- {m_err:.6e} V/pC")
@@ -374,14 +433,14 @@ def main() -> None:
   print(f"chi2/dof = {res_lin.chi2_rid:.3f}")
 
   OUT_IMG_DIR.mkdir(parents=True, exist_ok=True)
-  out_pdf = OUT_IMG_DIR / "linearita_preamplificatore_fit_residui.pdf"
+  out_png = OUT_IMG_DIR / "linearita_preamplificatore_fit_residui.png"
 
   fig.tight_layout(pad=0.25)
   fig.savefig(
-      out_pdf,
-      format="pdf",
+      out_png,
+      format="png",
       bbox_inches="tight",
-      pad_inches=0.02,
+      pad_inches=0.05,
       dpi=300,
   )
   plt.show()

@@ -5,9 +5,10 @@ import warnings
 import numpy as np
 import pandas as pd
 from LabPhysicsTools import FitPipeline
+from metrologia_catena import sigma_lsb_from_scale, stima_rumore_ch2, DEFAULT_NOISE_DIR
 
 # ================= SWITCH CON / SENZA BIAS =================
-USE_BIAS = False  # False -> catena senza bias | True -> catena con bias
+USE_BIAS = True  # False -> catena senza bias | True -> catena con bias
 
 SIM_ROOT = Path(
     "/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/"
@@ -25,7 +26,7 @@ CONFIG_LIN_ANALISI = {
         ),
         "m_atteso": 0.01896,
         "sigma_m_atteso": 0.00007,
-        "t_max_fit_us": 12.5,
+        "t_max_fit_us": 10.5,
     },
     True: {
         "tag": "bias",
@@ -36,7 +37,7 @@ CONFIG_LIN_ANALISI = {
         ),
         "m_atteso": 0.01201,
         "sigma_m_atteso": 0.00005,
-        "t_max_fit_us": 12.5,
+        "t_max_fit_us": 10.5,
     },
 }
 
@@ -68,8 +69,20 @@ vdiv_out_lin = vdiv_all[mask_fit]
 
 # Incertezza statistica di lettura/quantizzazione su Vout (0.1 div, distribuzione uniforme)
 err_x = np.zeros_like(x_lin)
-err_y = np.sqrt(1.0 / 3.0) * 0.1 * vdiv_out_lin
+"""
+if USE_BIAS==False:
+    err_y = np.sqrt(1.0 / 3.0) * 0.1 * vdiv_out_lin
+else:
+    err_y_lsb = sigma_lsb_from_scale(vdiv_out_lin)
+    print(f"Err_y_lsb: {err_y_lsb}")
+    sigma_noise_val, _ = stima_rumore_ch2(noise_dir=DEFAULT_NOISE_DIR)
+    err_y_noise = np.full_like(vdiv_out_lin, float(sigma_noise_val), dtype=float)
+    print(f"Err_y_noise: {err_y_noise}")
+    err_y = np.sqrt(2*err_y_lsb**2 + 2*err_y_noise**2)
 
+print(f"Err y: {err_y}")
+"""
+err_y = np.sqrt(1.0 / 3.0) * 0.1 * vdiv_out_lin
 
 def retta_linearita(q_in: np.ndarray, m: float, q: float) -> np.ndarray:
   return m * q_in + q

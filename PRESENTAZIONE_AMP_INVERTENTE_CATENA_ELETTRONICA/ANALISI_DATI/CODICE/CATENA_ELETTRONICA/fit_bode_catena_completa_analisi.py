@@ -7,7 +7,7 @@ from scipy.optimize import brentq
 from LabPhysicsTools import FitPipeline
 
 # ================= SWITCH CON / SENZA BIAS =================
-USE_BIAS = False  # False -> catena senza bias | True -> catena con bias
+USE_BIAS = True  # False -> catena senza bias | True -> catena con bias
 
 SIM_ROOT = (
     "/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/"
@@ -73,7 +73,7 @@ vdiv_in = vdiv_in[order]
 vdiv_out = vdiv_out[order]
 
 mask_valid = np.ones(len(freq), dtype=bool)
-mask_valid = (freq >= 150e3) | (freq <= 20e3)
+#mask_valid = (freq >= 150e3) | (freq <= 20e3)
 
 f_fit = freq[mask_valid]
 vin_fit = vin[mask_valid]

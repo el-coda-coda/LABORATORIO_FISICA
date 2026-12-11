@@ -22,28 +22,36 @@ EXP_SINGLE_CHANNEL: str | None = None
 
 
 def main() -> None:
+  # --- Impostazioni locali di segnale, tensioni e tempi ---
+  v_pulse_amp = -1.02
+  t_delay = 10.0e-6
+  t_rise = 5.0e-9
+  t_pulse = 10.0e-6
+  t_period = 5.0e-3
+  t_stop = 140.0e-6
+  dt_max = 20.0e-9
+
   script_dir = Path(__file__).resolve().parent
   sim_root = DEFAULT_BASE_DIR / "ANALISI_DATI/SIMULAZIONI"
   out_img_dir = DEFAULT_BASE_DIR / "PRESENTAZIONE/IMMAGINI"
-
+  run_name = f"impulso_T{t_pulse*1e6:g}us"
+  wave_csv = (
+      sim_root / "sim_catena_completa_no_bias/waveforms" / f"{run_name}_waveform.csv"
+  )
+  files_to_sync: dict[str, Path] = {"sim": wave_csv}
   exp_csv = (
       DEFAULT_BASE_DIR
-      / "MISURE_UTILI_CATENA/stadio_finale_campana_T10us_250Hz_medie/waveforms.csv"
+      / "MISURE_UTILI_CATENA/STADIO_FINALE_NO_BIAS/stadio_finale_T10us_250Hz_medie/waveforms.csv"
   )
-
-  # --- Impostazioni locali di segnale, tensioni e tempi ---
-  v_pulse_amp = -1.02
-  t_pulse = 10.0e-6
-  t_rise = 5.0e-9
-  t_period = 5.0e-3
-  dt_max = 20.0e-9
+  if exp_csv.exists():
+    files_to_sync["exp"] = exp_csv
 
   t_delay, t_stop = get_sim_timing_from_exp(
       exp_csv=exp_csv,
       channel_trig=EXP_SINGLE_CHANNEL or "CH1",
       slope="rising" if EXP_SINGLE_CHANNEL is not None else "falling",
-      default_delay=10.0e-6,
-      default_stop=140.0e-6,
+      default_delay=t_delay,
+      default_stop=t_stop,
   )
 
   sources = {
@@ -56,7 +64,9 @@ def main() -> None:
   }
 
   # --- Componenti dal modulo esterno ---
-  circuit_params = get_component_params("catena_completa_no_bias")#, overrides={"Csh2": 1.63381e-10, "Csh1": 1.54047e-10, "Cpre": 1.91781e-10})
+  circuit_params = get_component_params(
+      "catena_completa_no_bias"
+  )  # , overrides={"Csh2": 1.63381e-10, "Csh1": 1.54047e-10, "Cpre": 1.91781e-10})
 
   directives = (
       f"\nTEXT -336 220 Left 2 !.options plotwinsize=0\n"
@@ -66,11 +76,6 @@ def main() -> None:
       f"TEXT -336 340 Left 2 !.meas TRAN vout_max MAX V(CH2) FROM {t_delay:.6e} TO {t_stop:.6e}\n"
       f"TEXT -336 370 Left 2 !.meas TRAN t_peak FIND time WHEN V(CH2)=vout_max\n"
       f"TEXT -336 400 Left 2 !.meas TRAN vout_amp PARAM vout_max-vout_base\n"
-  )
-
-  run_name = f"impulso_T{t_pulse*1e6:g}us"
-  wave_csv = (
-      sim_root / "sim_catena_completa_no_bias/waveforms" / f"{run_name}_waveform.csv"
   )
   run_ltspice_circuit(
       asc_candidates=[
@@ -85,10 +90,6 @@ def main() -> None:
       work_dir=script_dir / "sim_batch_catena",
       wave_csv=wave_csv,
   )
-
-  files_to_sync: dict[str, Path] = {"sim": wave_csv}
-  if exp_csv.exists():
-    files_to_sync["exp"] = exp_csv
 
   if EXP_SINGLE_CHANNEL is not None:
     cfg = SyncConfig(
@@ -190,7 +191,7 @@ def main() -> None:
       fig=fig,
       ax=ax,
       x_data=t_x,
-      output_pdf=out_img_dir / f"catena_no_bias_sync_T{t_pulse*1e6:g}us.pdf",
+      output_pdf=out_img_dir / f"catena_no_bias_sync_T{t_pulse*1e6:g}us.png",
       xlim=x_limits,
       ylim=(-1.15, 3.4),
       legend_loc="lower right",
@@ -202,10 +203,10 @@ def main() -> None:
     plot_residuals_figure(
         df_synced=df_synced,
         channel_pairs=residual_pairs,
-        output_pdf=out_img_dir / f"catena_no_bias_residui_T{t_pulse*1e6:g}us.pdf",
+        output_pdf=out_img_dir / f"catena_no_bias_residui_T{t_pulse*1e6:g}us.png",
         xlim=x_limits,
         ylim=(-25.0, 25.0),
-        legend_loc="upper right",
+        legend_loc="lower right",
         show=False,
     )
 
@@ -214,13 +215,13 @@ def main() -> None:
       df_synced=df_synced,
       out_exp_col=out_exp_col,
       in_exp_col=in_exp_col,
-      output_pdf=out_img_dir / f"catena_no_bias_tutto_T{t_pulse*1e6:g}us.pdf",
+      output_pdf=out_img_dir / f"catena_no_bias_tutto_T{t_pulse*1e6:g}us.png",
       xlim=x_limits,
       ylim_vout=(-0.2, 3.30),
       ylim_vin=(-1.25, 1.25),
-      #ylim_res=(-400, 400),
+      # ylim_res=(-400, 400),
       main_legend_loc="upper right",
-      res_legend_loc="upper right",
+      res_legend_loc="lower right",
   )
 
   plt.show()

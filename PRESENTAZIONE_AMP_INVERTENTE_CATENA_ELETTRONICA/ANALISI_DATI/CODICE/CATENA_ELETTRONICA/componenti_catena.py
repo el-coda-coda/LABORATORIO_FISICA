@@ -58,7 +58,7 @@ SHAPER_PARAMS: dict[str, float] = {
     "Cs2": 0.1e-6,
 }
 
-# Preamp + Pole-Zero + Shaper (shaper_compensato_2.asc)
+# Preamp + Pole-Zero + Shaper (shaper_compensato.asc)
 SHAPER_COMPENSATO_PARAMS: dict[str, float] = {
     "RG": 50.0,
     "Ccavo": 100.0e-12,

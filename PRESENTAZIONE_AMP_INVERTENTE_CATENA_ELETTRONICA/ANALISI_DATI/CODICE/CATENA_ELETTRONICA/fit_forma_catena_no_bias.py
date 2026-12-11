@@ -618,7 +618,7 @@ def main() -> None:
         else "residui fit lineare baseline catena (no bias)"
     )
 
-  comp = get_component_params("catena_completa_no_bias")
+  comp = get_component_params("catena_completa_no_bias") #, overrides={"Csh2": 1.61801e-10, "Csh1": 1.55924e-10, "Cpre": 1.94133e-10})#overrides={"Csh2": 1.63381e-10, "Csh1": 1.54047e-10, "Cpre": 1.91781e-10})
   extra_info = {
       k: v
       for k, v in comp.items()

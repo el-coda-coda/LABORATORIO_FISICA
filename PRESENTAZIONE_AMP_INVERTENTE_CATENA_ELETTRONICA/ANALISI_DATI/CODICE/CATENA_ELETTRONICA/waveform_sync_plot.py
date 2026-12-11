@@ -2,13 +2,30 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+import matplotlib.gridspec as gridspec
 import matplotlib.pyplot as plt
+import matplotlib.ticker as ticker
 import numpy as np
 import pandas as pd
-from LabPhysicsTools import plot_typo
+import LabPhysicsTools as lpt
 import simulazioni_ltspice as slt
-import matplotlib.gridspec as gridspec
-import matplotlib.ticker as ticker
+
+try:
+  from impostazioni_colori import (
+      COLOR_FIT_1,
+      COLOR_FIT_2,
+      COLOR_VIN_EXP,
+      COLOR_VIN_SIM,
+      COLOR_VOUT_EXP,
+      COLOR_VOUT_SIM,
+  )
+except ImportError:
+  COLOR_VOUT_EXP = "tab:blue"
+  COLOR_VOUT_SIM = "#2ca02c"
+  COLOR_VIN_EXP = "tab:red"
+  COLOR_VIN_SIM = "#2b2b2e"
+  COLOR_FIT_1 = "#ff7f0e"
+  COLOR_FIT_2 = "#9467bd"
 
 DEFAULT_BASE_DIR = Path(
     "/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/"
@@ -19,7 +36,7 @@ DEFAULT_STYLE_KW: dict[str, float | int] = {
     "textsize": 22.0,
     "labelsize": 22,
     "ticksize": 18,
-    "legendsize": 17,
+    "legendsize": 18,
 }
 
 DEFAULT_TICKS_KW: dict[str, float | int] = {
@@ -30,6 +47,7 @@ DEFAULT_TICKS_KW: dict[str, float | int] = {
 }
 
 DEFAULT_FIG_SIZE: tuple[float, float] = (14.0, 12.0)
+DEFAULT_LEGEND_MARKERSIZE: float = 15.0
 
 
 @dataclass(frozen=True)
@@ -45,6 +63,27 @@ class SyncConfig:
   t_save_min: float | None = None
   t_save_max: float | None = None
   n_extreme_points: int = 10
+
+
+def _style_legend_handles(
+    leg: plt.Legend,
+    markersize: float = DEFAULT_LEGEND_MARKERSIZE,
+    linewidth: float | None = None,
+) -> None:
+  """Uniforma bordo cornice, opacità e dimensione marker/linee della legenda."""
+  leg.get_frame().set_linewidth(1.2)
+  handles = getattr(leg, "legend_handles", getattr(leg, "legendHandles", []))
+  for h in handles:
+    if hasattr(h, "set_markersize"):
+      cur_ms = h.get_markersize()
+      if cur_ms and cur_ms > 0:
+        h.set_markersize(markersize)
+    if hasattr(h, "set_alpha"):
+      h.set_alpha(1.0)
+    if linewidth is not None and hasattr(h, "set_linewidth"):
+      cur_lw = h.get_linewidth()
+      if cur_lw and cur_lw > 0 and (not hasattr(h, "get_marker") or h.get_marker() in ("", "None", None)):
+        h.set_linewidth(linewidth)
 
 
 def extract_waveform(
@@ -294,12 +333,15 @@ def create_styled_figure(
     ticks_kw: dict[str, float | int] | None = None,
 ) -> tuple[plt.Figure, plt.Axes]:
   """Crea figura e asse con stile accademico uniforme."""
+  kw = {**DEFAULT_STYLE_KW, **(style_kw or {})}
+  tkw = {**DEFAULT_TICKS_KW, **(ticks_kw or {})}
+  lpt.plot_typo.setup_academic_style(**kw)
   plt.rcParams["axes.linewidth"] = 1.5
-  plot_typo.setup_academic_style(**(style_kw or DEFAULT_STYLE_KW))
   fig, ax = plt.subplots(figsize=figsize)
-  plot_typo.apply_academic_ticks_and_grid(
-      ax, scale_x="linear", scale_y="linear", **(ticks_kw or DEFAULT_TICKS_KW)
+  lpt.plot_typo.apply_academic_ticks_and_grid(
+      ax, scale_x="linear", scale_y="linear", **tkw
   )
+  ax.tick_params(axis="both", which="major", labelsize=kw["ticksize"])
   for spine in ax.spines.values():
     spine.set_linewidth(1.5)
   return fig, ax
@@ -316,13 +358,17 @@ def finalize_and_save(
     ylim: tuple[float, float] | None = None,
     legend_loc: str = "upper right",
     legend_ncol: int = 1,
+    style_kw: dict[str, float | int] | None = None,
     show: bool = True,
 ) -> None:
-  """Applica etichette, limiti, legenda uniforme e salva il PDF."""
+  """Applica etichette, limiti, legenda uniforme e salva il grafico."""
+  kw = {**DEFAULT_STYLE_KW, **(style_kw or {})}
   ax.set_xlabel(
-      plot_typo.format_sci_axis(ax, x_data, xlabel_text, axis="x", unit="s")
+      lpt.plot_typo.format_sci_axis(ax, x_data, xlabel_text, axis="x", unit="s"),
+      fontsize=kw["labelsize"],
   )
-  ax.set_ylabel(ylabel)
+  ax.set_ylabel(ylabel, fontsize=kw["labelsize"])
+  ax.tick_params(axis="both", which="major", labelsize=kw["ticksize"])
   if xlim is not None:
     ax.set_xlim(*xlim)
   if ylim is not None:
@@ -330,6 +376,7 @@ def finalize_and_save(
 
   leg = ax.legend(
       loc=legend_loc,
+      fontsize=kw["legendsize"],
       frameon=True,
       fancybox=False,
       facecolor="white",
@@ -338,15 +385,15 @@ def finalize_and_save(
       borderpad=0.35,
       handlelength=1.5,
       ncol=legend_ncol,
-      markerscale = 5,
+      markerscale=DEFAULT_LEGEND_MARKERSIZE,
   )
-  leg.get_frame().set_linewidth(1.2)
+  _style_legend_handles(leg, markersize=DEFAULT_LEGEND_MARKERSIZE)
 
   output_pdf.parent.mkdir(parents=True, exist_ok=True)
   fig.tight_layout()
   fig.savefig(
       output_pdf,
-      format="pdf",
+      format="png",
       bbox_inches="tight",
       pad_inches=0.02,
       dpi=300,
@@ -367,29 +414,30 @@ def get_time_limits(
   return float(np.min(t_arr)), float(np.max(t_arr))
 
 
+def _resolve_pair_color(col_exp: str, col_sim: str, color: str | None) -> str:
+  """Seleziona il colore coerente da `impostazioni_colori.py` se non specificato."""
+  if color is not None:
+    return color
+  combined = f"{col_exp}_{col_sim}".lower()
+  if "ch2" in combined or "out" in combined or "vout" in combined:
+    return COLOR_VOUT_EXP
+  if "ch1" in combined or "in" in combined or "vin" in combined:
+    return COLOR_VIN_EXP
+  return COLOR_VOUT_EXP
+
+
 def plot_residuals_figure(
     df_synced: pd.DataFrame,
-    channel_pairs: list[tuple[str, str, str, str]],
+    channel_pairs: list[tuple[str, str, str] | tuple[str, str, str, str]],
     output_pdf: Path,
     xlim: tuple[float, float] | None = None,
     ylim: tuple[float, float] | None = None,
     legend_loc: str = "upper right",
+    style_kw: dict[str, float | int] | None = None,
+    ticks_kw: dict[str, float | int] | None = None,
     show: bool = True,
 ) -> dict[str, dict[str, float]]:
-  """Crea e salva una seconda figure con i residui (Exp - Sim) in mV.
-
-  Args:
-    df_synced: DataFrame prodotto da synchronize_waveforms.
-    channel_pairs: Lista di tuple (col_exp, col_sim, label_tex, color).
-    output_pdf: Percorso PDF in cui salvare il grafico dei residui.
-    xlim: Limiti asse temporale (in secondi).
-    ylim_mv: Limiti verticali dei residui (in mV).
-    legend_loc: Posizione legenda.
-    show: Se True mostra la figura.
-
-  Returns:
-    Dizionario con statistiche (mean_mv, std_mv, rms_mv, max_abs_mv) per canale.
-  """
+  """Crea e salva una seconda figure con i residui (Exp - Sim) in mV."""
   t_s = df_synced["time_s"].to_numpy(dtype=float)
   if xlim is not None:
     mask_lim = (t_s >= xlim[0]) & (t_s <= xlim[1])
@@ -397,15 +445,22 @@ def plot_residuals_figure(
     mask_lim = np.ones_like(t_s, dtype=bool)
 
   t_plot = t_s[mask_lim]
-  fig, ax = create_styled_figure()
+  fig, ax = create_styled_figure(style_kw=style_kw, ticks_kw=ticks_kw)
   stats: dict[str, dict[str, float]] = {}
 
-  ax.axhline(0.0, color="black", ls="--", lw=1.2, zorder=1)
+  ax.axhline(0.0, color=COLOR_VIN_SIM, ls="--", lw=1.2, zorder=1)
 
-  for col_exp, col_sim, label_tex, color in channel_pairs:
+  for pair in channel_pairs:
+    if len(pair) == 4:
+      col_exp, col_sim, label_tex, explicit_color = pair
+    else:
+      col_exp, col_sim, label_tex = pair
+      explicit_color = None
+
     if col_exp not in df_synced.columns or col_sim not in df_synced.columns:
       continue
 
+    line_color = _resolve_pair_color(col_exp, col_sim, explicit_color)
     y_exp = df_synced[col_exp].to_numpy(dtype=float)[mask_lim]
     y_sim = df_synced[col_sim].to_numpy(dtype=float)[mask_lim]
     res_mv = (y_exp - y_sim) * 1e3
@@ -430,7 +485,7 @@ def plot_residuals_figure(
         t_plot,
         res_mv,
         ".",
-        color=color,
+        color=line_color,
         ms=3.2,
         alpha=0.8,
         label=(
@@ -449,9 +504,11 @@ def plot_residuals_figure(
       xlim=xlim,
       ylim=ylim,
       legend_loc=legend_loc,
+      style_kw=style_kw,
       show=show,
   )
   return stats
+
 
 def get_sim_timing_from_exp(
     exp_csv: Path,
@@ -474,12 +531,11 @@ def get_sim_timing_from_exp(
   if len(crossings) == 0:
     return default_delay, max(default_stop, t_span)
 
-  # Distanza temporale tra inizio acquisizione (pre-trigger) e fronte di trigger
   pre_trigger = float(crossings[0] - np.min(t_exp))
   t_delay = max(pre_trigger, 1.0e-6)
-  # Piccolo margine (+2%) per evitare tagli ai bordi dopo l'allineamento
   t_stop = t_span * 1.02
   return t_delay, t_stop
+
 
 def plot_combined_waveform_and_residuals(
     df_synced: pd.DataFrame,
@@ -495,9 +551,21 @@ def plot_combined_waveform_and_residuals(
     show_vin_residuals: bool = True,
     main_legend_loc: str = "upper right",
     res_legend_loc: str = "upper right",
+    fit_curves: list[tuple[np.ndarray, np.ndarray, str]] | None = None,
+    style_kw: dict[str, float | int] | None = None,
+    ticks_kw: dict[str, float | int] | None = None,
     show: bool = False,
 ) -> tuple[plt.Figure, tuple[plt.Axes, plt.Axes, plt.Axes]]:
   """Crea una figura unica con V_out (sx), V_in (dx, secondo piano) e residui."""
+  kw = {**DEFAULT_STYLE_KW, **(style_kw or {})}
+  tkw = {**DEFAULT_TICKS_KW, **(ticks_kw or {})}
+  lpt.plot_typo.setup_academic_style(**kw)
+  plt.rcParams["axes.linewidth"] = 1.5
+
+  label_fs = kw["labelsize"]
+  tick_fs = kw["ticksize"]
+  legend_fs = kw["legendsize"]
+
   t_us = df_synced["time_s"].to_numpy(dtype=float) * 1e6
   if xlim is not None:
     x_min_us, x_max_us = xlim[0] * 1e6, xlim[1] * 1e6
@@ -514,7 +582,6 @@ def plot_combined_waveform_and_residuals(
   ax_vin_out = ax_vout.twinx()
   ax_res = fig.add_subplot(gs[1, 0], sharex=ax_vout)
 
-  # Ordine dei layer: CH1 (V_in) dietro CH2 (V_out), asse destro visibile
   ax_vin_in.set_zorder(1)
   ax_vin_out.set_zorder(2)
   ax_vout.set_zorder(3)
@@ -522,21 +589,16 @@ def plot_combined_waveform_and_residuals(
   ax_vin_out.patch.set_visible(False)
   ax_vout.spines["right"].set_visible(False)
 
-  color_vout_exp = "black"
-  color_vout_sim = "#2ca02c"
-  color_vin_exp = "tab:red"
-  color_vin_sim = "tab:blue"
-
   handles_main = []
   labels_main = []
 
-  # --- Asse destro: V_in (Sim sullo sfondo zorder=1, Exp sopra zorder=2) ---
+  # --- Asse destro: V_in ---
   if in_exp_col is not None and in_exp_col in df_synced.columns:
     (h_in_exp,) = ax_vin_in.plot(
         t_us,
         df_synced[in_exp_col].to_numpy(dtype=float),
         ".",
-        color=color_vin_exp,
+        color=COLOR_VIN_EXP,
         ms=2,
         rasterized=False,
         label=r"Exp $V_{\mathrm{in}}$ (dx)",
@@ -550,7 +612,7 @@ def plot_combined_waveform_and_residuals(
         t_us,
         df_synced["CH1_sim_V"].to_numpy(dtype=float),
         "-",
-        color=color_vin_sim,
+        color=COLOR_VIN_SIM,
         lw=1.8,
         label=r"Sim $V_{\mathrm{in}}$ (dx)",
         zorder=1,
@@ -558,15 +620,16 @@ def plot_combined_waveform_and_residuals(
     handles_main.append(h_in_sim)
     labels_main.append(r"Sim $V_{\mathrm{in}}$ (dx)")
 
-  # --- Asse sinistro: V_out (Sim sullo sfondo zorder=1, Exp sopra zorder=2) ---
+  # --- Asse sinistro: V_out ---
   if out_exp_col is not None and out_exp_col in df_synced.columns:
     (h_out_exp,) = ax_vout.plot(
         t_us,
         df_synced[out_exp_col].to_numpy(dtype=float),
         ".",
-        color=color_vout_exp,
+        color=COLOR_VOUT_EXP,
         ms=2,
         rasterized=False,
+        alpha=0.5,
         label=r"Exp $V_{\mathrm{out}}$",
         zorder=2,
     )
@@ -578,7 +641,7 @@ def plot_combined_waveform_and_residuals(
         t_us,
         df_synced["CH2_sim_V"].to_numpy(dtype=float),
         "-",
-        color=color_vout_sim,
+        color=COLOR_VOUT_SIM,
         lw=2.2,
         label=r"Sim $V_{\mathrm{out}}$",
         zorder=1,
@@ -586,7 +649,23 @@ def plot_combined_waveform_and_residuals(
     handles_main.append(h_out_sim)
     labels_main.append(r"Sim $V_{\mathrm{out}}$")
 
-  # --- Pannello inferiore: Residui V_in (secondo piano) + Residui V_out (primo piano) ---
+  # --- Curve di fit opzionali (fino a 2 colori dedicati) ---
+  fit_palette = (COLOR_FIT_1, COLOR_FIT_2)
+  if fit_curves:
+    for idx, (t_fit, y_fit, fit_label) in enumerate(fit_curves[:2]):
+      (h_fit,) = ax_vout.plot(
+          np.asarray(t_fit, dtype=float) * 1e6,
+          np.asarray(y_fit, dtype=float),
+          "--",
+          color=fit_palette[idx],
+          lw=2.2,
+          label=fit_label,
+          zorder=4,
+      )
+      handles_main.append(h_fit)
+      labels_main.append(fit_label)
+
+  # --- Pannello inferiore: Residui ---
   dv_out_valid = np.array([], dtype=float)
   if (
       show_vin_residuals
@@ -610,7 +689,7 @@ def plot_combined_waveform_and_residuals(
         t_us,
         dv_in_mv,
         ".",
-        color=color_vin_exp,
+        color=COLOR_VIN_EXP,
         ms=2.3,
         clip_on=True,
         rasterized=False,
@@ -642,7 +721,7 @@ def plot_combined_waveform_and_residuals(
         t_us,
         dv_out_mv,
         ".",
-        color=color_vout_exp,
+        color=COLOR_VOUT_EXP,
         ms=2.5,
         rasterized=False,
         label=(
@@ -651,31 +730,26 @@ def plot_combined_waveform_and_residuals(
         ),
         zorder=3,
     )
-    ax_res.axhline(0.0, color="black", ls="--", lw=0.8, zorder=0)
+    ax_res.axhline(0.0, color=COLOR_VIN_SIM, ls="--", lw=0.8, zorder=0)
     if np.isfinite(mu_out):
-      ax_res.axhline(mu_out, color=color_vout_exp, ls=":", lw=1.4, zorder=4)
+      ax_res.axhline(mu_out, color=COLOR_VOUT_EXP, ls=":", lw=1.4, zorder=4)
 
-  # --- Formattazione assi ---
-  plot_typo.apply_academic_ticks_and_grid(
+  lpt.plot_typo.apply_academic_ticks_and_grid(
       ax_vout,
       scale_x="linear",
       scale_y="linear",
-      major_len=12,
-      minor_len=6,
-      major_width=1.8,
-      minor_width=1.5,
+      **tkw,
   )
-  plot_typo.apply_academic_ticks_and_grid(
+  lpt.plot_typo.apply_academic_ticks_and_grid(
       ax_res,
       scale_x="linear",
       scale_y="linear",
-      major_len=12,
-      minor_len=6,
-      major_width=1.8,
-      minor_width=1.5,
+      **tkw,
   )
 
-  # Limiti y dei residui: sovrascrivibili con ylim_res, altrimenti da V_out
+  for spine in (*ax_vout.spines.values(), *ax_res.spines.values()):
+    spine.set_linewidth(1.5)
+
   if ylim_res is None:
     if len(dv_out_valid) > 0:
       r_min = float(np.min(dv_out_valid))
@@ -709,7 +783,6 @@ def plot_combined_waveform_and_residuals(
   ax_res.yaxis.set_major_locator(ticker.AutoLocator())
   ax_res.yaxis.set_minor_locator(ticker.AutoMinorLocator(2))
 
-  # Evita che i tick estremi sulla giunzione tra ax_vout e ax_res si sovrappongano
   y_vout_lo = ylim_vout[0]
   y_res_hi = ylim_res_eff[1]
 
@@ -726,19 +799,29 @@ def plot_combined_waveform_and_residuals(
   ax_vout.yaxis.set_major_formatter(ticker.FuncFormatter(_fmt_vout))
   ax_res.yaxis.set_major_formatter(ticker.FuncFormatter(_fmt_res))
 
-  # Asse sinistro (sperimentale V_out)
   ax_vout.tick_params(
       axis="y",
-      which="both",
+      which="major",
       left=True,
       right=False,
-      colors=color_vout_exp,
+      labelsize=tick_fs,
+      colors=COLOR_VOUT_EXP,
   )
-  ax_vout.spines["left"].set_color(color_vout_exp)
+  ax_vout.tick_params(
+      axis="y",
+      which="minor",
+      left=True,
+      right=False,
+      colors=COLOR_VOUT_EXP,
+  )
+  ax_vout.spines["left"].set_color(COLOR_VOUT_EXP)
   ax_vout.spines["left"].set_linewidth(1.8)
-  ax_vout.set_ylabel(r"$V_{\mathrm{out}}$ $[\mathrm{V}]$", color=color_vout_exp)
+  ax_vout.set_ylabel(
+      r"$V_{\mathrm{out}}$ $[\mathrm{V}]$",
+      color=COLOR_VOUT_EXP,
+      fontsize=label_fs,
+  )
 
-  # Asse destro (sperimentale V_in)
   ax_vin_in.tick_params(
       axis="y",
       which="major",
@@ -747,11 +830,11 @@ def plot_combined_waveform_and_residuals(
       labelleft=False,
       labelright=True,
       direction="in",
-      length=8,
-      width=1.8,
+      length=tkw["major_len"] * 0.75,
+      width=tkw["major_width"],
       pad=15,
-      labelsize=20,
-      colors=color_vin_exp,
+      labelsize=tick_fs,
+      colors=COLOR_VIN_EXP,
   )
   ax_vin_in.tick_params(
       axis="y",
@@ -761,9 +844,9 @@ def plot_combined_waveform_and_residuals(
       labelleft=False,
       labelright=False,
       direction="in",
-      length=4,
-      width=1.5,
-      colors=color_vin_exp,
+      length=tkw["minor_len"] * 0.75,
+      width=tkw["minor_width"],
+      colors=COLOR_VIN_EXP,
   )
   ax_vin_out.tick_params(
       axis="y",
@@ -773,9 +856,9 @@ def plot_combined_waveform_and_residuals(
       labelleft=False,
       labelright=False,
       direction="out",
-      length=7,
-      width=1.8,
-      colors=color_vin_exp,
+      length=tkw["major_len"] * 0.65,
+      width=tkw["major_width"],
+      colors=COLOR_VIN_EXP,
   )
   ax_vin_out.tick_params(
       axis="y",
@@ -785,28 +868,31 @@ def plot_combined_waveform_and_residuals(
       labelleft=False,
       labelright=False,
       direction="out",
-      length=4,
-      width=1.5,
-      colors=color_vin_exp,
+      length=tkw["minor_len"] * 0.75,
+      width=tkw["minor_width"],
+      colors=COLOR_VIN_EXP,
   )
   for ax_r in (ax_vin_in, ax_vin_out):
-    ax_r.spines["right"].set_color(color_vin_exp)
+    ax_r.spines["right"].set_color(COLOR_VIN_EXP)
     ax_r.spines["right"].set_linewidth(1.8)
   ax_vin_in.set_ylabel(
       r"$V_{\mathrm{in}}$ $[\mathrm{V}]$",
-      color=color_vin_exp,
+      color=COLOR_VIN_EXP,
+      fontsize=label_fs,
       rotation=270,
       va="center",
-      labelpad=18,
+      labelpad=22,
   )
-  ax_res.set_ylabel(r"$\Delta V$ $[\mathrm{mV}]$")
-  ax_res.set_xlabel(r"Tempo $t$ $[\mu\mathrm{s}]$")
+  ax_res.tick_params(axis="both", which="major", labelsize=tick_fs)
+  ax_res.set_ylabel(r"$\Delta V$ $[\mathrm{mV}]$", fontsize=label_fs)
+  ax_res.set_xlabel(r"Tempo $t$ $[\mu\mathrm{s}]$", fontsize=label_fs)
 
   if handles_main:
     leg_main = ax_vout.legend(
         handles_main,
         labels_main,
         loc=main_legend_loc,
+        fontsize=legend_fs,
         ncol=2,
         frameon=True,
         fancybox=False,
@@ -816,22 +902,16 @@ def plot_combined_waveform_and_residuals(
         borderpad=0.4,
         handlelength=1.8,
         columnspacing=1.0,
+        markerscale=DEFAULT_LEGEND_MARKERSIZE,
     )
-    leg_main.get_frame().set_linewidth(1.2)
-    for h in getattr(
-        leg_main, "legend_handles", getattr(leg_main, "legendHandles", [])
-    ):
-      if hasattr(h, "set_markersize"):
-        h.set_markersize(11)
-      if hasattr(h, "set_alpha"):
-        h.set_alpha(1.0)
-      if hasattr(h, "set_linewidth"):
-        h.set_linewidth(2.8)
+    _style_legend_handles(
+        leg_main, markersize=DEFAULT_LEGEND_MARKERSIZE, linewidth=2.8
+    )
 
   if ax_res.get_legend_handles_labels()[0]:
     leg_res = ax_res.legend(
         loc=res_legend_loc,
-        fontsize=15,
+        fontsize=legend_fs,
         frameon=True,
         fancybox=False,
         facecolor="white",
@@ -839,21 +919,15 @@ def plot_combined_waveform_and_residuals(
         framealpha=0.95,
         borderpad=0.35,
         handlelength=1.6,
+        markerscale=DEFAULT_LEGEND_MARKERSIZE,
     )
-    leg_res.get_frame().set_linewidth(1.2)
-    for h in getattr(
-        leg_res, "legend_handles", getattr(leg_res, "legendHandles", [])
-    ):
-      if hasattr(h, "set_markersize"):
-        h.set_markersize(10)
-      if hasattr(h, "set_alpha"):
-        h.set_alpha(1.0)
+    _style_legend_handles(leg_res, markersize=DEFAULT_LEGEND_MARKERSIZE)
 
   output_pdf.parent.mkdir(parents=True, exist_ok=True)
   fig.tight_layout(pad=0.25)
   fig.savefig(
       output_pdf,
-      format="pdf",
+      format="png",
       bbox_inches="tight",
       pad_inches=0.05,
       dpi=300,

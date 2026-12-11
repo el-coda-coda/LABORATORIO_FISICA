@@ -9,7 +9,27 @@ import numpy as np
 import pandas as pd
 from LabPhysicsTools import FitPipeline, plot_typo
 from componenti_catena import get_component_params
-from waveform_sync_plot import DEFAULT_BASE_DIR
+from waveform_sync_plot import (
+    DEFAULT_BASE_DIR,
+    DEFAULT_FIG_SIZE,
+    DEFAULT_STYLE_KW,
+    DEFAULT_TICKS_KW,
+)
+
+try:
+  from impostazioni_colori import (
+      COLOR_FIT_1,
+      COLOR_FIT_2,
+      COLOR_VIN_EXP,
+      COLOR_VOUT_EXP,
+      COLOR_VOUT_SIM,
+  )
+except ImportError:
+  COLOR_VOUT_EXP = "tab:blue"
+  COLOR_VOUT_SIM = "#2ca02c"
+  COLOR_VIN_EXP = "tab:red"
+  COLOR_FIT_1 = "#ff7f0e"
+  COLOR_FIT_2 = "#9467bd"
 
 # ================= CONFIGURAZIONE SHAPER (NON COMPENSATO) =================
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -26,6 +46,7 @@ RUN_LTSIM_AC = True
 INCLUDE_EXTRA_FREQ_POINTS = False  # False -> usa i punti ordinati da 0.05 a 2000 kHz
 GMAX_P0 = 0.48
 GMAX_LIM = (0.01, 5.0)
+LINE_WIDTH = 1.8
 # ==========================================================================
 
 # Tabella "risposta in frequenza" dal logbook (foglio: formatore)
@@ -59,25 +80,6 @@ DF_BODE_SHAPER = pd.DataFrame({
     "is_extra": [False] * 13 + [True, True, True],
 })
 
-# ================= STILE E DIMENSIONI =================
-plt.rcParams["axes.linewidth"] = 1.5
-FIG_SIZE = (14, 12)
-LINE_WIDTH = 1.6
-
-STYLE_KW = {
-    "textsize": 24.0,
-    "labelsize": 24,
-    "ticksize": 20,
-    "legendsize": 19,
-}
-TICKS_KW = {
-    "major_len": 12,
-    "minor_len": 6,
-    "major_width": 1.8,
-    "minor_width": 1.5,
-}
-# ======================================================
-
 
 def fmt_val_err_1sig(val: float, err: float, unit: str = "") -> str:
   """Formatta (val ± err) arrotondando l'errore a 1 cifra significativa."""
@@ -95,26 +97,47 @@ def fmt_val_err_1sig(val: float, err: float, unit: str = "") -> str:
 
 
 def style_axis(ax: plt.Axes) -> None:
+  """Applica tacche, griglia, dimensioni tick e spessore bordi da DEFAULT_TICKS_KW/DEFAULT_STYLE_KW."""
   plot_typo.apply_academic_ticks_and_grid(
-      ax, scale_x="log", scale_y="linear", **TICKS_KW
+      ax, scale_x="log", scale_y="linear", **DEFAULT_TICKS_KW
+  )
+  ax.tick_params(
+      axis="both", which="major", labelsize=DEFAULT_STYLE_KW["ticksize"]
   )
   for spine in ax.spines.values():
     spine.set_linewidth(1.5)
 
 
-def make_legend(ax: plt.Axes, loc: str = "lower left", ncol: int = 1) -> None:
+def make_legend(
+    ax: plt.Axes,
+    loc: str = "lower left",
+    ncol: int = 1,
+    fontsize: float | None = None,
+) -> None:
+  """Crea la legenda con cornice squadrata coerente con DEFAULT_STYLE_KW."""
+  leg_fs = DEFAULT_STYLE_KW["legendsize"] if fontsize is None else fontsize
   leg = ax.legend(
       loc=loc,
+      fontsize=leg_fs,
       frameon=True,
       fancybox=False,
       facecolor="white",
       edgecolor="black",
       framealpha=1.0,
-      borderpad=0.4,
+      borderpad=0.35,
       handlelength=1.5,
       ncol=ncol,
+      markerscale=1,
   )
   leg.get_frame().set_linewidth(1.2)
+  handles = getattr(leg, "legend_handles", getattr(leg, "legendHandles", []))
+  for h in handles:
+    if hasattr(h, "set_markersize"):
+      cur_ms = h.get_markersize()
+      if cur_ms and cur_ms > 0:
+        h.set_markersize(6.0)
+    if hasattr(h, "set_alpha"):
+      h.set_alpha(1.0)
 
 
 def add_fit_summary_box(
@@ -135,7 +158,7 @@ def add_fit_summary_box(
       y_pos,
       "\n".join(lines),
       transform=ax.transAxes,
-      fontsize=18,
+      fontsize=DEFAULT_STYLE_KW["textsize"],
       ha=ha,
       va=va,
       zorder=4,
@@ -182,7 +205,8 @@ def carica_sim_shaper_da_csv(
 
 
 def main() -> None:
-  plot_typo.setup_academic_style(**STYLE_KW)
+  plot_typo.setup_academic_style(**DEFAULT_STYLE_KW)
+  plt.rcParams["axes.linewidth"] = 1.5
   _ = get_component_params("shaper")
 
   df_raw = DF_BODE_SHAPER.copy()
@@ -244,7 +268,7 @@ def main() -> None:
       summary_lines: list[str],
       output_path: Path,
   ) -> None:
-    fig = plt.figure(figsize=FIG_SIZE)
+    fig = plt.figure(figsize=DEFAULT_FIG_SIZE)
     gs = gridspec.GridSpec(2, 1, height_ratios=[3.2, 1.0])
     gs.update(hspace=0.0)
 
@@ -258,20 +282,26 @@ def main() -> None:
     ax_main.plot(
         x_dense,
         y_dense_curve(x_dense),
-        color="#1f77b4",
+        color=COLOR_FIT_1,
         lw=LINE_WIDTH,
         label=fit_label,
         zorder=2,
     )
 
+    has_valid_sim = False
+    f_sim_sorted = np.array([], dtype=float)
+    g_sim_sorted = np.array([], dtype=float)
     if f_sim is not None and g_db_sim is not None:
       valid_sim = np.isfinite(f_sim) & np.isfinite(g_db_sim)
       if np.any(valid_sim):
         order_sim = np.argsort(f_sim[valid_sim])
+        f_sim_sorted = f_sim[valid_sim][order_sim]
+        g_sim_sorted = g_db_sim[valid_sim][order_sim]
+        has_valid_sim = True
         ax_main.plot(
-            f_sim[valid_sim][order_sim],
-            g_db_sim[valid_sim][order_sim],
-            color="#ff7f0e",
+            f_sim_sorted,
+            g_sim_sorted,
+            color=COLOR_VOUT_SIM,
             ls="--",
             lw=LINE_WIDTH,
             label=r"Simulazione LTspice (\texttt{shaper.asc})",
@@ -280,7 +310,7 @@ def main() -> None:
 
     ax_main.axhline(
         g_peak_db,
-        color="#d62728",
+        color=COLOR_FIT_2,
         ls=":",
         lw=LINE_WIDTH,
         label=rf"Picco ($\approx {g_peak_db:.2f}\,\mathrm{{dB}}$)",
@@ -288,7 +318,7 @@ def main() -> None:
     )
     ax_main.axvline(
         f_peak_hz,
-        color="#d62728",
+        color=COLOR_VIN_EXP,
         ls="--",
         lw=LINE_WIDTH,
         alpha=0.8,
@@ -302,8 +332,8 @@ def main() -> None:
         yerr=ey_fit,
         fmt="o",
         markersize=6,
-        color="black",
-        ecolor="black",
+        color=COLOR_VOUT_EXP,
+        ecolor=COLOR_VOUT_EXP,
         elinewidth=1.0,
         capsize=3.0,
         capthick=1.0,
@@ -318,8 +348,8 @@ def main() -> None:
           yerr=ey_excl,
           fmt="s",
           markersize=6,
-          color="#d62728",
-          ecolor="#d62728",
+          color=COLOR_VIN_EXP,
+          ecolor=COLOR_VIN_EXP,
           elinewidth=1.0,
           capsize=3.0,
           capthick=1.0,
@@ -327,20 +357,50 @@ def main() -> None:
           zorder=3,
       )
 
+    # --- Pannello residui: Fit 2 poli + Simulazione LTspice ---
     ax_res.errorbar(
         x_fit,
         res_obj.residui,
         yerr=res_obj.sigma_tot,
         fmt="o",
         markersize=6,
-        color="black",
-        ecolor="black",
+        color=COLOR_VOUT_EXP,
+        ecolor=COLOR_VOUT_EXP,
         elinewidth=1.0,
         capsize=3.0,
         capthick=1.0,
+        label=r"Exp $-$ Fit",
         zorder=3,
     )
-    ax_res.axhline(0.0, color="#1f77b4", ls="--", lw=LINE_WIDTH, zorder=2)
+    max_dev = float(np.max(np.abs(res_obj.residui) + res_obj.sigma_tot))
+
+    if has_valid_sim and len(f_sim_sorted) >= 2:
+      in_sim_range = (x_fit >= f_sim_sorted[0]) & (x_fit <= f_sim_sorted[-1])
+      if np.any(in_sim_range):
+        g_sim_interp = np.interp(
+            np.log10(x_fit[in_sim_range]),
+            np.log10(f_sim_sorted),
+            g_sim_sorted,
+        )
+        res_sim_fit = y_fit[in_sim_range] - g_sim_interp
+        ax_res.errorbar(
+            x_fit[in_sim_range],
+            res_sim_fit,
+            yerr=ey_fit[in_sim_range],
+            fmt="o",
+            markersize=6,
+            color=COLOR_VOUT_SIM,
+            ecolor=COLOR_VOUT_SIM,
+            elinewidth=1.0,
+            capsize=3.0,
+            capthick=1.0,
+            label=r"Exp $-$ Sim",
+            zorder=3,
+        )
+        max_dev_sim = float(np.max(np.abs(res_sim_fit) + ey_fit[in_sim_range]))
+        max_dev = max(max_dev, max_dev_sim)
+
+    ax_res.axhline(0.0, color=COLOR_FIT_1, ls="--", lw=LINE_WIDTH, zorder=2)
 
     style_axis(ax_main)
     style_axis(ax_res)
@@ -352,25 +412,34 @@ def main() -> None:
     ax_main.set_ylim(y_min, y_max)
     ax_main.yaxis.set_major_locator(ticker.MultipleLocator(10.0))
 
-    max_dev = float(np.max(np.abs(res_obj.residui) + res_obj.sigma_tot))
     ax_res.set_ylim(-1.25 * max_dev, 1.25 * max_dev)
     ax_res.yaxis.set_major_locator(
         ticker.MaxNLocator(nbins=3, symmetric=True, prune="both")
     )
 
-    ax_main.set_ylabel(r"$|H(f)|$ $[\mathrm{dB}]$")
-    ax_res.set_ylabel(r"Residui $[\mathrm{dB}]$")
-    ax_res.set_xlabel(r"Frequenza $f$ $[\mathrm{Hz}]$")
+    ax_main.set_ylabel(
+        r"$|H(f)|$ $[\mathrm{dB}]$",
+        fontsize=DEFAULT_STYLE_KW["labelsize"],
+    )
+    ax_res.set_ylabel(
+        r"Residui $[\mathrm{dB}]$",
+        fontsize=DEFAULT_STYLE_KW["labelsize"],
+    )
+    ax_res.set_xlabel(
+        r"Frequenza $f$ $[\mathrm{Hz}]$",
+        fontsize=DEFAULT_STYLE_KW["labelsize"],
+    )
 
-    make_legend(ax_main, loc="lower left", ncol=1)
-    add_fit_summary_box(ax_main, summary_lines, loc="lower right")
+    make_legend(ax_main, loc="upper left", ncol=1)
+    make_legend(ax_res, loc="lower left", ncol=2)
+    add_fit_summary_box(ax_main, summary_lines, loc="upper right")
 
     fig.tight_layout(pad=0.25)
     fig.savefig(
         output_path,
-        format="pdf",
+        format="png",
         bbox_inches="tight",
-        pad_inches=0.02,
+        pad_inches=0.05,
         dpi=300,
     )
 
@@ -422,7 +491,7 @@ def main() -> None:
           rf"$f_1 = \left({fmt_val_err_1sig(f1_1 / 1e3, f1_1_err / 1e3).strip('$')}\right)\,\mathrm{{kHz}}$",
           rf"$f_2 = \left({fmt_val_err_1sig(f2_1 / 1e3, f2_1_err / 1e3).strip('$')}\right)\,\mathrm{{kHz}}$",
       ],
-      output_path=OUT_DIR / "shaper_bode_2poli_f1_f2_residui.pdf",
+      output_path=OUT_DIR / "shaper_bode_2poli_f1_f2_residui.png",
   )
 
   # ==========================================================================
@@ -474,7 +543,7 @@ def main() -> None:
           rf"$f_0 = \left({fmt_val_err_1sig(f0_2 / 1e3, f0_2_err / 1e3).strip('$')}\right)\,\mathrm{{kHz}}$",
           rf"$r = {fmt_val_err_1sig(r_2, r_2_err).strip('$')}$",
       ],
-      output_path=OUT_DIR / "shaper_bode_2poli_picco_residui.pdf",
+      output_path=OUT_DIR / "shaper_bode_2poli_picco_residui.png",
   )
 
   plt.show()

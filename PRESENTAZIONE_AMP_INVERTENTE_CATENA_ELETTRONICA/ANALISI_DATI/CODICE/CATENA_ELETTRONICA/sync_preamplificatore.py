@@ -1,12 +1,8 @@
 from __future__ import annotations
 
 from pathlib import Path
-import matplotlib.gridspec as gridspec
 import matplotlib.pyplot as plt
-import matplotlib.ticker as ticker
-import numpy as np
-import pandas as pd
-from LabPhysicsTools import plot_typo
+import LabPhysicsTools as lpt
 from componenti_catena import get_component_params
 from waveform_sync_plot import (
     DEFAULT_BASE_DIR,
@@ -14,22 +10,36 @@ from waveform_sync_plot import (
     create_styled_figure,
     finalize_and_save,
     get_time_limits,
+    plot_combined_waveform_and_residuals,
     plot_residuals_figure,
     run_ltspice_circuit,
     synchronize_waveforms,
-    plot_combined_waveform_and_residuals,
 )
+
+try:
+  from impostazioni_colori import (
+      COLOR_VIN_EXP,
+      COLOR_VIN_SIM,
+      COLOR_VOUT_EXP,
+      COLOR_VOUT_SIM,
+  )
+except ImportError:
+  COLOR_VOUT_EXP = "tab:blue"
+  COLOR_VOUT_SIM = "#2ca02c"
+  COLOR_VIN_EXP = "tab:red"
+  COLOR_VIN_SIM = "#2b2b2e"
 
 # Se il CSV sperimentale ha un solo canale (uscita senza CH1), imposta qui
 # il nome del canale presente nel CSV ("CH1" oppure "CH2").
 EXP_SINGLE_CHANNEL: str | None = None
+
 
 def main() -> None:
   script_dir = Path(__file__).resolve().parent
   sim_root = DEFAULT_BASE_DIR / "ANALISI_DATI/SIMULAZIONI"
   out_img_dir = DEFAULT_BASE_DIR / "PRESENTAZIONE/IMMAGINI"
 
-  v_pulse_amp = -1.02
+  v_pulse_amp = -1.008
   t_delay = 20.0e-6
   t_rise = 5.0e-9
   t_pulse = 5.0e-6
@@ -116,10 +126,18 @@ def main() -> None:
   fig, ax = create_styled_figure()
   t_sim, ch_sim = synced_map["sim"]
   ax.plot(
-      t_sim, ch_sim["CH1"], color="#d62728", lw=2.0, label=r"Sim $V_{\mathrm{in}}$"
+      t_sim,
+      ch_sim["CH1"],
+      color=COLOR_VIN_SIM,
+      lw=2.0,
+      label=r"Sim $V_{\mathrm{in}}$",
   )
   ax.plot(
-      t_sim, ch_sim["CH2"], color="#1f77b4", lw=2.2, label=r"Sim $V_{\mathrm{out}}$"
+      t_sim,
+      ch_sim["CH2"],
+      color=COLOR_VOUT_SIM,
+      lw=2.2,
+      label=r"Sim $V_{\mathrm{out}}$",
   )
 
   residual_pairs: list[tuple[str, str, str, str]] = []
@@ -136,44 +154,53 @@ def main() -> None:
           t_exp,
           ch_exp[exp_key],
           ".",
-          color="#2ca02c",
+          color=COLOR_VOUT_EXP,
           ms=3.2,
-          alpha=0.75,
+          alpha=0.5,
           label=r"Exp $V_{\mathrm{out}}$",
       )
       out_exp_col = f"{exp_key}_exp_V"
-      residual_pairs.append(
-          (out_exp_col, "CH2_sim_V", r"$\Delta V_{\mathrm{out}}$", "#1f77b4")
-      )
+      residual_pairs.append((
+          out_exp_col,
+          "CH2_sim_V",
+          r"$\Delta V_{\mathrm{out}}$",
+          COLOR_VOUT_EXP,
+      ))
     else:
       if "CH1" in ch_exp:
         ax.plot(
             t_exp,
             ch_exp["CH1"],
             ".",
-            color="#111111",
+            color=COLOR_VIN_EXP,
             ms=3.0,
             alpha=0.7,
             label=r"Exp $V_{\mathrm{in}}$",
         )
         in_exp_col = "CH1_exp_V"
-        residual_pairs.append(
-            (in_exp_col, "CH1_sim_V", r"$\Delta V_{\mathrm{in}}$", "#d62728")
-        )
+        residual_pairs.append((
+            in_exp_col,
+            "CH1_sim_V",
+            r"$\Delta V_{\mathrm{in}}$",
+            COLOR_VIN_EXP,
+        ))
       if "CH2" in ch_exp:
         ax.plot(
             t_exp,
             ch_exp["CH2"],
             ".",
-            color="#2ca02c",
+            color=COLOR_VOUT_EXP,
             ms=3.2,
             alpha=0.75,
             label=r"Exp $V_{\mathrm{out}}$",
         )
         out_exp_col = "CH2_exp_V"
-        residual_pairs.append(
-            (out_exp_col, "CH2_sim_V", r"$\Delta V_{\mathrm{out}}$", "#1f77b4")
-        )
+        residual_pairs.append((
+            out_exp_col,
+            "CH2_sim_V",
+            r"$\Delta V_{\mathrm{out}}$",
+            COLOR_VOUT_EXP,
+        ))
 
   t_x = df_synced["time_s"].to_numpy(dtype=float)
   x_limits = get_time_limits(synced_map, target_name="exp", fallback_name="sim")
@@ -182,7 +209,7 @@ def main() -> None:
       fig=fig,
       ax=ax,
       x_data=t_x,
-      output_pdf=out_img_dir / f"preamp_sync_T{t_pulse*1e6:g}us.pdf",
+      output_pdf=out_img_dir / f"preamp_sync_T{t_pulse*1e6:g}us.png",
       xlim=x_limits,
       ylim=(-0.5, 0.5),
       legend_loc="lower right",
@@ -194,7 +221,7 @@ def main() -> None:
     plot_residuals_figure(
         df_synced=df_synced,
         channel_pairs=residual_pairs,
-        output_pdf=out_img_dir / f"preamp_residui_T{t_pulse*1e6:g}us.pdf",
+        output_pdf=out_img_dir / f"preamp_residui_T{t_pulse*1e6:g}us.png",
         xlim=x_limits,
         ylim=(-25, 25),
         legend_loc="upper right",
@@ -203,15 +230,15 @@ def main() -> None:
 
   # --- Figura 3: Grafico combinato (Forme d'onda + Residui V_out) ---
   plot_combined_waveform_and_residuals(
-    df_synced=df_synced,
-    out_exp_col=out_exp_col,
-    in_exp_col=in_exp_col,
-    output_pdf=out_img_dir / f"preamp_tutto_T{t_pulse*1e6:g}us.pdf",
-    xlim=x_limits,
-    ylim_vout=(-0.02, 0.52),
-    ylim_vin=(-1.20, 1.30),
-    main_legend_loc="upper right",
-    res_legend_loc="upper left",
+      df_synced=df_synced,
+      out_exp_col=out_exp_col,
+      in_exp_col=in_exp_col,
+      output_pdf=out_img_dir / f"preamp_tutto_T{t_pulse*1e6:g}us.png",
+      xlim=x_limits,
+      ylim_vout=(-0.02, 0.52),
+      ylim_vin=(-1.20, 1.30),
+      main_legend_loc="upper right",
+      res_legend_loc="upper left",
   )
   plt.show()
 

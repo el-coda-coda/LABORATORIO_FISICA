@@ -15,6 +15,19 @@ from waveform_sync_plot import (
     synchronize_waveforms,
 )
 
+try:
+  from impostazioni_colori import (
+      COLOR_VIN_EXP,
+      COLOR_VIN_SIM,
+      COLOR_VOUT_EXP,
+      COLOR_VOUT_SIM,
+  )
+except ImportError:
+  COLOR_VOUT_EXP = "tab:blue"
+  COLOR_VOUT_SIM = "#2ca02c"
+  COLOR_VIN_EXP = "tab:red"
+  COLOR_VIN_SIM = "#2b2b2e"
+
 # Se il CSV sperimentale ha un solo canale (uscita senza CH1), imposta qui
 # il nome del canale presente nel CSV ("CH1" oppure "CH2").
 EXP_SINGLE_CHANNEL: str | None = None
@@ -113,10 +126,18 @@ def main() -> None:
   fig, ax = create_styled_figure()
   t_sim, ch_sim = synced_map["sim"]
   ax.plot(
-      t_sim, ch_sim["CH1"], color="#d62728", lw=2.0, label=r"Sim $V_{\mathrm{in}}$"
+      t_sim,
+      ch_sim["CH1"],
+      color=COLOR_VIN_SIM,
+      lw=2.0,
+      label=r"Sim $V_{\mathrm{in}}$",
   )
   ax.plot(
-      t_sim, ch_sim["CH2"], color="#1f77b4", lw=2.2, label=r"Sim $V_{\mathrm{out}}$"
+      t_sim,
+      ch_sim["CH2"],
+      color=COLOR_VOUT_SIM,
+      lw=2.2,
+      label=r"Sim $V_{\mathrm{out}}$",
   )
 
   residual_pairs: list[tuple[str, str, str, str]] = []
@@ -133,14 +154,14 @@ def main() -> None:
           t_exp,
           ch_exp[exp_key],
           ".",
-          color="#2ca02c",
+          color=COLOR_VOUT_EXP,
           ms=3.2,
           alpha=0.75,
           label=r"Exp $V_{\mathrm{out}}$",
       )
       out_exp_col = f"{exp_key}_exp_V"
       residual_pairs.append(
-          (out_exp_col, "CH2_sim_V", r"$\Delta V_{\mathrm{out}}$", "#1f77b4")
+          (out_exp_col, "CH2_sim_V", r"$\Delta V_{\mathrm{out}}$", COLOR_VOUT_EXP)
       )
     else:
       if "CH1" in ch_exp:
@@ -148,28 +169,28 @@ def main() -> None:
             t_exp,
             ch_exp["CH1"],
             ".",
-            color="#111111",
+            color=COLOR_VIN_EXP,
             ms=3.0,
             alpha=0.7,
             label=r"Exp $V_{\mathrm{in}}$",
         )
         in_exp_col = "CH1_exp_V"
         residual_pairs.append(
-            ("CH1_exp_V", "CH1_sim_V", r"$\Delta V_{\mathrm{in}}$", "#d62728")
+            ("CH1_exp_V", "CH1_sim_V", r"$\Delta V_{\mathrm{in}}$", COLOR_VIN_EXP)
         )
       if "CH2" in ch_exp:
         ax.plot(
             t_exp,
             ch_exp["CH2"],
             ".",
-            color="#2ca02c",
+            color=COLOR_VOUT_EXP,
             ms=3.2,
             alpha=0.75,
             label=r"Exp $V_{\mathrm{out}}$",
         )
         out_exp_col = "CH2_exp_V"
         residual_pairs.append(
-            ("CH2_exp_V", "CH2_sim_V", r"$\Delta V_{\mathrm{out}}$", "#1f77b4")
+            ("CH2_exp_V", "CH2_sim_V", r"$\Delta V_{\mathrm{out}}$", COLOR_VOUT_EXP)
         )
 
   t_x = df_synced["time_s"].to_numpy(dtype=float)

@@ -23,18 +23,77 @@ NOISE_DIR_DEFAULT = (
     / "MISURE_UTILI_CATENA/stadio_finale_biased_rumore_catena_sample"
 )
 
+DEFAULT_DIR = Path("/home/andrea/Desktop/appunti_uni/LABORATORIO_FISICA/PRESENTAZIONE_AMP_INVERTENTE_CATENA_ELETTRONICA")
+DEFAULT_NOISE_DIR = DEFAULT_DIR / "MISURE_UTILI_CATENA/stadio_finale_biased_rumore_catena_sample"
 
-def carica_scale_oscilloscopio(meta_json: Path | None) -> dict[str, float]:
+def get_num_avg(metadata_dir: Path, fallback: int = 1) -> int:
+  """Restituisce il numero di medie (num_avg) dal file metadata.json.
+
+  Se acquire.mode non e' 'AVERAGE', restituisce 1; se il file o il campo
+  mancano/non sono validi, restituisce `fallback`.
+  """
+  
+  path = metadata_dir / "metadata.json"
+  if path.is_dir():
+    exact = path / "metadata.json"
+    if exact.exists():
+      path = exact
+    else:
+      matches = sorted(path.glob("metadata*.json"))
+      if not matches:
+        return int(fallback)
+      path = matches[0]
+
+  if not path.exists():
+    return int(fallback)
+
+  with open(path, "r", encoding="utf-8") as f:
+    data = json.load(f)
+
+  acquire = data.get("acquire", {})
+  if not isinstance(acquire, dict):
+    return int(fallback)
+
+  mode = str(acquire.get("mode", "")).strip().upper()
+  raw_avg = acquire.get("num_avg", fallback)
+  if raw_avg is None:
+    return int(fallback)
+
+  n_avg = int(raw_avg)
+  if mode and mode != "AVERAGE":
+    return 1
+  return max(1, n_avg)
+
+def carica_scale_oscilloscopio(metadata_dir: Path | str) -> dict[str, float]:
   """Legge vertical_scale (V/div) di CH1 e CH2 da metadata.json se presente."""
   scales = {"CH1": float("nan"), "CH2": float("nan")}
-  if meta_json is None or not meta_json.exists():
+  path = Path(metadata_dir)
+  meta_json = path / "metadata.json" if path.is_dir() else path
+  if not meta_json.exists():
     return scales
+
   try:
     data = json.loads(meta_json.read_text(encoding="utf-8"))
     traces = data.get("traces", {})
+    if not isinstance(traces, dict):
+      return scales
+
     for ch in ("CH1", "CH2"):
-      if ch in traces and "vertical_scale" in traces[ch]:
-        scales[ch] = float(traces[ch]["vertical_scale"])
+      tr = traces.get(ch)
+      if isinstance(tr, dict) and tr.get("vertical_scale") is not None:
+        scales[ch] = float(tr["vertical_scale"])
+
+    # Fallback se in traces è presente un solo canale (es. solo CH2)
+    present = {
+        k: float(v["vertical_scale"])
+        for k, v in traces.items()
+        if isinstance(v, dict) and v.get("vertical_scale") is not None
+    }
+    if len(present) == 1:
+      only_val = next(iter(present.values()))
+      for ch in ("CH1", "CH2"):
+        if ch not in present:
+          scales[ch] = only_val
   except Exception:
     pass
   return scales
@@ -270,3 +329,86 @@ def minimize_chi2(
       "p_value": p_value,
       "optimizer": optimizer_used,
   }
+  
+def stima_baseline_e_rumore_pretrigger(
+    csv_path: Path,
+    channel: str = "CH2",
+    t_max_pretrigger: float | None = None,
+    pretrigger_fraction: float = 0.08,
+    n_avg: int = 1,
+    use_mad: bool = False,
+) -> tuple[float, float, str]:
+  """Stima media (baseline) e deviazione standard (rumore) nella regione pre-trigger.
+
+  Restituisce `(baseline_V, sigma_V_scaled, descrizione)`.
+  """
+  df = pd.read_csv(csv_path)
+  t_col = next(
+      (c for c in ("time_s", "TIME", "time", "t_s", "t") if c in df.columns),
+      df.columns[0],
+  )
+  t = pd.to_numeric(df[t_col], errors="coerce").to_numpy(dtype=float)
+
+  ch_up = channel.strip().upper()
+  candidates = (
+      (f"{ch_up}_V", ch_up, f"{ch_up.lower()}_v", ch_up.lower(), "V_out")
+      if ch_up == "CH2"
+      else (f"{ch_up}_V", ch_up, f"{ch_up.lower()}_v", ch_up.lower(), "V_in")
+  )
+  v_col = next((c for c in candidates if c in df.columns), None)
+  if v_col is None:
+    num_cols = list(df.select_dtypes(include=[np.number]).columns)
+    v_col = num_cols[1] if ch_up == "CH2" and len(num_cols) >= 2 else num_cols[0]
+
+  v = pd.to_numeric(df[v_col], errors="coerce").to_numpy(dtype=float)
+  valid = np.isfinite(t) & np.isfinite(v)
+  t, v = t[valid], v[valid]
+
+  if t_max_pretrigger is None:
+    t_cutoff = float(t[0] + pretrigger_fraction * (t[-1] - t[0]))
+  else:
+    t_cutoff = float(t_max_pretrigger)
+
+  v_base = v[t <= t_cutoff]
+  if len(v_base) < 10:
+    raise ValueError(f"Pochi campioni pre-trigger ({len(v_base)}) prima di t={t_cutoff:g} s.")
+
+  baseline = float(np.median(v_base) if use_mad else np.mean(v_base))
+  if use_mad:
+    sigma_sample = float(1.4826 * np.median(np.abs(v_base - baseline)))
+  else:
+    sigma_sample = float(np.std(v_base, ddof=1))
+
+  n_eff = max(int(n_avg), 1)
+  sigma_scaled = sigma_sample / np.sqrt(n_eff)
+  desc = (
+      f"{csv_path.name} [{ch_up}] pre-trigger <= {t_cutoff*1e6:.2f} us "
+      f"(N={len(v_base)}): baseline={baseline*1e3:.3f} mV, "
+      f"sigma={sigma_scaled*1e3:.3f} mV"
+  )
+  return baseline, sigma_scaled, desc
+
+def sigma_lsb_from_scale(scale):
+    lsb = 8/256 * scale
+    sigma_lsb = lsb / np.sqrt(3.0)
+    return sigma_lsb
+
+def get_voltage_digit_errors(dir_waveform: Path, dir_noise: Path = DEFAULT_NOISE_DIR, n_avg: float = 16.0, ch: str = "CH2"):
+    path_metadata = dir_waveform / "metadata.json"
+    path_noise = dir_noise / "waveforms.csv"
+    
+    sigma_scaled, _ = stima_rumore_ch2(path_noise)
+    sigma_noise = sigma_scaled/np.sqrt(n_avg)
+    scala = carica_scale_oscilloscopio(path_metadata)
+    sigma_lsb_ch = sigma_lsb_from_scale(scala[ch])
+    sigma_tot_ch = np.sqrt((sigma_noise)**2 + sigma_lsb_ch**2)
+    
+    return sigma_tot_ch
+
+def get_time_digit_errors(dir_metadata: Path, channel: str = "CH1") -> tuple[float, float]:
+    with open(dir_metadata / "metadata.json", "r", encoding="utf-8") as f:
+        meta = json.load(f)
+
+    xincr = float(meta["traces"][channel]["xincr"])
+
+    return xincr, xincr / np.sqrt(12)
