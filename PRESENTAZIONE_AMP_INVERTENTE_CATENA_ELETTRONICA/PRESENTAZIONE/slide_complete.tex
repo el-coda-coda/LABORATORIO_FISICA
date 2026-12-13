@@ -807,7 +807,7 @@
         \tiny
         \begin{tabular}{lc}
             \hline
-            \textbf{Componente} & \textbf{Valore} \\
+             & Misura \\
             \hline
             $V_{+}$ & $(14.999 \pm 0.005)\,\mathrm{V}$ \\
             $V_{-}$ & $(15.005 \pm 0.005)\,\mathrm{V}$ \\
@@ -1023,12 +1023,12 @@
             };
         \end{tikzpicture}
     \end{column}
-    \hspace{0.02\textwidth}
-    \begin{column}{0.53\textwidth}
+    \hspace{0.1\textwidth}
+    \begin{column}{0.5\textwidth}
         \titolografico{Schema circuitale}
         \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
             \node[anchor=south west, inner sep=0] (img) at (0,0) {
-                \graficoslide{6}{5}{IMMAGINI/amplificatore_no_bias.pdf}
+                \graficoslide{5}{3}{IMMAGINI/amplificatore_no_bias.pdf}
             };
         \end{tikzpicture}
         {\centering}
@@ -1170,22 +1170,22 @@
             $[\mathrm{kHz}]$ & $[\mathrm{V}]$ & $[\mathrm{V}]$ & $[\mathrm{dB}]$ & $[\mathrm{dB}]$ \\
             \hline
             0.01   & 10.5   & 0.1   & 20.3  & 0.1 \\
-            0.03 & 10.5   & 0.1   & 20.3  & 0.1 \\
-            0.08  & 10.5   & 0.1   & 20.3  & 0.1 \\
-            0.20  & 10.5   & 0.1   & 20.3  & 0.1 \\
-            0.70  & 10.4   & 0.1   & 20.2  & 0.1 \\
-            2.00   & 10.2   & 0.1   & 20.0  & 0.1 \\
-            5.00   & 8.8    & 0.1   & 18.5  & 0.1 \\
+            0.0285 & 10.5   & 0.1   & 20.3  & 0.1 \\
+            0.081  & 10.5   & 0.1   & 20.3  & 0.1 \\
+            0.231  & 10.5   & 0.1   & 20.3  & 0.1 \\
+            0.758  & 10.4   & 0.1   & 20.2  & 0.1 \\
+            1.87   & 10.2   & 0.1   & 20.0  & 0.1 \\
+            5.34   & 8.8    & 0.1   & 18.5  & 0.2 \\
             6.60    & 8.06   & 0.06  & 17.8  & 0.1 \\
             7.00     & 7.84   & 0.06  & 17.5  & 0.1 \\
             7.49   & 7.58   & 0.06  & 17.3  & 0.1 \\
             7.60    & 7.53   & 0.06  & 17.2  & 0.1 \\
-            15.20   & 4.20   & 0.06  & 12.1  & 0.1 \\
+            15.20   & 4.20   & 0.06  & 12.1  & 0.2 \\
             43.30   & 0.806  & 0.006 & -2.2  & 0.1 \\
             123.3  & 0.096  & 0.001 & -20.7 & 0.1 \\
-            351.0    & 0.009  & 0.001 & -41.5 & 0.1 \\
-            600.0    & 0.003  & 0.001 & -50.3 & 0.1 \\
-            1000.0   & 0.001  & 0.001 & -62.4 & 0.1 \\
+            351.0    & 0.009  & 0.001 & -41.5 & 1.1 \\
+            600.0    & 0.003  & 0.001 & -50.3 & 3.1 \\
+            1000.0   & 0.001  & 0.001 & -62.4 & 13 \\
             \hline
         \end{tabular}}
         \vspace{0.15cm}
@@ -1250,12 +1250,13 @@
             };
         \end{tikzpicture}
     \end{column}
-    \hspace{0.02\textwidth}
-    \begin{column}{0.53\textwidth}
+    \hspace{0.1\textwidth}
+    \begin{column}{0.5\textwidth}
         \titolografico{Schema circuitale}
+        \centering
         \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
-            \node[anchor=south east, inner sep=0] (img) at (1,0) {
-                \graficoslide{3}{3}{IMMAGINI/amplificatore_bias.pdf}
+            \node[anchor=south west, inner sep=0] (img) at (0,0) {
+                \graficoslide{5}{3}{IMMAGINI/amplificatore_bias_corretto.pdf}
             };
         \end{tikzpicture}
     \end{column}
