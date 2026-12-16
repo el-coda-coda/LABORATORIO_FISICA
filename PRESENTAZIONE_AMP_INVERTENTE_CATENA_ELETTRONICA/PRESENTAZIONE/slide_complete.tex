@@ -78,7 +78,7 @@
             \textbf{Contributo} & \textbf{Modello adottato} \\
             \hline
             \textbf{Casuale} (cursori) & $\Delta V$ o $\Delta t$ \\
-            $\sigma_{\mathrm{cas}}$ & $\mathrm{div} / \sqrt{3}$ (uniforme) \\
+            $\sigma_{\mathrm{cas}}$ & $0.1 \, \mathrm{div} / \sqrt{3}$ (uniforme) \\
             \hline
             \textbf{Sistematico} (scala) & Guadagno verticale + sonda \\
             $\sigma_{\mathrm{sis}}$ & $\Delta_{\mathrm{scala}} / \sqrt{3}$ (uniforme) \\
@@ -124,7 +124,7 @@
             $C_{cavo}$ & $\approx 100\, \mathrm{pF}$ \\
             $C_{s\, 1/2}$ & $\approx 0.1\, \mu\mathrm{F}$ \\
             $C_{sonda\, 1/2}$ & $\approx 12\, \mathrm{pF}$ \\
-            $R_{sonda\, 1/2}$ & $\approx 1\, \mathrm{M}\Omega$ \\
+            $R_{sonda\, 1/2}$ & $\approx 10\, \mathrm{M}\Omega$ \\
             \hline
         \end{tabular}\par}
         \vspace{0.35cm}
@@ -315,7 +315,7 @@
         \vspace{0.35cm}
         \setbeamercolor{eqbox}{fg=black, bg=tabred!20}
         \begin{beamercolorbox}[sep=1pt, center, rounded=true]{eqbox}
-            $A_{\mathrm{teo}} = - m = \left(-4.47 \pm 0.03_{\mathrm{cas}} \pm 0.08_{\mathrm{sis}}\right)$
+            $A_{\mathrm{fit}} = - m = \left(-4.47 \pm 0.03_{\mathrm{cas}} \pm 0.08_{\mathrm{sis}}\right)$
         \end{beamercolorbox}
         \vspace{0.35cm}
     \end{column}
@@ -342,7 +342,7 @@
         \vspace{0.2cm}
         \setbeamercolor{eqbox}{fg=black, bg=tabred!20}
         \begin{beamercolorbox}[sep=1pt, center, rounded=true]{eqbox}
-            $A_{\mathrm{teo}} = - m = \left(-4.47 \pm 0.03_{\mathrm{cas}} \pm 0.08_{\mathrm{sis}}\right)$
+            $A_{\mathrm{fit}} = - m = \left(-4.47 \pm 0.03_{\mathrm{cas}} \pm 0.08_{\mathrm{sis}}\right)$
         \end{beamercolorbox}
         \vspace{1cm}
         {\centering
@@ -712,7 +712,7 @@
 % ---------------------------------------------------------
 % Slide 15
 % ---------------------------------------------------------
-\begin{frame}{Amplificatore invertente: capacita' parassita}
+\begin{frame}{Amplificatore invertente: capacità parassita}
 \begin{columns}[T, onlytextwidth]
     \begin{column}{0.48\textwidth}
         \titolografico{Sweep $C_p$ a $478\,\mathrm{kHz}$ ($0\mathrm{-}30\,\mathrm{pF}$)}
@@ -783,7 +783,7 @@
         Fit lineare su VTC migliore ($\chi^2/\mathrm{ndf}=0.47$, $p=87.6\%$), in accordo con la teoria ($t=0.07$) fino a $V_{\mathrm{sat}} \approx 29.2\,\mathrm{V}_{\mathrm{pp}}$.\par
         \vspace{0.25cm}
         \textbf{2. Banda passante (1 polo)}\par
-        Fit vincolato ad $A_0$ da VTC evita l'overfitting dei 2 poli ($\chi^2/\mathrm{dof}=0.33$); $f_H = 472\,\mathrm{kHz}$ coerente con soglia diretta ($t=0.13$).\par
+        Fit vincolato ad $A_0$ da VTC evita l'overfitting dei 2 poli; $f_H = 472\,\mathrm{kHz}$ coerente con soglia diretta ($t=0.13$).\par
         \vspace{0.25cm}
         \textbf{3. Fase a $478\,\mathrm{kHz}$}\par
         $\Delta\phi_{\mathrm{extra}} \approx -23.9^\circ$ non spiegabile da un singolo $C_p$ (che altera il modulo): indica possibili poli interni e/o parassiti distribuiti.\par
@@ -822,7 +822,7 @@
             $R'_{\mathrm{sh1}}$ & $(1767 \pm 1)\,\Omega$ \\
             $R'_{\mathrm{sh2}}$ & $(1771 \pm 1)\,\Omega$ \\
             $R_{f,\mathrm{fin}}$ & $(99.09 \pm 0.04)\,\mathrm{k}\Omega$ \\
-            $R_{\mathrm{inv,fin}}$ & $(9976 \pm 6)\,\Omega$ \\
+            $R_{1\mathrm{,fin}}$ & $(9976 \pm 6)\,\Omega$ \\
             \hline
         \end{tabular}
     \end{column}
@@ -854,16 +854,16 @@
             \hline
             \textbf{Grandezza} & \textbf{Sperimentale} & \textbf{LTspice} \\
             \hline
-            $\Delta V_{\mathrm{out}}\ [\mathrm{mV}]$ & $403 \pm 2_{\mathrm{cas}} \pm 8_{\mathrm{sis}}$ & $407.0 \pm 0.1$ \\
-            \rowcolor{tabred!20} $\tau_f\ [\mu\mathrm{s}]$ & $148.2 \pm 0.2$ & $149.27 \pm 0.01$ \\
-            $f_p\ [\mathrm{kHz}]$ & $1.074 \pm 0.001$ & $1.0662 \pm 0.0001$ \\
+            $\Delta V_{\mathrm{out}}\ [\mathrm{mV}]$ & $403 \pm 2_{\mathrm{cas}} \pm 8_{\mathrm{sis}}$ & $407.0$ \\
+            \rowcolor{tabred!20} $\tau_f\ [\mu\mathrm{s}]$ & $148.2 \pm 0.2$ & $149.27$ \\
+            $f_p\ [\mathrm{kHz}]$ & $1.074 \pm 0.001$ & $1.066$ \\
             $\chi^2/\mathrm{dof}$ & $3345.6/4371 = 0.77$ & --- \\
             \hline
         \end{tabular} \par}
         \setbeamercolor{eqbox}{fg=black, bg=tabred!20}
         \vspace{0.25cm}
         \begin{beamercolorbox}[sep=2pt, center, rounded=true]{eqbox}
-            \scriptsize $\tau_{\mathrm{nom}} = R_f C_{\mathrm{pre}} = 148.53\,\mu\mathrm{s} \quad (f_{p,\mathrm{nom}} = 1.072\,\mathrm{kHz})$
+            \scriptsize $\tau_{\mathrm{nom}} = R_f C_{\mathrm{pre}} = \left(148\pm7\right)\,\mu\mathrm{s} $\\$ (f_{p,\mathrm{nom}} = 1.072\,\mathrm{kHz})$
         \end{beamercolorbox}
         \vspace{0.25cm}
         {\raggedright \footnotesize
@@ -932,7 +932,7 @@
             \hline
             $\chi^2/\mathrm{dof}$ & $6.82 / 12 = 0.57$ ($p = 87.0\%$) \\
             $A_0$ & $12.14 \pm 0.08_{\mathrm{cas}} \pm 0.33_{\mathrm{sis}}$ ($21.69\,\mathrm{dB}$) \\
-            \rowcolor{myblue!20} $f_t$ & $(1.075 \pm 0.011_{\mathrm{cas}} \pm 0.024_{\mathrm{sis}})\,\mathrm{kHz}$ \\
+            \rowcolor{myblue!20} $f_t$ & $(1.08 \pm 0.01_{\mathrm{cas}} \pm 0.02_{\mathrm{sis}})\,\mathrm{kHz}$ \\
             $C_f = \tau_f / R_f$ & $(179 \pm 2_{\mathrm{cas}} \pm 4_{\mathrm{sis}})\,\mathrm{pF}$ \\
             \hline
         \end{tabular}\par}
@@ -994,7 +994,6 @@
             $f_{p2}$ & $(15.4 \pm 1.0_{\mathrm{cas}} \pm 1.8_{\mathrm{sis}})\,\mathrm{kHz}$ \\
             \rowcolor{myblue!20} $f_0 = \sqrt{f_1 f_2}$ & $(12.28 \pm 0.09_{\mathrm{cas}} \pm 0.08_{\mathrm{sis}})\,\mathrm{kHz}$ \\
             $r = f_2/f_1$ & $1.6 \pm 0.2_{\mathrm{cas}} \pm 0.4_{\mathrm{sis}}$ \\
-            $f_{-3\,\mathrm{dB}}$ & $(7.7 \pm 0.4_{\mathrm{cas}} \pm 0.7_{\mathrm{sis}})\,\mathrm{kHz}$ \\
             \hline
             \multicolumn{2}{c}{\textbf{Formatore compensato ($R_{\mathrm{pz}} = 968.5\,\mathrm{k\Omega}$)}} \\
             \hline
@@ -1014,7 +1013,7 @@
 % ---------------------------------------------------------
 \begin{frame}{Stadio finale (No Bias): risposta impulsiva}
 \begin{columns}[T, onlytextwidth]
-    \begin{column}{0.45\textwidth}
+    \begin{column}{0.48\textwidth}
         \titolografico{Confronto Exp vs LTspice}
         \centering
         \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
@@ -1031,7 +1030,12 @@
                 \graficoslide{5}{3}{IMMAGINI/amplificatore_no_bias.pdf}
             };
         \end{tikzpicture}
-        {\centering}
+        \vspace{0.35cm}
+        {\centering
+        \tiny
+            $R_\mathrm{F}=\left(99.09 \pm 0.04\right)\,\mathrm{k}\Omega$ \\
+            $R_1=\left(9.976 \pm 0.006\right)\,\mathrm{k}\Omega$
+        \par}
     \end{column}
 \end{columns}
 \end{frame}
@@ -1039,9 +1043,9 @@
 \begin{frame}{Stadio finale (No Bias): risposta impulsiva}
 \begin{columns}[T, onlytextwidth]
     \begin{column}{0.48\textwidth}
-        \titolografico{Analisi dei segnale}
+        \titolografico{Analisi del segnale $\left(V_\mathrm{sh}=\left(258\pm6\right)\, \mathrm{mV}\right)$}
         \centering
-        \begin{tikzpicture}[spy using outlines={rectangle, magnification=2tiny.2, size=2.1cm, connect spies}]
+        \begin{tikzpicture}[spy using outlines={rectangle, magnification=.2, size=2.1cm, connect spies}]
             \node[anchor=south west, inner sep=0] (img) at (0,0) {
                 \graficoslide{7}{6}{IMMAGINI/catena_no_bias_fit_chi2_cubic.png}
             };
@@ -1065,9 +1069,15 @@
             $V_{\mathrm{peak}}\ [\mathrm{mV}]$ & $2964.9 \pm 0.4$ & $3239.78$ \\
             \rowcolor{tabred!20} $\Delta V_{\mathrm{out}}\ [\mathrm{mV}]$ & $2865 \pm 4_{\mathrm{cas}} \pm 53_{\mathrm{sis}}$ & $3140.57$ \\
             $t_{\mathrm{peak}}\ [\mu\mathrm{s}]$ & $41.45 \pm 0.03$ & $40.6471$ \\
+            $A_\mathrm{p}$ & $11.1 \pm 0.1_\mathrm{cas} \pm0.3_\mathrm{sis}$ & $12.2$ \\
             $\chi^2/\mathrm{dof}$ (picco) & $1.26\ (244\ \mathrm{dof})$ &  \\
             \hline
         \end{tabular}
+        \par}
+        \vspace{0.35cm}
+        {
+        \tiny
+            $A_\mathrm{teo}=10.933 \pm0.007$
         \par}
     \end{column}
 \end{columns}
@@ -1130,7 +1140,7 @@
     \hspace{0.04\textwidth}
     \begin{column}{0.48\textwidth}
         \titolografico{Fit lineare}
-        $$V_{pp,\, \mathrm{out}} = mV_{pp,\, \mathrm{in}} + q$$
+        $$V_{pp,\, \mathrm{out}} = mQ_{\mathrm{in}} + q$$
         {\centering
         \scriptsize
         \setlength{\tabcolsep}{5pt}
@@ -1215,7 +1225,7 @@
         \end{align*}
         \begin{tabular}{lc}
             \hline
-            \multicolumn{2}{c}{\textbf{Fit 2 poli [D] ($A_0, f_0, r$)}} \\
+            \multicolumn{2}{c}{\textbf{Fit 2 poli ($A_0, f_0, r$)}} \\
             \hline
             $\chi^2/\mathrm{dof}$ & $2.625$ \\
             $A_0$ & $10.24 \pm 0.07_{\mathrm{cas}} \pm 0.26_{\mathrm{sis}}\ (20.20\,\mathrm{dB})$ \\
@@ -1224,9 +1234,9 @@
             \rowcolor{tabred!20}
             $f_1\ [\mathrm{kHz}]$ & $10.5 \pm 0.8_{\mathrm{cas}} \pm 1.3_{\mathrm{sis}}$ \\
             \rowcolor{tabred!20}
-            $f_2\ [\mathrm{kHz}]$ & $14.0 \pm 1.1_{\mathrm{cas}} \pm 1.7_{\mathrm{sis}}$ \\
+            $f_2\ [\mathrm{kHz}]$ & $14 \pm 1_{\mathrm{cas}} \pm 2_{\mathrm{sis}}$ \\
             \hline
-            $f_{-3\,\mathrm{dB}}\ [\mathrm{kHz}]$ & $7.68 \pm 0.12_{\mathrm{cas}} \pm 0.23_{\mathrm{sis}}$ \\
+            $f_{-3\,\mathrm{dB}}\ [\mathrm{kHz}]$ & $7.7 \pm 0.1_{\mathrm{cas}} \pm 0.2_{\mathrm{sis}}$ \\
             $\rho(f_0, r)$ & $+0.195$ \\
             \hline
         \end{tabular}
@@ -1259,6 +1269,11 @@
                 \graficoslide{5}{3}{IMMAGINI/amplificatore_bias_corretto.pdf}
             };
         \end{tikzpicture}
+        \vspace{0.35cm}
+        {\tiny
+            $R_F = \left(26.60\pm0.01\right) \, \mathrm{k}\Omega$, $R_B = \left(148.60\pm0.08\right) \, \mathrm{k}\Omega$, 
+            $R_1 = \left(4.636\pm0.003\right) \, \mathrm{k}\Omega$, $V_\mathrm{ref} = \left(5.026\pm0.001\right)\, \mathrm{V}$
+        \par}
     \end{column}
 \end{columns}
 \end{frame}
@@ -1269,7 +1284,7 @@
 \begin{frame}{Stadio finale (con Bias): risposta impulsiva}
 \begin{columns}[T, onlytextwidth]
     \begin{column}{0.48\textwidth}
-        \titolografico{Analisi del segnale}
+        \titolografico{Analisi del segnale $\left(V_\mathrm{sh}=\left(133\pm2\right)\, \mathrm{mV}\right)$}
         \centering
         \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
             \node[anchor=south west, inner sep=0] (img) at (0,0) {
@@ -1293,11 +1308,17 @@
             $\Delta V_{\mathrm{in}}\ [\mathrm{mV}]$ & $-1011.4 \pm 0.6_{\mathrm{cas}} \pm 18.7_{\mathrm{sis}}$ & $-1013.6$ \\
             $V_{\mathrm{base}}\ [\mathrm{mV}]$ & $-852 \pm 3$ & $-836.92$ \\
             $V_{\mathrm{peak}}\ [\mathrm{mV}]$ & $+83.0 \pm 0.1$ & $+175.00$ \\
-            \rowcolor{tabred!20} $\Delta V_{\mathrm{out}}\ [\mathrm{mV}]$ & $934.4 \pm 2.8_{\mathrm{cas}} \pm 17.3_{\mathrm{sis}}$ & $1011.92$ \\
+            \rowcolor{tabred!20} $\Delta V_{\mathrm{out}}\ [\mathrm{mV}]$ & $934 \pm 3_{\mathrm{cas}} \pm 17_{\mathrm{sis}}$ & $1011.92$ \\
             $t_{\mathrm{peak}}\ [\mu\mathrm{s}]$ & $19.95 \pm 0.02$ & $19.55$ \\
+            $A_\mathrm{p}$ & $7.1\pm0.2$ & $7.3$ \\ 
             $\chi^2/\mathrm{dof}$ (picco) & $1.51\ (296\ \mathrm{dof})$ &  \\
             \hline
         \end{tabular}
+        \par}
+        \vspace{0.35cm}
+        {\tiny
+            $A_\mathrm{teo} = \left(6.917\pm0.004\right)$ \\
+            $V_\mathrm{bias, teo} = \left(-899.7\pm0.6\right) \, \mathrm{mV}$
         \par}
     \end{column}
 \end{columns}
@@ -1319,7 +1340,7 @@
     \end{column}
     \hspace{0.04\textwidth}
     \begin{column}{0.48\textwidth}
-        \titolografico{Scansione ampiezza $V_{\mathrm{in}}$ ($T = 4\,\mu\mathrm{s}$, $N = 8/8$)}
+        \titolografico{Scansione ampiezza $V_{\mathrm{in}}$ ($T = 4\,\mu\mathrm{s}$, $N = 7/7$)}
         \centering
         \begin{tikzpicture}[spy using outlines={rectangle, magnification=2.2, size=2.1cm, connect spies}]
             \node[anchor=south west, inner sep=0] (img) at (0,0) {
@@ -1358,24 +1379,24 @@
     \end{column}
     \hspace{0.04\textwidth}
     \begin{column}{0.48\textwidth}
-        \titolografico{Fit lineare — $V_{\mathrm{in}}$ variabile ($T = 4\,\mu\mathrm{s}$, $N = 8/8$)}
+        \titolografico{Fit lineare — $V_{\mathrm{in}}$ variabile ($T = 4\,\mu\mathrm{s}$, $N = 7/7$)}
         $$V_{\mathrm{out}} = m\, Q_{\mathrm{in}} + q$$
         {\centering
         \scriptsize
         \setlength{\tabcolsep}{4pt}
         \begin{tabular}{lc}
             \hline
-            \multicolumn{2}{c}{\textbf{Risultati del fit ($V_{\mathrm{in}}$ var., $Q_{\mathrm{in}} \le 900\,\mathrm{pC}$)}} \\
+            \multicolumn{2}{c}{\textbf{Risultati del fit ($V_{\mathrm{in}}$ var., $Q_{\mathrm{in}} \le 600\,\mathrm{pC}$)}} \\
             \hline
             $\chi^2/\mathrm{ndf}$ & $1.98/6 = 0.33\ (p = 92.2\%)$ \\
             \rowcolor{myblue!20} $m$ & $(12.41 \pm 0.06_{\mathrm{cas}} \pm 0.23_{\mathrm{sis}})\,\mathrm{mV/pC}$ \\
-            $q$ & $(1.60 \pm 3.52_{\mathrm{cas}} \pm 0.03_{\mathrm{sis}})\,\mathrm{mV}$ \\
+            $q$ & $(1.47 \pm 3.58_{\mathrm{cas}} \pm 0.03_{\mathrm{sis}})\,\mathrm{mV}$ \\
             $t_m$ / $t_q$ & $2.17$ / $0.16$ \\
             \hline
         \end{tabular}\par}
         \vspace{0.2cm}
         {\raggedright \footnotesize
-            A durata fissata tutti gli 8 punti restano lineari fino a $900\,\mathrm{pC}$.
+            A durata fissata tutti i 7 punti restano lineari fino a $600\,\mathrm{pC}$.
         \par}
     \end{column}
 \end{columns}
@@ -1462,7 +1483,7 @@
         Variando $Q_{\mathrm{in}}$ tramite la durata $T$ dell'impulso di ingresso, quando $T$ diventa confrontabile con la costante di formatura il segnale inizia a scaricarsi durante l'integrazione.\par
         \vspace{0.25cm}
         \textbf{2. Verifica a $T$ fissato ($4\,\mu\mathrm{s}$)}\par
-        Variando l'ampiezza $V_{\mathrm{in}}$ a durata costante ($T = 4\,\mu\mathrm{s}$), tutti gli $8$ punti fino a $Q_{\mathrm{in}} \le 900\,\mathrm{pC}$ restano lineari ($\chi^2/\mathrm{dof} = 0.33$, $p = 92.2\%$).\par
+        Variando l'ampiezza $V_{\mathrm{in}}$ a durata costante ($T = 4\,\mu\mathrm{s}$), tutti gli $8$ punti fino a $Q_{\mathrm{in}} \le 600\,\mathrm{pC}$ restano lineari ($\chi^2/\mathrm{dof} = 0.33$, $p = 92.2\%$).\par
         }
     \end{column}
 \end{columns}
@@ -1496,7 +1517,7 @@
         \end{tabular}\par}
         \vspace{0.1cm}
         {\raggedright
-            \tiny $\star$ = riferimento adottato ($\chi^2/\mathrm{dof} = 0.33\text{--}0.37$ nei fit vincolati/ottimali)
+            \tiny $\star$ = riferimento adottato
         }
     \end{column}
     \hspace{0.02\textwidth}
@@ -1508,7 +1529,7 @@
         L'intera catena preserva l'invarianza della banda passante ($f_{-3\,\mathrm{dB}} \approx 7.7\,\mathrm{kHz}$ in entrambe le configurazioni, vs $7.49\,\mathrm{kHz}$ teorici) e annulla l'undershoot tramite $R_{\mathrm{pz}}$.\par
         \vspace{0.2cm}
         \textbf{2. Confronto con LTspice}\par
-        Gli stadi precedenti al finale mostrano in generale un buon accordo con la simulazione del circuito. Gli stadi finali, mostrano una discrepanza significativa, che dipende soprattutto dal valore delle capacità utilizzato.\par}
+        Gli stadi precedenti al finale mostrano in generale un buon accordo con la simulazione del circuito. Gli stadi finali mostrano una discrepanza significativa, che dipende soprattutto dal valore delle capacità utilizzato.\par}
     \end{column}
 \end{columns}
 \end{frame}

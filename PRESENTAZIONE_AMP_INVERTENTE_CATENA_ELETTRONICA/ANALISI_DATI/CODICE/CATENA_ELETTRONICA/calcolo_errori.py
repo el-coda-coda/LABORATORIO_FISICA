@@ -177,7 +177,7 @@ R_in_pre = 67.243e3
 sigma_digit_R_in_pre, sigma_scala_R_in_pre, sigma_tot_R_in_pre, fondoscala_R_in_pre = misura("R_in_pre", R_in_pre, "R", "Ohm")
 
 ## Capacità di feedback preamplificatore (MTX3292, fondoscala 1 nF)
-C_f_pre = 209e-12
+C_f_pre = 180e-12
 sigma_digit_C_f_pre, sigma_scala_C_f_pre, sigma_tot_C_f_pre, fondoscala_C_f_pre = misura("C_f_pre", C_f_pre, "C", "F")
 
 ## Capacità cavetti / fondo scala (MTX3292, fondoscala 1 nF)
@@ -277,3 +277,88 @@ print(
     f"C_sh2_ok (Csh2)    = {C_sh2_ok * 1e12:.2f} +/- {sigma_tot_C_sh2_ok * 1e12:.2f} pF "
     f"(digit: {sigma_digit_C_sh2_ok * 1e12:.2f} pF, scala: {sigma_scala_C_sh2_ok * 1e12:.2f} pF)"
 )
+
+V_sh = 0.258
+V_div = 0.05
+sigma_dig_vsh = 0.1 * V_div / np.sqrt(3)
+sigma_scala_vsh = 0.032 * V_sh / np.sqrt(3)
+sigma_tot_vsh = np.sqrt(sigma_dig_vsh**2 + sigma_scala_vsh**2)
+print(f"V_sh (V): {V_sh:.3e} dig: {sigma_dig_vsh:.3e} scal: {sigma_scala_vsh:.3e} tot: {sigma_tot_vsh:.3e}")
+
+print("##Stadio finale##")
+## Resistenza di feedback amplificatore invertente
+R_f = 99.09e3
+sigma_digit_R_f, sigma_scala_R_f, sigma_tot_R_f, fondoscala_R_f = misura("R_f", R_f, "R", "Ohm")
+
+## Resistenza di ingresso amplificatore invertente
+R_1 = 9.976e3
+sigma_digit_R_1, sigma_scala_R_1, sigma_tot_R_1, fondoscala_R_1 = misura("R_1", R_1, "R", "Ohm")
+
+## Amplificazione teorica (l'errore di scala si elide con il rapporto (stesso fondo scala))
+A_teorica = 1 + R_f / R_1
+sigma_A_teorica_dig = abs(A_teorica-1) * np.sqrt(
+    (sigma_digit_R_f / R_f) ** 2 + (sigma_digit_R_1 / R_1) ** 2
+)
+sigma_A_teorica_sys = abs(A_teorica-1) * np.sqrt(
+    (sigma_scala_R_f / R_f) ** 2 + (sigma_scala_R_1 / R_1) ** 2
+)
+
+sigma_A_teorica_tot = np.sqrt(sigma_A_teorica_dig**2 + sigma_A_teorica_sys**2)
+
+print(f"A_teorica = {A_teorica:.6g}, sigma_A_teorica_dig = {sigma_A_teorica_dig:.6g}, sigma_A_teorica_scal = {sigma_A_teorica_sys:.6g}, sigma_A_teorica_tot = {sigma_A_teorica_tot:.6g}")
+
+V_peak = 2.865
+sigma_V_peak_dig = 0.004
+sigma_V_peak_scal = 0.053
+sigma_V_preak_tot = np.sqrt(sigma_V_peak_dig**2 + sigma_V_peak_scal**2)
+A_teo_peak = V_peak/V_sh
+sigma_A_teo_peak_cas = abs(A_teo_peak) * np.sqrt(
+    (sigma_V_peak_dig/V_peak)**2 + (sigma_dig_vsh/V_sh)**2
+)
+sigma_A_teo_peak_sys = abs(A_teo_peak) * np.sqrt(
+    (sigma_V_peak_scal/V_peak)**2 + (sigma_scala_vsh/V_sh)**2
+)
+sigma_A_teo_peak_tot = np.sqrt(sigma_A_teo_peak_cas**2 + sigma_A_teo_peak_sys**2)
+
+
+print(f"A_punt = {A_teo_peak:.6g}, sigma_A_punt_dig = {sigma_A_teo_peak_cas:.6g}, sigma_A_punt_scal = {sigma_A_teo_peak_sys:.6g}, sigma_A_punt_tot = {sigma_A_teo_peak_tot:.6g}")
+
+R_F = 26.599e3
+R_B = 148.6e3
+R_1 = 4.6359e3
+Vref = 5.0264
+
+print("##Con Bias##")
+
+sigma_digit_R_F, sigma_scala_R_F, sigma_tot_R_F, fondoscala_R_F = misura("R_F", R_F, "R", "Ohm")
+sigma_digit_R_B, sigma_scala_R_B, sigma_tot_R_B, fondoscala_R_B = misura("R_B", R_B, "R", "Ohm")
+sigma_digit_R_1, sigma_scala_R_1, sigma_tot_R_1, fondoscala_R_1 = misura("R_1", R_1, "R", "Ohm")
+sigma_digit_Vref, sigma_scala_Vref, sigma_tot_Vref, fondoscala_Vref = misura("Vref", Vref, "VDC", "V")
+
+# --- 1. AMPLIFICAZIONE A = 1 + R_F/R_1 + R_F/R_B ---
+A = 1.0 + (R_F / R_1) + (R_F / R_B)
+
+# Derivate parziali di A rispetto ai tre resistori indipendenti
+dA_dRF = (1.0 / R_1) + (1.0 / R_B)
+dA_dR1 = -R_F / (R_1**2)
+dA_dRB = -R_F / (R_B**2)
+
+sigma_A = np.sqrt(
+    (dA_dRF * sigma_tot_R_F)**2 +
+    (dA_dR1 * sigma_tot_R_1)**2 +
+    (dA_dRB * sigma_tot_R_B)**2
+)
+
+# --- 2. TENSIONE DI BIAS V_bias = -(R_F / R_B) * Vref ---
+V_bias = -(R_F / R_B) * Vref
+
+# Propagazione relativa (prodotto/rapporto di variabili indipendenti)
+sigma_V_bias = abs(V_bias) * np.sqrt(
+    (sigma_tot_R_F / R_F)**2 +
+    (sigma_tot_R_B / R_B)**2 +
+    (sigma_tot_Vref / Vref)**2
+)
+
+# --- STAMPA DEI RISULTATI ---
+print(f"Amplificazione A = {A:.5f} ± {sigma_A:.5f}")
+print(f"Tensione Bias    = {V_bias:.5f} ± {sigma_V_bias:.5f} V")

@@ -42,7 +42,7 @@ CFG_4US = {
     "m_p0": 0.0124,
     # Soglia massima di Qin [pC] inclusa nel fit lineare (es. 400.0 pC per escludere
     # i punti a 480-603 pC, oppure 650.0 pC per includere tutta la dinamica)
-    "q_max_fit_pc": 900.0,
+    "q_max_fit_pc": 610.0,
     "x_max": 640.0,
     "y_min": -0.35,
     "y_max": 8.10,
